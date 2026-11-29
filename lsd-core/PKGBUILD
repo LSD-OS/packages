@@ -65,6 +65,9 @@ depends=(
     'networkmanager-openrc'
     'openssh-openrc'
     'cryptsetup-openrc'
+
+    # System utilities
+    'lsd-machine-id-setup'
 )
 
 package() {
