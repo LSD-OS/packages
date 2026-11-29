@@ -1,0 +1,12 @@
+# LSD_OS OpenRC Overlay for Power Management Profiles
+# Overrides only service hooks from upstream chwd profiles
+
+[intel-lpmd]
+post_install = """
+    rc-update add intel_lpmd default 2>/dev/null || true
+    rc-service intel_lpmd start 2>/dev/null || true
+"""
+post_remove = """
+    rc-service intel_lpmd stop 2>/dev/null || true
+    rc-update del intel_lpmd default 2>/dev/null || true
+"""
