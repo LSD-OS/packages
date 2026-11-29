@@ -1,0 +1,8 @@
+pkgname=test
+pkgver=1
+pkgrel=1
+arch=(x86_64)
+source=("gpu.toml")
+package() {
+  install -Dm644 "$srcdir/gpu.toml" "$pkgdir/test.toml"
+}
