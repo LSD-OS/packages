@@ -21,8 +21,10 @@ source=(
     "vm.toml"
     "network.toml"
     "power.toml"
+    "systemd-detect-virt"
 )
 sha256sums=(
+    'SKIP'
     'SKIP'
     'SKIP'
     'SKIP'
@@ -90,6 +92,9 @@ package() {
   install -m644 "$srcdir/vm.toml" "$pkgdir/usr/share/chwd/profiles/"
   install -m644 "$srcdir/network.toml" "$pkgdir/usr/share/chwd/profiles/"
   install -m644 "$srcdir/power.toml" "$pkgdir/usr/share/chwd/profiles/"
+
+  # Install systemd-detect-virt wrapper for OpenRC compatibility
+  install -Dm755 "$srcdir/systemd-detect-virt" "$pkgdir/usr/bin/systemd-detect-virt"
 
   cd scripts/chwd-kernel
   install -Dm755 "target/release/chwd-kernel" "$pkgdir/usr/bin/chwd-kernel"
