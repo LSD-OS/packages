@@ -1,0 +1,40 @@
+#!/sbin/openrc-run
+# OpenRC init script for machine-id-setup
+# Ensures machine-id exists on boot
+
+name="machine-id-setup"
+description="Generate machine ID if not present"
+command="/usr/bin/machine-id-setup"
+command_args=""
+pidfile="/run/machine-id-setup.pid"
+
+depend() {
+    need localmount
+    after bootmisc
+    before dbus
+    provide machine-id
+}
+
+start_pre() {
+    # Only run if machine-id doesn't exist or is invalid
+    if [ -f /etc/machine-id ]; then
+        MACHINE_ID=$(cat /etc/machine-id 2>/dev/null || echo "")
+        if [ ${#MACHINE_ID} -eq 32 ] && echo "$MACHINE_ID" | grep -q '^[a-f0-9]\{32\}$'; then
+            ebegin "Machine ID already exists"
+            eend 0
+            return 1  # Don't run start()
+        fi
+    fi
+    return 0
+}
+
+start() {
+    ebegin "Generating machine ID"
+    /usr/bin/machine-id-setup
+    eend $?
+}
+
+stop() {
+    # No stop action needed
+    return 0
+}
