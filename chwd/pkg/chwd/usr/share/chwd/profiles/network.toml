@@ -1,0 +1,25 @@
+# LSD_OS OpenRC Overlay for Network Driver Profiles
+# Overrides only service hooks from upstream chwd profiles
+
+[broadcom-wl]
+post_install = """
+    cat <<EOF >/etc/modprobe.d/01-chwd-net-blacklist.conf
+# Do not load modules on boot.
+blacklist b43
+blacklist b43legacy
+blacklist ssb
+blacklist bcm43xx
+blacklist brcm80211
+blacklist brcmfmac
+blacklist brcmsmac
+blacklist bcma
+EOF
+    mkinitcpio -P
+"""
+post_remove = """
+    rm -f /etc/modprobe.d/01-chwd-net-blacklist.conf
+    mkinitcpio -P
+"""
+
+[marvell-wifi]
+# No service hooks needed - firmware only

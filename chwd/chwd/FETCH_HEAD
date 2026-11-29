@@ -1,0 +1,386 @@
+32b10dba0e0f13abc8de3891569a51fdc7243b85	not-for-merge	branch 'drm-awaiter-handhelds' of https://github.com/cachyos/chwd
+a641a2f362709ff16d71bfd6fd085392aef61827	not-for-merge	branch 'fix-intel' of https://github.com/cachyos/chwd
+c17afb309a0dec7e6eb0df1fae1122c1ebbf465a	not-for-merge	branch 'inherit-580xx-profile' of https://github.com/cachyos/chwd
+93a2117785ba1c02fc9afadbf177580ec8d1e844	not-for-merge	branch 'master' of https://github.com/cachyos/chwd
+6ffc0082662afc023a1e80f1958b52f484619908	not-for-merge	branch 'msi-claw-lpmd' of https://github.com/cachyos/chwd
+c1e08d3d95b5276324f89a6caf76f625a3bd957e	not-for-merge	branch 'remove-early-kms' of https://github.com/cachyos/chwd
+e9bfe6c30d69b33ea89edb8b7240fef0e7336735	not-for-merge	branch 'thermald' of https://github.com/cachyos/chwd
+2bd322a9e81dcf5fc5f152b523be0390c157758f	not-for-merge	branch 'wip/remove-lua-script' of https://github.com/cachyos/chwd
+d68867a9f02dc18d3a4634342510b34e27980311	not-for-merge	'refs/pull/1/head' of https://github.com/cachyos/chwd
+8b663b5acc00d1d61312c8abe9de9964ed3b1c22	not-for-merge	'refs/pull/10/head' of https://github.com/cachyos/chwd
+062d9084438398b1ca1ef1dbb992a0144d94d499	not-for-merge	'refs/pull/100/head' of https://github.com/cachyos/chwd
+27d2af08f0469c424045519b202b5b2df261b028	not-for-merge	'refs/pull/101/head' of https://github.com/cachyos/chwd
+870b129bde66e462dc5bef98cde8942d85794893	not-for-merge	'refs/pull/102/head' of https://github.com/cachyos/chwd
+274426246bdfdd59fc76080137a19591a66bc8cf	not-for-merge	'refs/pull/103/head' of https://github.com/cachyos/chwd
+f71660f610ad84fef2187b2dbdb92bf6d9773840	not-for-merge	'refs/pull/104/head' of https://github.com/cachyos/chwd
+741d5e7304c593f57315754d1d909b4775df5b00	not-for-merge	'refs/pull/105/head' of https://github.com/cachyos/chwd
+d72772645cf99ecfaeb856216663fa2d2e02543e	not-for-merge	'refs/pull/106/head' of https://github.com/cachyos/chwd
+20adfb317d533a84ccee0e4a1d774b7d5d6034a4	not-for-merge	'refs/pull/107/head' of https://github.com/cachyos/chwd
+3eeee466527dddd94ad9de533e839b466bb34067	not-for-merge	'refs/pull/108/head' of https://github.com/cachyos/chwd
+0b8095d5b986be74d0dbbf565c5562a80b2d407a	not-for-merge	'refs/pull/109/head' of https://github.com/cachyos/chwd
+6b5d178324611676434da2cb947242758107c60c	not-for-merge	'refs/pull/11/head' of https://github.com/cachyos/chwd
+bf6e0d79584e53c2f7184a6e68998e361d74ad16	not-for-merge	'refs/pull/110/head' of https://github.com/cachyos/chwd
+e822eac51711017dfff6671037558cf6c375a73e	not-for-merge	'refs/pull/111/head' of https://github.com/cachyos/chwd
+6f8bb5ac0d3545a9e635bbc24a22ed97b09290f2	not-for-merge	'refs/pull/112/head' of https://github.com/cachyos/chwd
+2473634bab0af29ee56dfdaee56d6512414e406b	not-for-merge	'refs/pull/113/head' of https://github.com/cachyos/chwd
+1908c6838f22f97be20639c56bf3c9153099456f	not-for-merge	'refs/pull/114/head' of https://github.com/cachyos/chwd
+6828b3dc1bfd7d5029a0f338177acd0cb7737988	not-for-merge	'refs/pull/115/head' of https://github.com/cachyos/chwd
+abf358c49ee8485a8904f9faa8a42a6f9830aff6	not-for-merge	'refs/pull/116/head' of https://github.com/cachyos/chwd
+46038452fe4c985aa31a36c651fd8b31f9b814d7	not-for-merge	'refs/pull/117/head' of https://github.com/cachyos/chwd
+c9c0b761e611d79db0b89b2e0e8a9e87577427fc	not-for-merge	'refs/pull/118/head' of https://github.com/cachyos/chwd
+2675156eebed2d48a3f303aa4cea356dc92775de	not-for-merge	'refs/pull/119/head' of https://github.com/cachyos/chwd
+5ff6fe8637a95732a06bbc8b864b0f7108983d8b	not-for-merge	'refs/pull/12/head' of https://github.com/cachyos/chwd
+45f5a6a54289ce61c8a8e45eb847a822071b0e6a	not-for-merge	'refs/pull/120/head' of https://github.com/cachyos/chwd
+35e06d5eaa4c1efe1480e0fe06e309f23f7ad894	not-for-merge	'refs/pull/121/head' of https://github.com/cachyos/chwd
+db6ac701c0246488de96b420a22dbb851552579f	not-for-merge	'refs/pull/122/head' of https://github.com/cachyos/chwd
+50bc6aac4f817a9ba8f0715a59eafe2af184d1a2	not-for-merge	'refs/pull/126/head' of https://github.com/cachyos/chwd
+d49563507c71b929747b0d9065925365a1856ecb	not-for-merge	'refs/pull/127/head' of https://github.com/cachyos/chwd
+8e9bb80f168ce1ecb8ba9f1a48edd888e71e2e12	not-for-merge	'refs/pull/128/head' of https://github.com/cachyos/chwd
+a4285b412f2e418829d9596ebaea414abb6e323b	not-for-merge	'refs/pull/129/head' of https://github.com/cachyos/chwd
+de80b6fc855819543284f99d2977b360eaf9aedc	not-for-merge	'refs/pull/13/head' of https://github.com/cachyos/chwd
+d39305c41893bb7c7099b57cacdd7c4c7ac1ce90	not-for-merge	'refs/pull/130/head' of https://github.com/cachyos/chwd
+b80ab6f2185e7c5ae370f67d4b9b45fe4867f41d	not-for-merge	'refs/pull/131/head' of https://github.com/cachyos/chwd
+5201afa2f18df997f3185432098d0a82825662b7	not-for-merge	'refs/pull/132/head' of https://github.com/cachyos/chwd
+5fd8171e08c6cc2bdf698380dd818504cde4bb32	not-for-merge	'refs/pull/133/head' of https://github.com/cachyos/chwd
+1490d3b0188e6e67b7ed2b99050966cb2507d2b4	not-for-merge	'refs/pull/134/head' of https://github.com/cachyos/chwd
+89c5aedc22990383b79d9354f8c0e00b66129a05	not-for-merge	'refs/pull/135/head' of https://github.com/cachyos/chwd
+927239140c354ebc65c77afcea88a726142d4469	not-for-merge	'refs/pull/136/head' of https://github.com/cachyos/chwd
+2d25fa8380d893f9ec18cd1495a80d2b1655609d	not-for-merge	'refs/pull/137/head' of https://github.com/cachyos/chwd
+133659e7fcc86b25f99473276c8fd97dc4c5b0c7	not-for-merge	'refs/pull/138/head' of https://github.com/cachyos/chwd
+636549a38a553664bd28f11689bbff5ce246efca	not-for-merge	'refs/pull/139/head' of https://github.com/cachyos/chwd
+45d27c4928499e0480d438eb6a1b8f853384d128	not-for-merge	'refs/pull/14/head' of https://github.com/cachyos/chwd
+0a5a2b4875d3cc2b038481cace34b8a9eb629451	not-for-merge	'refs/pull/140/head' of https://github.com/cachyos/chwd
+c587ac32d89bac5482d4f523243199dc26531856	not-for-merge	'refs/pull/141/head' of https://github.com/cachyos/chwd
+5769465023210ba288f45098ecb2503617420b7b	not-for-merge	'refs/pull/142/head' of https://github.com/cachyos/chwd
+a484a8d36fb10f08bf6775316af4d64abf46616c	not-for-merge	'refs/pull/144/head' of https://github.com/cachyos/chwd
+94dff4f5f3e7faa0e18adae2994aa30ced1c28e3	not-for-merge	'refs/pull/146/head' of https://github.com/cachyos/chwd
+cfe212c8a87e851c5091cdc902fd36adbd82c3af	not-for-merge	'refs/pull/147/head' of https://github.com/cachyos/chwd
+109f1d8e9872b1c7dafac986161309ef8cb397e0	not-for-merge	'refs/pull/148/head' of https://github.com/cachyos/chwd
+3e034e906e7e918bdca5c7ef0272ac05d572accf	not-for-merge	'refs/pull/149/head' of https://github.com/cachyos/chwd
+1dab5e79f8d1c778d6d3aa0b404ec7be0b4ea9ed	not-for-merge	'refs/pull/15/head' of https://github.com/cachyos/chwd
+025042e3df58a901411927dbe0ae5fe768baa84d	not-for-merge	'refs/pull/151/head' of https://github.com/cachyos/chwd
+57eb5fd5db9b5b0f6019182b84663946087d8159	not-for-merge	'refs/pull/152/head' of https://github.com/cachyos/chwd
+2ee4256c5837523d4e43a58968d5ee88160a2a84	not-for-merge	'refs/pull/153/head' of https://github.com/cachyos/chwd
+192bdd0644a3cb233863677f9445fbde1a1ddafa	not-for-merge	'refs/pull/154/head' of https://github.com/cachyos/chwd
+029f8b0153a66c3a6daf6a3f82c1a2111d6eb479	not-for-merge	'refs/pull/155/head' of https://github.com/cachyos/chwd
+f7d58a6152532c8dccf3ac83bcdde6a3a88a3fd3	not-for-merge	'refs/pull/156/head' of https://github.com/cachyos/chwd
+aaa66b1a8add60f33dc419041e0d341a71f4ea23	not-for-merge	'refs/pull/157/head' of https://github.com/cachyos/chwd
+bad73b1a6eff3aa7f2381522fee806c729843892	not-for-merge	'refs/pull/159/head' of https://github.com/cachyos/chwd
+e70966c1b93ef3df7e7f3b4ec8ff2f5a23475db4	not-for-merge	'refs/pull/16/head' of https://github.com/cachyos/chwd
+6e9029e412e07e8abff17b767eecac684571e76e	not-for-merge	'refs/pull/160/head' of https://github.com/cachyos/chwd
+cbe94563fb352992961aeca6efc6fb34508065da	not-for-merge	'refs/pull/161/head' of https://github.com/cachyos/chwd
+01033c26c1a9a4dc3e24302f7e99654cbff90c3c	not-for-merge	'refs/pull/164/head' of https://github.com/cachyos/chwd
+5ba13e834892c9aa9788fd4fd447868489e17732	not-for-merge	'refs/pull/166/head' of https://github.com/cachyos/chwd
+c8ae69dfb9fbb7bccf27fe1f5a32b9992b836276	not-for-merge	'refs/pull/167/head' of https://github.com/cachyos/chwd
+399f20640722ca52625bb86c131169cf1c57f653	not-for-merge	'refs/pull/168/head' of https://github.com/cachyos/chwd
+20ba145048fcd17967b81ece62b6cc87700397dc	not-for-merge	'refs/pull/169/head' of https://github.com/cachyos/chwd
+5bab5a6cb5d13f7848a387f862fdd4fb301f9484	not-for-merge	'refs/pull/17/head' of https://github.com/cachyos/chwd
+61f103fda528c40a675c67fa39fdb59d04a9a068	not-for-merge	'refs/pull/170/head' of https://github.com/cachyos/chwd
+71253556522806a4dd27e53ea33356f88f538e6c	not-for-merge	'refs/pull/171/head' of https://github.com/cachyos/chwd
+cbcccba64a4c2ca707b174c0a88c93d758e32eeb	not-for-merge	'refs/pull/172/head' of https://github.com/cachyos/chwd
+ddf747dc249f90cebaf202c98d4f47b9793e0d84	not-for-merge	'refs/pull/173/head' of https://github.com/cachyos/chwd
+7a478b33b81ac46a270c46fce66c1e85366fde02	not-for-merge	'refs/pull/174/head' of https://github.com/cachyos/chwd
+916eab065c117df4af6aca8e75eb568486d9a898	not-for-merge	'refs/pull/175/head' of https://github.com/cachyos/chwd
+f889251103f3846e4940df47cbad47456b535ebb	not-for-merge	'refs/pull/176/head' of https://github.com/cachyos/chwd
+86e71ec7ca81295cf41b54d252b786048080bb22	not-for-merge	'refs/pull/178/head' of https://github.com/cachyos/chwd
+94d10db2544081c780026fc3de12f4926c88804e	not-for-merge	'refs/pull/179/head' of https://github.com/cachyos/chwd
+bede72273e748172d24cac0339f1d28a31c982e5	not-for-merge	'refs/pull/18/head' of https://github.com/cachyos/chwd
+ab634cb720cfb1537cf813bacaabef68d0c570bb	not-for-merge	'refs/pull/180/head' of https://github.com/cachyos/chwd
+447810322c2b8ae8e8e36afc0d798fa57e9720dc	not-for-merge	'refs/pull/181/head' of https://github.com/cachyos/chwd
+5722a719714594d232d9ad32f895c0e06fd96296	not-for-merge	'refs/pull/182/head' of https://github.com/cachyos/chwd
+e83ff05c7a0b664e0d1bf711bc700f34e1ea8092	not-for-merge	'refs/pull/183/head' of https://github.com/cachyos/chwd
+7c6aba388370b7dc58bd2c4b1c10bdc832fb6e4b	not-for-merge	'refs/pull/184/head' of https://github.com/cachyos/chwd
+e45df6ec1ec974847db1e7d45299ad834eed8f04	not-for-merge	'refs/pull/186/head' of https://github.com/cachyos/chwd
+06d53f1e4bec830716bc3dc066b8ba9cf084b02c	not-for-merge	'refs/pull/187/head' of https://github.com/cachyos/chwd
+862c3dff7e707f6716b92bbd2b8fdd8a8f7e9f89	not-for-merge	'refs/pull/188/head' of https://github.com/cachyos/chwd
+7cdfa54bca493a064f8641e7397293f81b05f81f	not-for-merge	'refs/pull/189/head' of https://github.com/cachyos/chwd
+1e47ef190d7aac76a7053bb0a0aef24eebf2ddb3	not-for-merge	'refs/pull/19/head' of https://github.com/cachyos/chwd
+3c3621c673093919a667c480d823f8575b4174e2	not-for-merge	'refs/pull/191/head' of https://github.com/cachyos/chwd
+eaa0291b11bc2d21b8480f48717e7c959238c3c7	not-for-merge	'refs/pull/192/head' of https://github.com/cachyos/chwd
+92380a82808bd9232fb6cf31df6a6b64d30383be	not-for-merge	'refs/pull/193/head' of https://github.com/cachyos/chwd
+39e851ad3162b7033d3c681126281a784fbd7c08	not-for-merge	'refs/pull/195/head' of https://github.com/cachyos/chwd
+26217e5192c362aeff924d9c66b6e50aae5aac7f	not-for-merge	'refs/pull/197/head' of https://github.com/cachyos/chwd
+1c86bb8dc9e0358301787be2da3eb0d12eed5896	not-for-merge	'refs/pull/198/head' of https://github.com/cachyos/chwd
+c4beb7db19e8edec8fd8735caa93e786788057a2	not-for-merge	'refs/pull/199/head' of https://github.com/cachyos/chwd
+7ea77cb395ae530b54d1a62c97b03d608aea0f53	not-for-merge	'refs/pull/2/head' of https://github.com/cachyos/chwd
+99cb943dc7baaba5cbe85d572582e236d31e3003	not-for-merge	'refs/pull/20/head' of https://github.com/cachyos/chwd
+3e1233649bb27001f0c89936591f07a7006eee51	not-for-merge	'refs/pull/201/head' of https://github.com/cachyos/chwd
+f462898065799f2cd9dae58397f4b37678d27600	not-for-merge	'refs/pull/202/head' of https://github.com/cachyos/chwd
+62ff9b9e6549277ae5d69c2283cfee0924d83bcd	not-for-merge	'refs/pull/203/head' of https://github.com/cachyos/chwd
+04da08db756fabccef31900c4e3c19d3264eef8c	not-for-merge	'refs/pull/205/head' of https://github.com/cachyos/chwd
+1ca55c1b8aacaace4b35c119e144aaa4b164c588	not-for-merge	'refs/pull/206/head' of https://github.com/cachyos/chwd
+1f0f547689f3e0826d71f8c0f511c4de795e9c7f	not-for-merge	'refs/pull/208/head' of https://github.com/cachyos/chwd
+544b6a1ba81879cbe3c70697100dde01d86999e8	not-for-merge	'refs/pull/209/head' of https://github.com/cachyos/chwd
+e8d47b9d24b56e9afc717382f8759f00561def2d	not-for-merge	'refs/pull/21/head' of https://github.com/cachyos/chwd
+0864ec737979b5af957b65aa0525a2813867ebfa	not-for-merge	'refs/pull/210/head' of https://github.com/cachyos/chwd
+8219efaf0f2a63bb7e35e452fcd67e42fcc35129	not-for-merge	'refs/pull/211/head' of https://github.com/cachyos/chwd
+7ec7bea9aa6d85bbb957e2d41f2bd302803197bd	not-for-merge	'refs/pull/212/head' of https://github.com/cachyos/chwd
+14105af9516fc09b1df0e6afbf16d576b30db0da	not-for-merge	'refs/pull/214/head' of https://github.com/cachyos/chwd
+21db36a449bf4b56d94517d2e7d16200d432c021	not-for-merge	'refs/pull/215/head' of https://github.com/cachyos/chwd
+1d7fddf15449963f58dcbd584889fc62ad96054e	not-for-merge	'refs/pull/216/head' of https://github.com/cachyos/chwd
+520fa44dc83d06eb8f813f5c2cc0b6e167db310f	not-for-merge	'refs/pull/217/head' of https://github.com/cachyos/chwd
+cf5930a0d85d678fdb72d26168e6abeac712d8d6	not-for-merge	'refs/pull/218/head' of https://github.com/cachyos/chwd
+909579a24025f5b7093429c23dab87156c6aa07e	not-for-merge	'refs/pull/219/head' of https://github.com/cachyos/chwd
+052ab7af26ec87ea93f0148081ea9b1cb003c6a3	not-for-merge	'refs/pull/22/head' of https://github.com/cachyos/chwd
+90172245c4aaf19bf6cb4178f8bb58129d68725d	not-for-merge	'refs/pull/220/head' of https://github.com/cachyos/chwd
+ec074771439adeff047205300d38d12c55d8cb20	not-for-merge	'refs/pull/221/head' of https://github.com/cachyos/chwd
+3f2856ce69ab6275e1e8000b88fc68ddcfbeee82	not-for-merge	'refs/pull/222/head' of https://github.com/cachyos/chwd
+22e966d6a9261c62afe2c3bf24d710da7b312c6b	not-for-merge	'refs/pull/223/head' of https://github.com/cachyos/chwd
+a750fcde682a0aed34c5bc4f7dde2dbc39424d3e	not-for-merge	'refs/pull/224/head' of https://github.com/cachyos/chwd
+aa8f0c907ba943380195706045913b3d9f0e718d	not-for-merge	'refs/pull/226/head' of https://github.com/cachyos/chwd
+d9b309372dce32b7cb3c4ded18cebd7dd0bc6ae3	not-for-merge	'refs/pull/227/head' of https://github.com/cachyos/chwd
+ea8a6a9c3ad08dea770e7fd8bb605990a420b5cc	not-for-merge	'refs/pull/229/head' of https://github.com/cachyos/chwd
+cea7c7e2515d8d218830e429e0138cf787f74685	not-for-merge	'refs/pull/23/head' of https://github.com/cachyos/chwd
+7e288db8339f7c76cd5997bb40fcd70d58ffff97	not-for-merge	'refs/pull/230/head' of https://github.com/cachyos/chwd
+c0a02006b3da0e04b66bfcba8506d1772d099aec	not-for-merge	'refs/pull/231/head' of https://github.com/cachyos/chwd
+f794748df24dba071d8c2e3152c670d9f9f8b4a1	not-for-merge	'refs/pull/232/head' of https://github.com/cachyos/chwd
+99a9266601d0090e8eb87a7c3600a31e6f268fbb	not-for-merge	'refs/pull/233/head' of https://github.com/cachyos/chwd
+d1dc87807ea3eb8d35d916b156cd9f3397b48b7c	not-for-merge	'refs/pull/234/head' of https://github.com/cachyos/chwd
+4340f3909662676264af3268e67eb1c580555c88	not-for-merge	'refs/pull/235/head' of https://github.com/cachyos/chwd
+3c11d2e11aa9e1b312422c49dedf3d1192dd8679	not-for-merge	'refs/pull/236/head' of https://github.com/cachyos/chwd
+c17afb309a0dec7e6eb0df1fae1122c1ebbf465a	not-for-merge	'refs/pull/237/head' of https://github.com/cachyos/chwd
+cd2995df4ee2c8031eb9628ba9f57dd344fd5bef	not-for-merge	'refs/pull/238/head' of https://github.com/cachyos/chwd
+b51a8cedd4c903fac92d7fbe4bd300f7f8336476	not-for-merge	'refs/pull/239/head' of https://github.com/cachyos/chwd
+3abd39888c6d13a7cb1df7c6895bcfa81575eaa0	not-for-merge	'refs/pull/24/head' of https://github.com/cachyos/chwd
+2d592d90bea56a7394babd6400f68d101e42c939	not-for-merge	'refs/pull/240/head' of https://github.com/cachyos/chwd
+581279c3b887caa7a3229dde480a736c50aa866a	not-for-merge	'refs/pull/241/head' of https://github.com/cachyos/chwd
+9e84cc4d3a99ae7de926284e1942507add859922	not-for-merge	'refs/pull/242/head' of https://github.com/cachyos/chwd
+cfcb76335a16489492b0fa66ab53b2cdab0f427a	not-for-merge	'refs/pull/244/head' of https://github.com/cachyos/chwd
+4720cffe39832efd1ce811c11538a799a3c08df7	not-for-merge	'refs/pull/245/head' of https://github.com/cachyos/chwd
+57c60c36caba3c3681327883ec72181cb9d67461	not-for-merge	'refs/pull/247/head' of https://github.com/cachyos/chwd
+0246ff88d5570d21ae5ebf7b1a9d595c46cfc6d0	not-for-merge	'refs/pull/248/head' of https://github.com/cachyos/chwd
+e9bfe6c30d69b33ea89edb8b7240fef0e7336735	not-for-merge	'refs/pull/249/head' of https://github.com/cachyos/chwd
+4372374cf4e0baaec793c9704095a2d6735db024	not-for-merge	'refs/pull/25/head' of https://github.com/cachyos/chwd
+9d0660637a945dae89e4363de52df2e3643e8dc1	not-for-merge	'refs/pull/250/head' of https://github.com/cachyos/chwd
+7df3807baa1407fc1d1f5756210e436915d51089	not-for-merge	'refs/pull/251/head' of https://github.com/cachyos/chwd
+3da8f87b6cb4f7e735fba2ded5cd315880250cfe	not-for-merge	'refs/pull/252/head' of https://github.com/cachyos/chwd
+05e9fce4ab31daba0edd7bbfa2a9df3b4b1bbdfa	not-for-merge	'refs/pull/253/head' of https://github.com/cachyos/chwd
+c71ec41967cded574a766cf51789c973bf9d6873	not-for-merge	'refs/pull/255/head' of https://github.com/cachyos/chwd
+03fbe93afa0d6ab5e32dbf7b6d13479b21558da4	not-for-merge	'refs/pull/256/head' of https://github.com/cachyos/chwd
+b94024fafb60242f6a6f32cbdbd43352da0af663	not-for-merge	'refs/pull/257/head' of https://github.com/cachyos/chwd
+de11247ab0fe778352ece1b35899fa06af62d9f4	not-for-merge	'refs/pull/259/head' of https://github.com/cachyos/chwd
+24436bb2d81d3dc2c1535b9763178b5feadc19eb	not-for-merge	'refs/pull/26/head' of https://github.com/cachyos/chwd
+a0bbc21c55b9faf7fc421b1c72c408408b23dfd3	not-for-merge	'refs/pull/260/head' of https://github.com/cachyos/chwd
+21e00e6e10c3ea133cc9cc5c1cb56e5c25c98269	not-for-merge	'refs/pull/263/head' of https://github.com/cachyos/chwd
+cce2a3f0c11697fe71c292346a67f55819805b79	not-for-merge	'refs/pull/264/head' of https://github.com/cachyos/chwd
+3dbe043ca04cfd7b88843f064c6a1cf8882f3944	not-for-merge	'refs/pull/265/head' of https://github.com/cachyos/chwd
+909c32779c9f4ec372f02a39917f358b9c1fc6f9	not-for-merge	'refs/pull/267/head' of https://github.com/cachyos/chwd
+d9cdcf4dd9f38be9da6e4605e21765c2e870269b	not-for-merge	'refs/pull/269/head' of https://github.com/cachyos/chwd
+1011e779f1d0bc2759d4395ca3c636de28404d35	not-for-merge	'refs/pull/27/head' of https://github.com/cachyos/chwd
+0b699853014f25e2c94da5089c81865894a34f4a	not-for-merge	'refs/pull/272/head' of https://github.com/cachyos/chwd
+820c8deb6a3197841ecbc2e1cd44e293c4f52cf9	not-for-merge	'refs/pull/274/head' of https://github.com/cachyos/chwd
+84a593632ef3087769eddc43ed9ba71a3dd17e98	not-for-merge	'refs/pull/275/head' of https://github.com/cachyos/chwd
+5eb6370d71cf2fe232b0b7972162ebd8cc277f58	not-for-merge	'refs/pull/276/head' of https://github.com/cachyos/chwd
+8ea6777fbb1bfdfaac1b93d7413a9c4cede263eb	not-for-merge	'refs/pull/277/head' of https://github.com/cachyos/chwd
+91bae47007b2aad1cb235547c6249e263dc10ee9	not-for-merge	'refs/pull/278/head' of https://github.com/cachyos/chwd
+2bd322a9e81dcf5fc5f152b523be0390c157758f	not-for-merge	'refs/pull/279/head' of https://github.com/cachyos/chwd
+28047c1796f014ed80ac02046496216e1e03e396	not-for-merge	'refs/pull/279/merge' of https://github.com/cachyos/chwd
+0557a2474a5287d0366271e3f8a1ed863f013232	not-for-merge	'refs/pull/28/head' of https://github.com/cachyos/chwd
+ffde359491847eaaf94b21ba4edacd4ef442990a	not-for-merge	'refs/pull/280/head' of https://github.com/cachyos/chwd
+233d4873891fe7648974c706fe8fd3799ad3c33d	not-for-merge	'refs/pull/282/head' of https://github.com/cachyos/chwd
+9b8f87c0dd47b761d57a3f9360e393cee65a25c0	not-for-merge	'refs/pull/283/head' of https://github.com/cachyos/chwd
+8a826a68e7d3823b65b6d27bd3b697fdfef42150	not-for-merge	'refs/pull/284/head' of https://github.com/cachyos/chwd
+32b10dba0e0f13abc8de3891569a51fdc7243b85	not-for-merge	'refs/pull/285/head' of https://github.com/cachyos/chwd
+e42f4e41341671d19e7aaef29d409e32c4362780	not-for-merge	'refs/pull/286/head' of https://github.com/cachyos/chwd
+3bb447205dd26b474f6961c27f9187c309fee78d	not-for-merge	'refs/pull/287/head' of https://github.com/cachyos/chwd
+c75cf98a010e32c61b00eef255da409e2d43575d	not-for-merge	'refs/pull/288/head' of https://github.com/cachyos/chwd
+a98ee38cbbaeacfee5a1592ca75dc61f33027b7f	not-for-merge	'refs/pull/29/head' of https://github.com/cachyos/chwd
+8b93f98a36eba6573efb6f6bfbf3480d388127ce	not-for-merge	'refs/pull/290/head' of https://github.com/cachyos/chwd
+d0c8e6ef3730090dd10ffa52e710545762be735e	not-for-merge	'refs/pull/291/head' of https://github.com/cachyos/chwd
+4dc1106ae03e684cfda10ed3d0ca22cc6da9ce59	not-for-merge	'refs/pull/292/head' of https://github.com/cachyos/chwd
+c1bf1e6d10f9c5df033000d87e2d50fd41565a9e	not-for-merge	'refs/pull/293/head' of https://github.com/cachyos/chwd
+8f92958e7434974588645919b13f94ba1e629ee6	not-for-merge	'refs/pull/294/head' of https://github.com/cachyos/chwd
+b572353ef290cc0f10b8c13d6cd556fa75f5ea25	not-for-merge	'refs/pull/295/head' of https://github.com/cachyos/chwd
+2e3af5df4c06a6d21e9b6e9647e874f16df8f6e7	not-for-merge	'refs/pull/296/head' of https://github.com/cachyos/chwd
+c36e45a1416e94a413d906fc22c147bab9103cf4	not-for-merge	'refs/pull/296/merge' of https://github.com/cachyos/chwd
+2995143c92560529b89ffd617991e0970b3c30dc	not-for-merge	'refs/pull/297/head' of https://github.com/cachyos/chwd
+70db6320ee597e1b3a9fc37422afcd4bcbc54c0d	not-for-merge	'refs/pull/297/merge' of https://github.com/cachyos/chwd
+d975c0c51179ad96e49fd0fcbe47e9c40d84faba	not-for-merge	'refs/pull/298/head' of https://github.com/cachyos/chwd
+cf4c310a77f9253fae01c6e481e23374da2efb20	not-for-merge	'refs/pull/298/merge' of https://github.com/cachyos/chwd
+9f5bbca6f7f1d9e5b6ae43d48ce3e1b4c7157a38	not-for-merge	'refs/pull/3/head' of https://github.com/cachyos/chwd
+b93844fe62169df05fa41d4049a79d903b4317f8	not-for-merge	'refs/pull/30/head' of https://github.com/cachyos/chwd
+d5f52c0fb7997ffb41d36e910d292d9d0b7b84aa	not-for-merge	'refs/pull/301/head' of https://github.com/cachyos/chwd
+a641a2f362709ff16d71bfd6fd085392aef61827	not-for-merge	'refs/pull/302/head' of https://github.com/cachyos/chwd
+b4f38350e6a507b97fa18675e554cf2f5bcb1e39	not-for-merge	'refs/pull/302/merge' of https://github.com/cachyos/chwd
+982a2060d0f39e06dbd633b66cc3de30b53195e0	not-for-merge	'refs/pull/303/head' of https://github.com/cachyos/chwd
+b83a420a434db4c88a702779591f79bb43b8e70f	not-for-merge	'refs/pull/303/merge' of https://github.com/cachyos/chwd
+45910285b0bfda75f786746559b2de0107c13ffe	not-for-merge	'refs/pull/304/head' of https://github.com/cachyos/chwd
+008527f4ff2ad4f9bef4053e5db11cab93187fb4	not-for-merge	'refs/pull/304/merge' of https://github.com/cachyos/chwd
+6ffc0082662afc023a1e80f1958b52f484619908	not-for-merge	'refs/pull/305/head' of https://github.com/cachyos/chwd
+246b9662b6ddf60461d3ffc1ed857085cdd37a7d	not-for-merge	'refs/pull/305/merge' of https://github.com/cachyos/chwd
+ba280fa5cb22545473be8ec9f8419142a4923837	not-for-merge	'refs/pull/306/head' of https://github.com/cachyos/chwd
+6e0efcd0af3781ae9a260b354fdb7e92ff883e06	not-for-merge	'refs/pull/306/merge' of https://github.com/cachyos/chwd
+dc7c9377378d6387827bbe5cffefe2418010297c	not-for-merge	'refs/pull/31/head' of https://github.com/cachyos/chwd
+f02d839db2147909c1f55967dbe24f567d4d867f	not-for-merge	'refs/pull/32/head' of https://github.com/cachyos/chwd
+72558d5ec17b6d04e8da2eb8f27970374b622548	not-for-merge	'refs/pull/33/head' of https://github.com/cachyos/chwd
+350f8e92925b6ead7009e2bd819795f218b272a7	not-for-merge	'refs/pull/34/head' of https://github.com/cachyos/chwd
+8f7936fdd43e8e95982a65bfeaf616206945a89e	not-for-merge	'refs/pull/35/head' of https://github.com/cachyos/chwd
+1c441c08aa40db0a58ca7a24757c66324459bdd6	not-for-merge	'refs/pull/36/head' of https://github.com/cachyos/chwd
+24a3efbfaef451141da5f9699f6545a70c20586b	not-for-merge	'refs/pull/37/head' of https://github.com/cachyos/chwd
+84c372975271e621c2eef9734db1e0b92f1fc958	not-for-merge	'refs/pull/38/head' of https://github.com/cachyos/chwd
+400a474d685ad20272d1dc24af0dddddd4f0847d	not-for-merge	'refs/pull/39/head' of https://github.com/cachyos/chwd
+b6501b32098a4101b68632f89b71df52f7a3fde0	not-for-merge	'refs/pull/4/head' of https://github.com/cachyos/chwd
+7ed40153458612ad00fae5dc10e48b1221b6d00c	not-for-merge	'refs/pull/40/head' of https://github.com/cachyos/chwd
+f9dcfcfa6c5c20db83a0a97bce389fbcd21a2b61	not-for-merge	'refs/pull/41/head' of https://github.com/cachyos/chwd
+31ae3bcf1d6b006fc25f4b37175b31b3f913ae3f	not-for-merge	'refs/pull/42/head' of https://github.com/cachyos/chwd
+d1140c9f361129d11c242db29f95ded5a5d0d299	not-for-merge	'refs/pull/43/head' of https://github.com/cachyos/chwd
+c6333a510fcb05c4f56e2e6f9fdb9be9fded44d5	not-for-merge	'refs/pull/44/head' of https://github.com/cachyos/chwd
+602f5386329c9a086e0c74d9daf80e940c08af21	not-for-merge	'refs/pull/45/head' of https://github.com/cachyos/chwd
+811a5e7579805cb332544578ab8bdcd0348307ca	not-for-merge	'refs/pull/46/head' of https://github.com/cachyos/chwd
+734ba1e3110f336d8bef06364b052353f98e6535	not-for-merge	'refs/pull/47/head' of https://github.com/cachyos/chwd
+2b3276d8131458d516c7788ab16c328a36b48b34	not-for-merge	'refs/pull/48/head' of https://github.com/cachyos/chwd
+8ffaf980194fa12989d97d421c9b6433472d56a8	not-for-merge	'refs/pull/49/head' of https://github.com/cachyos/chwd
+f6c79ccf2494e0def10081a76e7cac4662f9693b	not-for-merge	'refs/pull/5/head' of https://github.com/cachyos/chwd
+a365457f9445ba75c99f625ca9cd5a54faa3bd6f	not-for-merge	'refs/pull/50/head' of https://github.com/cachyos/chwd
+b7d5cec0b81c192a84340e8c7a34a2edcd398f06	not-for-merge	'refs/pull/51/head' of https://github.com/cachyos/chwd
+d3c5f9704de630b4903c761095794a8ee7a391ff	not-for-merge	'refs/pull/52/head' of https://github.com/cachyos/chwd
+a3682f0564ae7ee89201172efe9806cabeee8cad	not-for-merge	'refs/pull/53/head' of https://github.com/cachyos/chwd
+05e1665df7a8599c9170ba3a6ebd13c7eab6a588	not-for-merge	'refs/pull/54/head' of https://github.com/cachyos/chwd
+95bc5aea12efefcdde56e776cc9caa2834f63c5b	not-for-merge	'refs/pull/55/head' of https://github.com/cachyos/chwd
+103e06fdeb54b483e8ee645ab5a80f5890b3d0a8	not-for-merge	'refs/pull/56/head' of https://github.com/cachyos/chwd
+8fe501f25c8b36ce3158a03c87364c50ff88e23c	not-for-merge	'refs/pull/57/head' of https://github.com/cachyos/chwd
+8dfbe597b93ed540311c75a0e3f11c08f1c31c80	not-for-merge	'refs/pull/58/head' of https://github.com/cachyos/chwd
+298a32f4ee1be8034d67cf1fa9e2a527256f9814	not-for-merge	'refs/pull/59/head' of https://github.com/cachyos/chwd
+bdbf484bd42f4c861758e9f123eafd0858130d7e	not-for-merge	'refs/pull/6/head' of https://github.com/cachyos/chwd
+502e40e11320508d9eb5736c9bc7ca6bfb7138cc	not-for-merge	'refs/pull/60/head' of https://github.com/cachyos/chwd
+959f8f3e08c9f3d6a4b8ae1b0d7fc40478aed25d	not-for-merge	'refs/pull/61/head' of https://github.com/cachyos/chwd
+0390084852c0dbecc0f9e5445b04156b558d9f60	not-for-merge	'refs/pull/62/head' of https://github.com/cachyos/chwd
+27916a81e93b10ac0a1451f611777d5a0a8612b3	not-for-merge	'refs/pull/63/head' of https://github.com/cachyos/chwd
+1a96013f326bb15a640d4d4b2db10d61dd0a4ab8	not-for-merge	'refs/pull/64/head' of https://github.com/cachyos/chwd
+faa4e75fce6e64fa7abcfd3c5c400d1e122620a1	not-for-merge	'refs/pull/65/head' of https://github.com/cachyos/chwd
+1661300140c783564c6bf95e06e715d513880a5a	not-for-merge	'refs/pull/66/head' of https://github.com/cachyos/chwd
+18957bd2a4437bc33ff2bb76fef3e6d389df804d	not-for-merge	'refs/pull/67/head' of https://github.com/cachyos/chwd
+c8e3cd88bd50719c20ec372817c927fbd9e8092b	not-for-merge	'refs/pull/68/head' of https://github.com/cachyos/chwd
+a0eb0043d532c72d5a951da0598e8bc1ec0bd7a0	not-for-merge	'refs/pull/69/head' of https://github.com/cachyos/chwd
+68d3d35e637c4a55975ca067abdf8ddd73a7417d	not-for-merge	'refs/pull/7/head' of https://github.com/cachyos/chwd
+45f39a47c7208860c2d6f58d2d48498aec0746dd	not-for-merge	'refs/pull/70/head' of https://github.com/cachyos/chwd
+40ed4ca1fa0266fa27d568a83e2f0eb9dd8d4d54	not-for-merge	'refs/pull/71/head' of https://github.com/cachyos/chwd
+95ac1766e7279a06c17d75a399650a2e8133d6dd	not-for-merge	'refs/pull/72/head' of https://github.com/cachyos/chwd
+e896b841e18c9126f7c30faa0b3faacd55c38787	not-for-merge	'refs/pull/73/head' of https://github.com/cachyos/chwd
+c2baf16957aa44999bce7ce879d32076de635a6d	not-for-merge	'refs/pull/74/head' of https://github.com/cachyos/chwd
+f78ae8abfa914aa3d055555cdb94b72ca592a9b2	not-for-merge	'refs/pull/75/head' of https://github.com/cachyos/chwd
+dc97c0172947fb21de997993eb2c301acbea980f	not-for-merge	'refs/pull/76/head' of https://github.com/cachyos/chwd
+f743c1fc2b0b1e4b1f62b3719a9fe3878519a941	not-for-merge	'refs/pull/77/head' of https://github.com/cachyos/chwd
+b638d8338b251f5447aac68dad22f23513dc0636	not-for-merge	'refs/pull/78/head' of https://github.com/cachyos/chwd
+b5e3e043127ee243917282ad05cf2b849e5e100b	not-for-merge	'refs/pull/79/head' of https://github.com/cachyos/chwd
+a74abf18ed4f893e66e31c5ee7e75d9fe2fb473b	not-for-merge	'refs/pull/8/head' of https://github.com/cachyos/chwd
+38baaa284babe0cbe0ded810754b71fb23461210	not-for-merge	'refs/pull/80/head' of https://github.com/cachyos/chwd
+5891ec1b83a3867d02d649f77927e46a9a8caa25	not-for-merge	'refs/pull/81/head' of https://github.com/cachyos/chwd
+58254b8a01a6c7415d877707deae966146d9419b	not-for-merge	'refs/pull/82/head' of https://github.com/cachyos/chwd
+a4311202877b374c857b1a9e058e9cda31016c30	not-for-merge	'refs/pull/83/head' of https://github.com/cachyos/chwd
+3ccbdcf22a2b61af1f6919e0189102769c47034b	not-for-merge	'refs/pull/84/head' of https://github.com/cachyos/chwd
+951d76f8a011ecc0bb8e3a961b3ab48cc3147007	not-for-merge	'refs/pull/85/head' of https://github.com/cachyos/chwd
+cdec78d79d830af0b7f6aba59827e7b6aa7a2969	not-for-merge	'refs/pull/86/head' of https://github.com/cachyos/chwd
+7a003569c1abad9c4b6d86590949605f0b8f05ee	not-for-merge	'refs/pull/87/head' of https://github.com/cachyos/chwd
+5797cddb5be2b46161322e8e4115179331915452	not-for-merge	'refs/pull/88/head' of https://github.com/cachyos/chwd
+652d3c068ce044d85fdeaf55b5e53c2c6a868e5d	not-for-merge	'refs/pull/89/head' of https://github.com/cachyos/chwd
+341d5733197efbd30dc267951f30dd6707ebdf29	not-for-merge	'refs/pull/9/head' of https://github.com/cachyos/chwd
+5d379671f84062e76246af605f1f170a730d51b8	not-for-merge	'refs/pull/90/head' of https://github.com/cachyos/chwd
+1290ced746265e125ac01f0125fe9a9f1f9e9a4e	not-for-merge	'refs/pull/91/head' of https://github.com/cachyos/chwd
+08a6d2502edf55884c6221cf0f8fdc45931b016c	not-for-merge	'refs/pull/92/head' of https://github.com/cachyos/chwd
+a130be712838e583b2fb7a6480a0d963a64f642c	not-for-merge	'refs/pull/93/head' of https://github.com/cachyos/chwd
+9c1910768da6c44e2f63c51fcb16f32b710eba07	not-for-merge	'refs/pull/94/head' of https://github.com/cachyos/chwd
+f116d69706950fb04dad3ad79b923c8624d7c565	not-for-merge	'refs/pull/95/head' of https://github.com/cachyos/chwd
+046e83fb40d8e49203dfb9ee7effc83851cbfc99	not-for-merge	'refs/pull/96/head' of https://github.com/cachyos/chwd
+912a421696a8210af2ed15d1446a1b91c3c78966	not-for-merge	'refs/pull/97/head' of https://github.com/cachyos/chwd
+ca428ad64bae9c170b4997b4b0df2318c84482ec	not-for-merge	'refs/pull/98/head' of https://github.com/cachyos/chwd
+3da94485f3d136d390b198eccc6326d4eddae4c6	not-for-merge	'refs/pull/99/head' of https://github.com/cachyos/chwd
+d2fe86f44a78cb8ab58f15fa3e3c2ca0dc1a1ebe	not-for-merge	tag '0.1.0' of https://github.com/cachyos/chwd
+aec6943c10e31f59818bc1d21786429e6919d262	not-for-merge	tag '0.1.1' of https://github.com/cachyos/chwd
+56c90b7ab4db83df90e13911203cde61f2440c9c	not-for-merge	tag '0.1.1.1' of https://github.com/cachyos/chwd
+6ceacee2d531428942ac9f2de91bdb7daf5edd3b	not-for-merge	tag '0.1.1.2' of https://github.com/cachyos/chwd
+b093f950644ecf91d82e7a297bdc119765e344a7	not-for-merge	tag '0.1.1.3' of https://github.com/cachyos/chwd
+ea5d56354c16969fd36ca7a3318845e9a6566689	not-for-merge	tag '0.1.2' of https://github.com/cachyos/chwd
+73191ff86f9d83c7a457dd9d51e7b074463112c3	not-for-merge	tag '0.1.4' of https://github.com/cachyos/chwd
+1db9b495f08b5333392483e545840ddf3d9f32c4	not-for-merge	tag '0.1.5' of https://github.com/cachyos/chwd
+a49630cffe881e5bcb76575f99a6813872649b91	not-for-merge	tag '0.1.6' of https://github.com/cachyos/chwd
+85a74952348d8e392ce90180f38b1acd125940b6	not-for-merge	tag '0.1.7' of https://github.com/cachyos/chwd
+5d7b21f88cc659f027d41d547848230415298c83	not-for-merge	tag '0.1.8' of https://github.com/cachyos/chwd
+c8fee2235f3859b08b8a3254ea423647d2f27af8	not-for-merge	tag '0.2.0' of https://github.com/cachyos/chwd
+34249dc1273401577d3ecd7ff4018a5eab0558b4	not-for-merge	tag '0.2.1' of https://github.com/cachyos/chwd
+531fbe4143d232f59c369d72b63bfa532e651a38	not-for-merge	tag '0.2.2' of https://github.com/cachyos/chwd
+4f918b7351e001ba8d4337504fcae842ce6567a5	not-for-merge	tag '0.2.3' of https://github.com/cachyos/chwd
+0b92f650d3174ba3a313eacec4f1b24d3440c703	not-for-merge	tag '0.2.4' of https://github.com/cachyos/chwd
+98cb19ceb5d07a4d5ec720c20cc34e224b603b30	not-for-merge	tag '0.2.5' of https://github.com/cachyos/chwd
+2fd7902cbd586055d90f20f8425c326c06a5bf14	not-for-merge	tag '0.2.6' of https://github.com/cachyos/chwd
+0498b951ee716ebe08f0a90e96af56dd192951cc	not-for-merge	tag '0.2.7' of https://github.com/cachyos/chwd
+a512e956584f1a26cb939a4622e244f51954160b	not-for-merge	tag '0.2.9' of https://github.com/cachyos/chwd
+f22aaa84fe75de030c6a23e97bc78f5f8e123240	not-for-merge	tag '0.5.0' of https://github.com/cachyos/chwd
+e94f81fd01c6e2424f7ee574af7e7c57f058d248	not-for-merge	tag '0.5.1' of https://github.com/cachyos/chwd
+56560de662a9b4695911063993355c7c1b10cc5e	not-for-merge	tag '0.5.2' of https://github.com/cachyos/chwd
+0f8304932cadd8f5b6340ce9911d9885a7468b32	not-for-merge	tag '0.5.3' of https://github.com/cachyos/chwd
+f3c0891a7755d16f121d0b7b033dd54ab54148a8	not-for-merge	tag '0.5.4' of https://github.com/cachyos/chwd
+0879a938838cfd96b0a6ec783cfef24e66347a22	not-for-merge	tag '0.5.5' of https://github.com/cachyos/chwd
+05b1d1582a5ec7ed7d49ca6ae714f9f67d316094	not-for-merge	tag '0.5.6' of https://github.com/cachyos/chwd
+3634c5f4658c14b5a7b61a501c6ae8e432abaaf4	not-for-merge	tag '0.5.7' of https://github.com/cachyos/chwd
+5d52334d48eafd200d3b9b54fc25b051fb77dcd1	not-for-merge	tag '0.5.8' of https://github.com/cachyos/chwd
+e4b0dd3bce4af0b8d40a9e78d3c5a7f1416b929d	not-for-merge	tag '0.5.9' of https://github.com/cachyos/chwd
+1283786774bbf0f4ed2cb6040c48791e1ef28378	not-for-merge	tag '0.6.0' of https://github.com/cachyos/chwd
+b7a2ccaaf5b7a62e43fb9560402fee8dfc687af8	not-for-merge	tag '0.6.1' of https://github.com/cachyos/chwd
+d4537106ebc3e21f194c01124358ded4cf880fd8	not-for-merge	tag '0.6.2' of https://github.com/cachyos/chwd
+53f6f4897e19f6b09372bb2e3bb21cba7fb9c9e1	not-for-merge	tag '0.6.3' of https://github.com/cachyos/chwd
+c6f6650f14c0eb26e322990128cbae1293a408a2	not-for-merge	tag '0.6.5' of https://github.com/cachyos/chwd
+5180a826b546cda99f0c65b4f98c36cacd99e34b	not-for-merge	tag '1.10.0' of https://github.com/cachyos/chwd
+e8694fa82c02773d05ad040585f65ee8f74edc8f	not-for-merge	tag '1.10.1' of https://github.com/cachyos/chwd
+3b288ba0d86b1d078057eb7f3d50b562959fd17a	not-for-merge	tag '1.11.0' of https://github.com/cachyos/chwd
+d99ec89c550f672c481f756e26df278cf89fbbb1	not-for-merge	tag '1.11.1' of https://github.com/cachyos/chwd
+a53630b91177dcb34c8a783c8966f72d6ad3a4d2	not-for-merge	tag '1.11.2' of https://github.com/cachyos/chwd
+403d0bbba290ea2561123030a506a3c7a7435285	not-for-merge	tag '1.11.3' of https://github.com/cachyos/chwd
+91566b7118673d601cb39846c33d25e818bbec3c	not-for-merge	tag '1.11.4' of https://github.com/cachyos/chwd
+d15d73cc70d3ce4c660787a067f35e164c46946c	not-for-merge	tag '1.11.5' of https://github.com/cachyos/chwd
+6e844f9a18ab16bf063ba45122b6d4cad6cd6169	not-for-merge	tag '1.12.0' of https://github.com/cachyos/chwd
+ff370b0d795adc57957f510f88840cb76cde9d95	not-for-merge	tag '1.12.1' of https://github.com/cachyos/chwd
+19d38a2e39bee4fd7b23bddea0043e860647d9cd	not-for-merge	tag '1.12.2' of https://github.com/cachyos/chwd
+827dc72c73d04f818b7e14899b91b5bae8bee92f	not-for-merge	tag '1.12.3' of https://github.com/cachyos/chwd
+24b1f72ad84026b5b5c8689fe034c900f2bba788	not-for-merge	tag '1.12.4' of https://github.com/cachyos/chwd
+82bd91d16108c35daf0f9cb06a25bd1550818e7d	not-for-merge	tag '1.12.5' of https://github.com/cachyos/chwd
+e60dc264352462c122741a4b82a7cecd0322096c	not-for-merge	tag '1.12.6' of https://github.com/cachyos/chwd
+9d5fb4981f20432b0656d802b9b13c1cb2e42dbc	not-for-merge	tag '1.12.7' of https://github.com/cachyos/chwd
+d3b6f028283471417e1301b6572fa184c9e6f667	not-for-merge	tag '1.13.0' of https://github.com/cachyos/chwd
+c14f210bed97dcfec992429deef29753c9407461	not-for-merge	tag '1.13.1' of https://github.com/cachyos/chwd
+aca91134152c4903378d241b01d3cfa81a935e5f	not-for-merge	tag '1.13.2' of https://github.com/cachyos/chwd
+c6daf6389252301d38315eb1ad8dfe72b3d9e443	not-for-merge	tag '1.14.0' of https://github.com/cachyos/chwd
+b813783812a4cfcb56490b235b1a069de3e2aabd	not-for-merge	tag '1.14.1' of https://github.com/cachyos/chwd
+8ca3e118e9adaf45c99d883c25c2fe6187a846dc	not-for-merge	tag '1.14.2' of https://github.com/cachyos/chwd
+8abf43da81d418134b0ca21a7aab52ef5988091d	not-for-merge	tag '1.15.0' of https://github.com/cachyos/chwd
+e8ebbb2724214926b11951d00fb5878524f0fe13	not-for-merge	tag '1.16.0' of https://github.com/cachyos/chwd
+f27cd181ad89de10126557b90d235275085eba5f	not-for-merge	tag '1.16.1' of https://github.com/cachyos/chwd
+892a44f0f1afb3c0738025224ea7797634ca5d3f	not-for-merge	tag '1.16.2' of https://github.com/cachyos/chwd
+52303421806965e543f20ffd4ab364d487e1f467	not-for-merge	tag '1.17.0' of https://github.com/cachyos/chwd
+94add5dc81d9cacd69a62a37446155178291be07	not-for-merge	tag '1.17.1' of https://github.com/cachyos/chwd
+008b857d43049b942aeb01ca5b0407afbd99a9c0	not-for-merge	tag '1.18.0' of https://github.com/cachyos/chwd
+3525797089fca0c36c4bf59e3a1141c23c37f4ca	not-for-merge	tag '1.19.0' of https://github.com/cachyos/chwd
+8315efa61d66bf5f88bc55e7fc9e03f21ec1a34a	not-for-merge	tag '1.19.1' of https://github.com/cachyos/chwd
+86654a6e016252e29abe410099a4d8e229935ce0	not-for-merge	tag '1.20.0' of https://github.com/cachyos/chwd
+6175e61efb029abf1271b297ba83019db15411aa	not-for-merge	tag '1.20.1' of https://github.com/cachyos/chwd
+60be4233827f319d2aaae980fec7de9a4c4a602f	not-for-merge	tag '1.20.2' of https://github.com/cachyos/chwd
+da064ba1ee603509b52e76797d59c8625b6fef1a	not-for-merge	tag '1.21.0' of https://github.com/cachyos/chwd
+ccef111ad1d954948208bc3278f584d0dd24ccaa	not-for-merge	tag '1.21.1' of https://github.com/cachyos/chwd
+a54618eb9f94c41255499b3acefc41f4591abf28	not-for-merge	tag '1.22.0' of https://github.com/cachyos/chwd
+c0e44865a9e4afd0aef46fbcb137df42ac0d3c23	not-for-merge	tag '1.22.1' of https://github.com/cachyos/chwd
+e32f15acac86a13488475828151bd2019bffeca0	not-for-merge	tag '1.23.0' of https://github.com/cachyos/chwd
+0ac54f11760e9e327c156051c7bd86f76d0b6f3c	not-for-merge	tag '1.24.0' of https://github.com/cachyos/chwd
+601920da5aa212a9f68331d7021a8486d1b0e6d7	not-for-merge	tag '1.24.1' of https://github.com/cachyos/chwd
+3cd2b22f7dad12535735a81ac5e8565d5f6a2c21	not-for-merge	tag '1.25.0' of https://github.com/cachyos/chwd
+4b8620844baa2ef9757ee1292cb49ddd19cdacfc	not-for-merge	tag '1.3.0' of https://github.com/cachyos/chwd
+c8a2a445edefbd4f209649b3159b5917daf3baa1	not-for-merge	tag '1.3.1' of https://github.com/cachyos/chwd
+caac27ae0741930fcbf9264fa299c660ae75404a	not-for-merge	tag '1.3.2' of https://github.com/cachyos/chwd
+4c8676f016a1b81f3b0b9299459827aec709c081	not-for-merge	tag '1.4.0' of https://github.com/cachyos/chwd
+69f5c99dd5901f3576619c5c1f7cbf863cba0fb6	not-for-merge	tag '1.4.1' of https://github.com/cachyos/chwd
+4c1fb6fe871091ba25f7efabf280b032a0c3b1d7	not-for-merge	tag '1.4.2' of https://github.com/cachyos/chwd
+0bd3cab0da945a2ee4ed290979711b8b9c0fc11f	not-for-merge	tag '1.5.0' of https://github.com/cachyos/chwd
+4b5c9c5ec6ad9c54d316ea0062dd8b5c419e4348	not-for-merge	tag '1.6.0' of https://github.com/cachyos/chwd
+60795f810e011d0525d20b77e5af15202bec9a2a	not-for-merge	tag '1.6.1' of https://github.com/cachyos/chwd
+f42188b1352255b62f8c10b061a4bb006c576c5c	not-for-merge	tag '1.7.0' of https://github.com/cachyos/chwd
+8fca7b9d17dbc44b5ece6e70adda3dab8369e2ee	not-for-merge	tag '1.8.0' of https://github.com/cachyos/chwd
+69cf7ded7b1fe3469c28a1edea67d4f1ee7d840a	not-for-merge	tag '1.8.1' of https://github.com/cachyos/chwd
+6c2f2b8c9565185a1e0e3714fb4daf9fe30ac9e9	not-for-merge	tag '1.8.2' of https://github.com/cachyos/chwd
+0acd717f5d48aeb40fdca9b3b884b894e74f7d06	not-for-merge	tag '1.8.3' of https://github.com/cachyos/chwd
+44f4758b97adddd78842938e6b992e3000f45d93	not-for-merge	tag '1.8.4' of https://github.com/cachyos/chwd
+b46f790244843288f1a3888c315e0abad3b251c2	not-for-merge	tag '1.8.5' of https://github.com/cachyos/chwd
+1fd9a65efff1a002dca011be73e68007f618da8f	not-for-merge	tag '1.8.6' of https://github.com/cachyos/chwd
+522c1768e294f75fcb06649bd3d70fa20b412f0e	not-for-merge	tag '1.8.7' of https://github.com/cachyos/chwd
+f55e2bffdd43c907b54e02c5b806cddf4763238e	not-for-merge	tag '1.8.8' of https://github.com/cachyos/chwd
+9e2b2ef1f7bb22afb322c589bc0f830226e1dd54	not-for-merge	tag '1.9.0' of https://github.com/cachyos/chwd
+41ec6957c2383e1d8ce2ed0cd9e4b090475c87d8	not-for-merge	tag '1.9.1' of https://github.com/cachyos/chwd
+eed9e12887bcd54749fbacdb0d2e515b163f1e32	not-for-merge	tag 'v0.6.4' of https://github.com/cachyos/chwd

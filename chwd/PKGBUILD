@@ -16,11 +16,11 @@ replaces=('chwd-db')
 conflicts=('chwd-db')
 source=(
     "chwd::git+$url.git#tag=${pkgver}"
-    "profiles/gpu.toml"
-    "profiles/handheld.toml"
-    "profiles/vm.toml"
-    "profiles/network.toml"
-    "profiles/power.toml"
+    "gpu.toml"
+    "handheld.toml"
+    "vm.toml"
+    "network.toml"
+    "power.toml"
 )
 sha256sums=(
     'SKIP'
@@ -37,6 +37,9 @@ prepare() {
   cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
   cd scripts/chwd-kernel
   cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
+
+  # Fix alpm symbol: alpm_pkg_get_installed_db -> alpm_pkg_get_db (pacman 7.x)
+  sed -i "s/alpm_pkg_get_installed_db/alpm_pkg_get_db/g" src/kernel.rs
 }
 
 build() {
@@ -65,9 +68,11 @@ package() {
   install -Dm755 "target/release/chwd" "$pkgdir/usr/bin/chwd"
   install -Dm755 scripts/chwd "$pkgdir"/var/lib/chwd/scripts/chwd
 
-  install -Dm644 target/release/build/chwd-*/out/chwd.bash "$pkgdir/usr/share/bash-completion/completions/chwd"
-  install -Dm644 target/release/build/chwd-*/out/chwd.fish "$pkgdir/usr/share/fish/vendor_completions.d/chwd.fish"
-  install -Dm644 target/release/build/chwd-*/out/_chwd "$pkgdir/usr/share/zsh/site-functions/_chwd"
+  # Find completion files (cargo build dirs use random hashes, not chwd-*)
+  _completion_dir=$(find target/release/build -name 'chwd.bash' -path '*/out/chwd.bash' | head -1 | xargs dirname)
+  install -Dm644 "${_completion_dir}/chwd.bash" "$pkgdir/usr/share/bash-completion/completions/chwd"
+  install -Dm644 "${_completion_dir}/chwd.fish" "$pkgdir/usr/share/fish/vendor_completions.d/chwd.fish"
+  install -Dm644 "${_completion_dir}/_chwd" "$pkgdir/usr/share/zsh/site-functions/_chwd"
 
   install -d -m755 "$pkgdir"/var/lib/chwd/{db,local}/pci
 
@@ -80,11 +85,11 @@ package() {
 
   # Install LSD_OS OpenRC profiles (priority over /var/lib/chwd/db/)
   install -d -m755 "$pkgdir/usr/share/chwd/profiles"
-  install -m644 "$srcdir/profiles/gpu.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/profiles/handheld.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/profiles/vm.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/profiles/network.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/profiles/power.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/gpu.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/handheld.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/vm.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/network.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/power.toml" "$pkgdir/usr/share/chwd/profiles/"
 
   cd scripts/chwd-kernel
   install -Dm755 "target/release/chwd-kernel" "$pkgdir/usr/bin/chwd-kernel"

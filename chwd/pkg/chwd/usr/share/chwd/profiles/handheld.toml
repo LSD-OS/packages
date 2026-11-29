@@ -1,0 +1,64 @@
+# LSD_OS OpenRC Overlay for Handheld Profiles
+# Overrides only service hooks from upstream chwd profiles
+
+[handheld.steam-deck]
+post_install = """
+    echo "Steam Deck chwd installing..."
+    services=("jupiter-fan-control")
+    echo "Enabling services..."
+    for service in ${services[@]}; do
+        rc-update add "${service}" default 2>/dev/null || true
+        rc-service "${service}" start 2>/dev/null || true
+    done
+"""
+post_remove = """
+    echo "Steam Deck chwd removing..."
+    services=("jupiter-fan-control")
+    echo "Disabling services..."
+    for service in ${services[@]}; do
+        rc-service "${service}" stop 2>/dev/null || true
+        rc-update del "${service}" default 2>/dev/null || true
+    done
+"""
+
+[handheld.rog-ally]
+post_install = """
+    echo "Ally chwd installing..."
+    echo "Installing audio profile..."
+    product_name="$(cat /sys/devices/virtual/dmi/id/product_name)"
+    mkdir -p /etc/pipewire/pipewire.conf.d /etc/wireplumber/wireplumber.conf.d/
+    ln -sf /usr/share/cachyos-handheld/rog-ally/pipewire/filter-chain.conf \
+        /etc/pipewire/pipewire.conf.d
+    if [[ "$product_name" =~ RC71L ]]; then
+        ln -sf /usr/share/cachyos-handheld/rog-ally/wireplumber/alsa-card0.conf \
+            /etc/wireplumber/wireplumber.conf.d
+    elif [[ "$product_name" =~ RC72LA ]]; then
+        ln -sf /usr/share/cachyos-handheld/rog-ally/wireplumber/alsa-card0-x.conf \
+            /etc/wireplumber/wireplumber.conf.d
+    fi
+    ln -sf /usr/share/cachyos-handheld/common/wireplumber/alsa-card1.conf \
+        /etc/wireplumber/wireplumber.conf.d
+"""
+post_remove = """
+    echo "Ally chwd removing..."
+    echo "Removing audio profile..."
+    rm -f /etc/pipewire/pipewire.conf.d/filter-chain.conf
+    rm -f /etc/wireplumber/wireplumber.conf.d/alsa-card0{,-x}.conf
+    rm -f /etc/wireplumber/wireplumber.conf.d/alsa-card1.conf
+"""
+
+[handheld.msi-claw]
+post_install = """
+    echo "Claw chwd installing..."
+    echo msi-wmi-platform > /usr/lib/modules-load.d/chwd-msi-claw.conf
+    echo "Installing audio profile..."
+    mkdir -p /etc/wireplumber/wireplumber.conf.d
+    ln -sf /usr/share/cachyos-handheld/msi-claw/wireplumber/alsa-card0.conf \
+        /etc/wireplumber/wireplumber.conf.d
+"""
+post_remove = """
+    echo "Claw chwd removing..."
+    rm -f /usr/lib/modules-load.d/chwd-msi-claw.conf
+    echo "Removing audio profile..."
+    rm -f /etc/wireplumber/wireplumber.conf.d/alsa-card0.conf
+"""
