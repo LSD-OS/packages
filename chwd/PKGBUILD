@@ -14,8 +14,22 @@ makedepends=('git' 'cargo' 'lld' 'clang' 'llvm')
 provides=('chwd-db')
 replaces=('chwd-db')
 conflicts=('chwd-db')
-source=("chwd::git+$url.git#tag=${pkgver}")
-sha256sums=('SKIP')
+source=(
+    "chwd::git+$url.git#tag=${pkgver}"
+    "profiles/gpu.toml"
+    "profiles/handheld.toml"
+    "profiles/vm.toml"
+    "profiles/network.toml"
+    "profiles/power.toml"
+)
+sha256sums=(
+    'SKIP'
+    'SKIP'
+    'SKIP'
+    'SKIP'
+    'SKIP'
+    'SKIP'
+)
 
 prepare() {
   cd "$srcdir/$pkgname"
@@ -64,7 +78,14 @@ package() {
   cp -r profiles/pci "$pkgdir"/var/lib/chwd/db/
   cp -r profiles/usb "$pkgdir"/var/lib/chwd/db/
 
+  # Install LSD_OS OpenRC profiles (priority over /var/lib/chwd/db/)
+  install -d -m755 "$pkgdir/usr/share/chwd/profiles"
+  install -m644 "$srcdir/profiles/gpu.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/profiles/handheld.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/profiles/vm.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/profiles/network.toml" "$pkgdir/usr/share/chwd/profiles/"
+  install -m644 "$srcdir/profiles/power.toml" "$pkgdir/usr/share/chwd/profiles/"
+
   cd scripts/chwd-kernel
   install -Dm755 "target/release/chwd-kernel" "$pkgdir/usr/bin/chwd-kernel"
 }
-
