@@ -6,7 +6,6 @@ class_ids = ["0300"]
 vendor_ids = ["80ee"]
 packages = [
     "virtualbox-guest-utils",
-    "virtualbox-guest-utils-openrc",
     "mesa",
     "vulkan-radeon",
     "xf86-video-vmware"
@@ -28,11 +27,9 @@ post_remove = """
 class_ids = ["0300"]
 vendor_ids = ["15ad"]
 packages = [
-    "vmware-guest-utils",
-    "vmware-guest-utils-openrc",
+    "open-vm-tools",
     "mesa",
-    "vulkan-radeon",
-    "xf86-video-vmware"
+    "vulkan-radeon"
 ]
 post_install = """
     rc-update add vmtoolsd default 2>/dev/null || true
