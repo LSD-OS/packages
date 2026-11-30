@@ -1,0 +1,85 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=fastfetch
+pkgver=2.72.0
+pkgrel=1
+pkgdesc="A feature-rich and performance oriented neofetch like system information tool (with official LSD_OS logo)"
+arch=('x86_64')
+url="https://github.com/fastfetch-cli/fastfetch"
+license=('MIT')
+depends=(
+    'glibc'
+    'yyjson'
+)
+makedepends=(
+    'chafa'
+    'cmake'
+    'dbus'
+    'dconf'
+    'glib2'
+    'imagemagick'
+    'libdrm'
+    'libelf'
+    'libglvnd'
+    'libva'
+    'libvdpau'
+    'libxrandr'
+    'lua'
+    'ocl-icd'
+    'opencl-headers'
+    'pkgconf'
+    'python'
+    'sqlite'
+    'vulkan-headers'
+    'vulkan-icd-loader'
+    'wayland'
+    'zlib'
+)
+optdepends=(
+    'chafa: Image output as ascii art'
+    'dbus: Bluetooth, Player & Media detection'
+    'dconf: Needed for values that are only stored in DConf + Fallback for GSettings'
+    'glib2: Output for values that are only stored in GSettings'
+    'hwdata: GPU output'
+    'imagemagick: Image output using sixel or kitty graphics protocol'
+    'libdrm: Displays detection'
+    'libelf: st term font detection'
+    'libglvnd: OpenGL module'
+    'libva: Primary backend of hardware-accelerated video codec detection'
+    'libvdpau: Fallback backend of hardware-accelerated video codec detection'
+    'libxrandr: Multi monitor support'
+    'lua: Lua scripting in format section of JSON config'
+    'ocl-icd: OpenCL module'
+    'python: Needed for zsh and fish completions'
+    'sqlite: Needed for Sqlite integration and Soar packages count'
+    'vulkan-icd-loader: Vulkan module & fallback for GPU output'
+    'zlib: Faster image output when using kitty graphics protocol'
+)
+source=(
+    "${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/${pkgver}.tar.gz"
+    '0001-add-lsd-os-logo.patch'
+)
+sha256sums=(
+    '7d5964e7e91a2bc04725cf8fb7f4b0481d528e797dbf2ef60a095cc1b82123e7'
+    'SKIP'
+)
+
+prepare() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    patch -Np1 -i "${srcdir}/0001-add-lsd-os-logo.patch"
+}
+
+build() {
+    cmake -B build -S "${srcdir}/${pkgname}-${pkgver}" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DENABLE_SYSTEM_YYJSON=ON \
+        -DBUILD_FLASHFETCH=OFF \
+        -DBUILD_TESTS=OFF \
+        -Wno-author
+    cmake --build build
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+    install -Dm644 "${srcdir}/${pkgname}-${pkgver}/LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
