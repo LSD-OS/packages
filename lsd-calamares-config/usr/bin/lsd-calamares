@@ -1,72 +1,37 @@
 #!/usr/bin/env bash
 # LSD_OS Calamares Launcher
+set -e
 
-INSTALL_MODE="offline"
-if [ -f /etc/lsd-welcome/install_mode ]; then
-    INSTALL_MODE=$(cat /etc/lsd-welcome/install_mode 2>/dev/null | tr -d '[:space:]')
-    [ -z "$INSTALL_MODE" ] && INSTALL_MODE="offline"
-else
-    # Se não houver arquivo prévio, faz teste de ping direto com timeout curto (1s) sem bloqueio DNS lento
-    if ping -c 1 -W 1 1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 1 8.8.8.8 >/dev/null 2>&1; then
-        INSTALL_MODE="online"
-        sudo mkdir -p /etc/lsd-welcome
-        echo "online" | sudo tee /etc/lsd-welcome/install_mode >/dev/null
-    fi
-fi
-
-# Carrega o idioma configurado pelo usuário no lsd-welcome ou /etc/locale.conf
-if [ -f /etc/lsd-welcome/env ]; then
-    # shellcheck disable=SC1091
-    . /etc/lsd-welcome/env
-elif [ -f /etc/locale.conf ]; then
+# Carrega o idioma atual do sistema (/etc/locale.conf), se disponível
+if [ -f /etc/locale.conf ]; then
     # shellcheck disable=SC1091
     . /etc/locale.conf
     export LANG
 fi
 
-# Seleciona o catálogo netinstall traduzido de acordo com o idioma do sistema
-LOCALE_CODE="${LANG%%.*}"
-case "$LOCALE_CODE" in
-    pt_BR|pt_PT|pt)
-        if [ -f /etc/calamares/modules/netinstall-pt_BR.yaml ]; then
-            sudo cp -f /etc/calamares/modules/netinstall-pt_BR.yaml /etc/calamares/modules/netinstall.yaml
-        fi
-        ;;
-    *)
-        if [ -f /etc/calamares/modules/netinstall-en.yaml ]; then
-            sudo cp -f /etc/calamares/modules/netinstall-en.yaml /etc/calamares/modules/netinstall.yaml
-        fi
-        ;;
-esac
-
-# Chaveamento limpo e declarativo via arquivos prontos:
-#   online  -> settings_online.conf  (netinstall, packages@online, lsdoptional)
-#   offline -> settings_offline.conf (sem netinstall, packages@offline)
-if [ "$INSTALL_MODE" = "online" ]; then
-    if [ -f /etc/calamares/settings_online.conf ]; then
-        sudo cp -f /etc/calamares/settings_online.conf /etc/calamares/settings.conf
-    fi
-else
-    if [ -f /etc/calamares/settings_offline.conf ]; then
-        sudo cp -f /etc/calamares/settings_offline.conf /etc/calamares/settings.conf
-    fi
-fi
-
 USER_RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
+# Preserva informações da sessão do usuário live para troca de idioma ao vivo via D-Bus
+export LSD_LIVE_USER="${SUDO_USER:-$(id -un)}"
+export LSD_LIVE_UID="$(id -u "${LSD_LIVE_USER}" 2>/dev/null || id -u)"
+export LSD_LIVE_RUNTIME_DIR="${USER_RUNTIME}"
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "${USER_RUNTIME}/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=${USER_RUNTIME}/bus"
+fi
+
 # Detecta ou valida WAYLAND_DISPLAY
-if [ -z "$WAYLAND_DISPLAY" ]; then
+if [ -z "${WAYLAND_DISPLAY:-}" ]; then
     if [ -S "$USER_RUNTIME/wayland-0" ]; then
         export WAYLAND_DISPLAY="wayland-0"
     else
-        W_SOCK=$(ls "$USER_RUNTIME"/wayland-* 2>/dev/null | head -n 1)
+        W_SOCK=$(ls "$USER_RUNTIME"/wayland-* 2>/dev/null | head -n 1 || true)
         [ -n "$W_SOCK" ] && export WAYLAND_DISPLAY="${W_SOCK##*/}"
     fi
 fi
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 
 # Detecta DISPLAY para fallback em X11/Xwayland
-if [ -z "$DISPLAY" ]; then
+if [ -z "${DISPLAY:-}" ]; then
     for sock in /tmp/.X11-unix/X*; do
         if [ -S "$sock" ]; then
             num="${sock##*/X}"

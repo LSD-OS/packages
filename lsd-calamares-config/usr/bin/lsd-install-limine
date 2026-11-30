@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# LSD_OS Limine Bootloader Installer (UEFI Only)
+# LSD_OS Limine Bootloader Installer (UEFI Only, Booster + Microcode)
 set -e
 
 echo "==> Instalando Limine Bootloader (UEFI)..."
@@ -8,7 +8,7 @@ echo "==> Instalando Limine Bootloader (UEFI)..."
 ROOT_DEV=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
 ROOT_UUID=$(findmnt -n -o UUID / 2>/dev/null || blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
 
-# Se a raiz for Btrfs com subvolume (ex: /@ criado pelo Calamares), inclui rootflags=subvol=...
+# Se a raiz for Btrfs com subvolume, inclui rootflags=subvol=...
 ROOT_FSTYPE=$(findmnt -n -o FSTYPE / 2>/dev/null || true)
 ROOT_FLAGS=""
 if [ "$ROOT_FSTYPE" = "btrfs" ]; then
@@ -32,15 +32,15 @@ fi
 echo "==> Ponto de montagem da partição ESP: $ESP_DIR"
 mkdir -p "$ESP_DIR/EFI/BOOT" "$ESP_DIR/EFI/LSD_OS"
 
-# Se a ESP estiver montada em /boot/efi (separada de /boot), copia kernel, initramfs e microcode para a ESP
+# Se a ESP estiver montada em /boot/efi (separada de /boot), copia kernel, booster initramfs e microcode para a ESP
 # pois o protocolo UEFI do Limine lê de boot():/ (que é a partição FAT32 da ESP)
 if [ "$ESP_DIR" != "/boot" ]; then
-    echo "==> Sincronizando kernel e initramfs de /boot para $ESP_DIR..."
+    echo "==> Sincronizando kernel, booster initramfs e microcode de /boot para $ESP_DIR..."
     cp -fv /boot/vmlinuz-* "$ESP_DIR/" 2>/dev/null || true
-    cp -fv /boot/initramfs-*.img "$ESP_DIR/" 2>/dev/null || true
+    cp -fv /boot/booster-*.img "$ESP_DIR/" 2>/dev/null || true
     cp -fv /boot/*-ucode.img "$ESP_DIR/" 2>/dev/null || true
 
-    # Cria hook do pacman para manter o kernel sincronizado na ESP em futuras atualizações
+    # Cria hook do pacman para manter kernel, booster e microcode sincronizados na ESP em futuras atualizações
     mkdir -p /etc/pacman.d/hooks
     cat << 'HOOK' > /etc/pacman.d/hooks/99-limine-esp-sync.hook
 [Trigger]
@@ -49,63 +49,55 @@ Operation = Install
 Operation = Upgrade
 Target = usr/lib/modules/*/vmlinuz
 Target = boot/vmlinuz-*
-Target = boot/initramfs-*.img
+Target = boot/booster-*.img
 Target = boot/*-ucode.img
 
 [Action]
-Description = Sincronizando Kernel e Initramfs com a partição EFI para o Limine...
+Description = Sincronizando Kernel, Booster Initramfs e Microcode com a partição EFI para o Limine...
 When = PostTransaction
-Exec = /bin/sh -c 'cp -f /boot/vmlinuz-* /boot/initramfs-*.img /boot/efi/ 2>/dev/null || true; cp -f /boot/*-ucode.img /boot/efi/ 2>/dev/null || true'
+Exec = /bin/sh -c 'cp -f /boot/vmlinuz-* /boot/booster-*.img /boot/efi/ 2>/dev/null || true; cp -f /boot/*-ucode.img /boot/efi/ 2>/dev/null || true'
 HOOK
 fi
 
-# Copia os binários UEFI x86_64 do Limine
+# Copia os binários UEFI do Limine
 cp -fv /usr/share/limine/BOOTX64.EFI "$ESP_DIR/EFI/BOOT/BOOTX64.EFI" 2>/dev/null || true
 cp -fv /usr/share/limine/BOOTIA32.EFI "$ESP_DIR/EFI/BOOT/BOOTIA32.EFI" 2>/dev/null || true
 cp -fv /usr/share/limine/BOOTX64.EFI "$ESP_DIR/EFI/LSD_OS/BOOTX64.EFI" 2>/dev/null || true
 
-# Detecta ucode presente (intel ou amd)
-UCODE_ENTRY=""
+# Detecta microcode correspondente presente na ESP (intel-ucode.img ou amd-ucode.img)
+UCODE_FILE=""
 if [ -f "$ESP_DIR/intel-ucode.img" ]; then
-    UCODE_ENTRY="    module_path: boot():/intel-ucode.img"
+    UCODE_FILE="intel-ucode.img"
 elif [ -f "$ESP_DIR/amd-ucode.img" ]; then
-    UCODE_ENTRY="    module_path: boot():/amd-ucode.img"
+    UCODE_FILE="amd-ucode.img"
 fi
 
-# Configura o limine.conf na raiz da ESP
-cat << CONF > "$ESP_DIR/limine.conf"
-timeout: 5
-interface_branding: LSD_OS!
-term_font_scale: 1x1
+KERNEL_CMDLINE="root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw nowatchdog nmi_watchdog=0 split_lock_mitigate=0 quiet loglevel=3"
 
-/LSD_OS (Linux CachyOS)
-    protocol: linux
-    kernel_path: boot():/vmlinuz-linux-cachyos
-${UCODE_ENTRY}
-    module_path: boot():/initramfs-linux-cachyos.img
-    kernel_cmdline: root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw quiet splash
-
-/LSD_OS (Linux CachyOS - Fallback)
-    protocol: linux
-    kernel_path: boot():/vmlinuz-linux-cachyos
-${UCODE_ENTRY}
-    module_path: boot():/initramfs-linux-cachyos-fallback.img
-    kernel_cmdline: root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw
-
-/LSD_OS (Linux CachyOS LTS)
-    protocol: linux
-    kernel_path: boot():/vmlinuz-linux-cachyos-lts
-${UCODE_ENTRY}
-    module_path: boot():/initramfs-linux-cachyos-lts.img
-    kernel_cmdline: root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw quiet splash
-
-/LSD_OS (Linux CachyOS LTS - Fallback)
-    protocol: linux
-    kernel_path: boot():/vmlinuz-linux-cachyos-lts
-${UCODE_ENTRY}
-    module_path: boot():/initramfs-linux-cachyos-lts-fallback.img
-    kernel_cmdline: root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw
-CONF
+# Gera o limine.conf na raiz da ESP seguindo a especificação do sistema instalado
+{
+    echo "timeout: 5"
+    echo "default_entry: 2"
+    echo ""
+    echo "/+LSD_OS!"
+    echo "    //linux-cachyos"
+    echo "        protocol: linux"
+    echo "        kernel_path: boot():/vmlinuz-linux-cachyos"
+    if [ -n "$UCODE_FILE" ]; then
+        echo "        module_path: boot():/${UCODE_FILE}"
+    fi
+    echo "        module_path: boot():/booster-linux-cachyos.img"
+    echo "        kernel_cmdline: ${KERNEL_CMDLINE}"
+    echo ""
+    echo "    //linux-cachyos-lts"
+    echo "        protocol: linux"
+    echo "        kernel_path: boot():/vmlinuz-linux-cachyos-lts"
+    if [ -n "$UCODE_FILE" ]; then
+        echo "        module_path: boot():/${UCODE_FILE}"
+    fi
+    echo "        module_path: boot():/booster-linux-cachyos-lts.img"
+    echo "        kernel_cmdline: ${KERNEL_CMDLINE}"
+} > "$ESP_DIR/limine.conf"
 
 # Também copia para $ESP_DIR/EFI/BOOT/limine.conf e $ESP_DIR/EFI/LSD_OS/limine.conf por garantia
 cp -fv "$ESP_DIR/limine.conf" "$ESP_DIR/EFI/BOOT/limine.conf" 2>/dev/null || true

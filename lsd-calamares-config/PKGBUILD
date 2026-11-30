@@ -1,20 +1,33 @@
 # Maintainer: LSD_OS Team
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=33
-pkgdesc="Calamares installer configuration and launcher for LSD_OS"
-arch=('any')
+pkgrel=34
+pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
+arch=('x86_64')
 license=('GPL3')
-depends=('calamares' 'calamares-extensions' 'qt6-wayland' 'xcb-util-cursor' 'limine')
+depends=('calamares' 'calamares-extensions' 'qt6-wayland' 'xcb-util-cursor' 'limine' 'networkmanager')
+makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'kcoreaddons' 'calamares')
 backup=('etc/calamares/settings.conf')
 source=()
 
+build() {
+    cmake -B "${srcdir}/build" \
+        -S "${startdir}/calamares-modules" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "${srcdir}/build"
+}
+
 package() {
+    DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
+
     install -d "${pkgdir}/etc"
     cp -dr --no-preserve=ownership "${startdir}/etc/"* "${pkgdir}/etc/"
 
     install -d "${pkgdir}/usr/bin"
     install -m 755 "${startdir}/usr/bin/lsd-calamares" "${pkgdir}/usr/bin/lsd-calamares"
+    install -m 755 "${startdir}/usr/bin/lsd-set-live-locale" "${pkgdir}/usr/bin/lsd-set-live-locale"
+    install -m 755 "${startdir}/usr/bin/lsd-detect-hardware" "${pkgdir}/usr/bin/lsd-detect-hardware"
     install -m 755 "${startdir}/usr/bin/lsd-install-limine" "${pkgdir}/usr/bin/lsd-install-limine"
     install -m 755 "${startdir}/usr/bin/lsd-sync-autologin" "${pkgdir}/usr/bin/lsd-sync-autologin"
     install -m 755 "${startdir}/usr/bin/lsd-apply-package-selection" "${pkgdir}/usr/bin/lsd-apply-package-selection"

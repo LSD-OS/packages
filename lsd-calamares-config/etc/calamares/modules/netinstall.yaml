@@ -1,330 +1,360 @@
-- name: "LSD_OS!"
-  description: "Sistema base essencial e utilitários incluídos no LSD_OS!"
-  selected: true
-  critical: false
-  packages:
-    - name: lsd-core
-      description: "Sistema base essencial, kernel, bootloader, rede e serviços OpenRC fundamentais"
-    - name: lsdfetch
-      description: "Exibidor de informações do sistema com tema e logo do LSD_OS!"
-    - name: micro
-      description: "Editor de texto moderno e intuitivo para terminal"
-    - name: nano
-      description: "Editor de texto simples para terminal"
-    - name: tree
-      description: "Utilitário de listagem de diretórios em formato de árvore"
-    - name: 7zip
-      description: "Compactador e descompactador de arquivos com alta taxa de compressão"
-    - name: rsync
-      description: "Ferramenta rápida e versátil para sincronização e cópia de arquivos"
-    - name: pv
-      description: "Monitor de progresso de dados através de pipelines no terminal"
-    - name: mesa
-      description: "Drivers gráficos open-source OpenGL e Vulkan"
-    - name: vulkan-icd-loader
-      description: "Carregador ICD oficial da API Vulkan"
-    - name: vulkan-intel
-      description: "Driver Vulkan open-source para GPUs Intel"
-    - name: intel-media-driver
-      description: "Driver Intel Media para aceleração de vídeo por hardware (VAAPI)"
-    - name: vulkan-radeon
-      description: "Driver Vulkan open-source para GPUs AMD (RADV)"
-    - name: libva-mesa-driver
-      description: "Driver VA-API da Mesa para aceleração de vídeo por hardware em GPUs AMD"
-    - name: libva-utils
-      description: "Utilitários de mídia Intel VA-API e vainfo"
-    - name: lib32-vulkan-icd-loader
-      description: "Carregador ICD oficial da API Vulkan (32-bit)"
-    - name: lib32-vulkan-intel
-      description: "Driver Vulkan open-source para GPUs Intel (32-bit)"
-    - name: lib32-vulkan-radeon
-      description: "Driver Vulkan open-source para GPUs AMD (32-bit)"
-
-- name: "COSMIC"
-  description: "Ambiente de trabalho COSMIC e aplicativos padrão"
-  selected: true
-  critical: false
-  packages:
-    - name: cosmic
-      description: "Sessão principal e componentes do ambiente desktop COSMIC"
-    - name: cosmic-greeter-openrc
-      description: "Gerenciador de login do COSMIC e serviço OpenRC"
-    - name: power-profiles-daemon
-      description: "Gerenciador de perfis de energia do sistema (economia, balanceado, desempenho)"
-    - name: power-profiles-daemon-openrc
-      description: "Serviço OpenRC para o power-profiles-daemon"
-    - name: cosmic-terminal
-      description: "Emulador de terminal do COSMIC"
-    - name: cosmic-text-editor
-      description: "Editor de texto do COSMIC"
-    - name: cosmic-monitor
-      description: "Monitor de sistema do COSMIC"
-    - name: cosmic-player
-      description: "Reprodutor de mídia do COSMIC"
-    - name: cosmic-store
-      description: "Central de aplicativos e loja do COSMIC"
-    - name: cosmic-viewer
-      description: "Visualizador de imagens do COSMIC"
-    - name: cosmic-wallpapers
-      description: "Papéis de parede oficiais do COSMIC"
-    - name: dconf
-      description: "Sistema de banco de dados de configurações para aplicativos gráficos"
-
-- name: "Navegadores Web"
-  description: "Escolha um ou mais navegadores de internet"
-  selected: false
-  critical: false
-  subgroups:
-    - name: brave-bin
-      description: "Brave Browser - Navegador rápido com foco em privacidade e bloqueio de anúncios"
-      selected: true
-      subgroups:
-        - name: brave-bin-pkg
-          hidden: true
-          selected: true
-          packages:
-            - brave-bin
-    - name: chromium
-      description: "Chromium - Navegador de código aberto que serve de base para o Google Chrome"
-      selected: false
-      subgroups:
-        - name: chromium-pkg
-          hidden: true
-          selected: true
-          packages:
-            - chromium
-    - name: google-chrome
-      description: "Google Chrome - Navegador web oficial do Google"
-      selected: false
-      subgroups:
-        - name: google-chrome-pkg
-          hidden: true
-          selected: true
-          packages:
-            - google-chrome
-    - name: vivaldi
-      description: "Vivaldi - Navegador altamente personalizável e repleto de recursos"
-      selected: false
-      subgroups:
-        - name: vivaldi-pkg
-          hidden: true
-          selected: true
-          packages:
-            - vivaldi
-    - name: zen-browser-bin
-      description: "Zen Browser - Navegador moderno focado em privacidade baseado no Firefox"
-      selected: false
-      subgroups:
-        - name: zen-browser-bin-pkg
-          hidden: true
-          selected: true
-          packages:
-            - zen-browser-bin
-    - name: floorp
-      description: "Floorp - Navegador japonês altamente customizável baseado no Firefox"
-      selected: false
-      subgroups:
-        - name: floorp-pkg
-          hidden: true
-          selected: true
-          packages:
-            - floorp
-    - name: "Mozilla Firefox"
-      description: "Navegador Mozilla Firefox com pacote de tradução dinâmico para o seu idioma"
-      selected: false
-      packages:
-        - firefox
-        - firefox-i18n-$LOCALE
-
-- name: "Desenvolvimento"
-  description: "Ferramentas base de compilação, IDEs, editores de código e assistentes de IA"
+- name: "Development"
+  name[pt_BR]: "Desenvolvimento"
+  name[pt]: "Desenvolvimento"
+  name[es]: "Desarrollo"
+  name[fr]: "Développement"
+  name[de]: "Entwicklung"
+  name[it]: "Sviluppo"
+  description: "Build tools, containers, IDEs, game engines, and code editors"
+  description[pt_BR]: "Ferramentas de compilação, contêineres, IDEs, engines de jogos e editores de código"
+  description[pt]: "Ferramentas de compilação, contentores, IDEs, motores de jogo e editores de código"
+  description[es]: "Herramientas de compilación, contenedores, IDEs, motores de juegos y editores de código"
+  description[fr]: "Outils de compilation, conteneurs, EDI, moteurs de jeu et éditeurs de code"
+  description[de]: "Build-Tools, Container, IDEs, Spiele-Engines und Code-Editoren"
+  description[it]: "Strumenti di compilazione, container, IDE, motori di gioco ed editor di codice"
   selected: false
   critical: false
   packages:
     - name: base-devel
-      description: "Conjunto de ferramentas fundamentais para compilação (gcc, make, binutils, etc.)"
+      description: "Basic tools to build Arch/Artix packages (gcc, make, binutils, etc.)"
+      description[pt_BR]: "Ferramentas básicas de compilação (gcc, make, binutils, etc.)"
+      description[pt]: "Ferramentas básicas de compilação (gcc, make, binutils, etc.)"
+      description[es]: "Herramientas básicas de compilación (gcc, make, binutils, etc.)"
+      description[fr]: "Outils de base pour la compilation (gcc, make, binutils, etc.)"
+      description[de]: "Grundlegende Build-Werkzeuge (gcc, make, binutils usw.)"
+      description[it]: "Strumenti di base per la compilazione (gcc, make, binutils, ecc.)"
+    - name: visual-studio-code-bin
+      description: "Visual Studio Code (official Microsoft build)"
+      description[pt_BR]: "Visual Studio Code (versão oficial da Microsoft)"
+      description[pt]: "Visual Studio Code (versão oficial da Microsoft)"
+      description[es]: "Visual Studio Code (compilación oficial de Microsoft)"
+      description[fr]: "Visual Studio Code (version officielle de Microsoft)"
+      description[de]: "Visual Studio Code (offizielle Microsoft-Version)"
+      description[it]: "Visual Studio Code (versione ufficiale Microsoft)"
+    - name: code
+      description: "Code - OSS (open-source build of Visual Studio Code)"
+      description[pt_BR]: "Code - OSS (versão de código aberto do Visual Studio Code)"
+      description[pt]: "Code - OSS (versão de código aberto do Visual Studio Code)"
+      description[es]: "Code - OSS (versión de código abierto de Visual Studio Code)"
+      description[fr]: "Code - OSS (version open-source de Visual Studio Code)"
+      description[de]: "Code - OSS (Open-Source-Version von Visual Studio Code)"
+      description[it]: "Code - OSS (versione open-source di Visual Studio Code)"
+    - name: vscodium
+      description: "VSCodium (telemetry-free open-source binaries of VS Code)"
+      description[pt_BR]: "VSCodium (binários de código aberto do VS Code sem telemetria)"
+      description[pt]: "VSCodium (binários de código aberto do VS Code sem telemetria)"
+      description[es]: "VSCodium (binarios de código abierto de VS Code sin telemetría)"
+      description[fr]: "VSCodium (binaires open-source de VS Code sans télémétrie)"
+      description[de]: "VSCodium (telemetriefreie Open-Source-Binaries von VS Code)"
+      description[it]: "VSCodium (binari open-source di VS Code senza telemetria)"
+    - name: intellij-idea-oss
+      description: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[pt_BR]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[pt]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[es]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[fr]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[de]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+      description[it]: "IntelliJ IDEA Community Edition (Java, Kotlin, JVM)"
+    - name: pycharm-community-edition
+      description: "PyCharm Community Edition (Python IDE)"
+      description[pt_BR]: "PyCharm Community Edition (IDE para Python)"
+      description[pt]: "PyCharm Community Edition (IDE para Python)"
+      description[es]: "PyCharm Community Edition (IDE para Python)"
+      description[fr]: "PyCharm Community Edition (EDI pour Python)"
+      description[de]: "PyCharm Community Edition (Python-IDE)"
+      description[it]: "PyCharm Community Edition (IDE per Python)"
+    - name: lapce
+      description: "Lapce (fast open-source code editor written in Rust)"
+      description[pt_BR]: "Lapce (editor de código rápido e open-source escrito em Rust)"
+      description[pt]: "Lapce (editor de código rápido e open-source escrito em Rust)"
+      description[es]: "Lapce (editor de código rápido de código abierto escrito en Rust)"
+      description[fr]: "Lapce (éditeur de code rapide open-source écrit en Rust)"
+      description[de]: "Lapce (schneller Open-Source-Code-Editor in Rust)"
+      description[it]: "Lapce (veloce editor di codice open-source scritto in Rust)"
+    - name: spyder
+      description: "Spyder (Scientific Python Development Environment)"
+      description[pt_BR]: "Spyder (ambiente científico de desenvolvimento em Python)"
+      description[pt]: "Spyder (ambiente científico de desenvolvimento em Python)"
+      description[es]: "Spyder (entorno científico de desarrollo en Python)"
+      description[fr]: "Spyder (environnement scientifique de développement Python)"
+      description[de]: "Spyder (wissenschaftliche Python-Entwicklungsumgebung)"
+      description[it]: "Spyder (ambiente scientifico di sviluppo Python)"
+    - name: rstudio-desktop
+      description: "RStudio Desktop (IDE for R and data science)"
+      description[pt_BR]: "RStudio Desktop (IDE para R e ciência de dados)"
+      description[pt]: "RStudio Desktop (IDE para R e ciência de dados)"
+      description[es]: "RStudio Desktop (IDE para R y ciencia de datos)"
+      description[fr]: "RStudio Desktop (EDI pour R et la science des données)"
+      description[de]: "RStudio Desktop (IDE für R und Datenwissenschaft)"
+      description[it]: "RStudio Desktop (IDE per R e data science)"
+    - name: netbeans
+      description: "Apache NetBeans (IDE for Java, PHP, C/C++, HTML5)"
+      description[pt_BR]: "Apache NetBeans (IDE para Java, PHP, C/C++, HTML5)"
+      description[pt]: "Apache NetBeans (IDE para Java, PHP, C/C++, HTML5)"
+      description[es]: "Apache NetBeans (IDE para Java, PHP, C/C++, HTML5)"
+      description[fr]: "Apache NetBeans (EDI pour Java, PHP, C/C++, HTML5)"
+      description[de]: "Apache NetBeans (IDE für Java, PHP, C/C++, HTML5)"
+      description[it]: "Apache NetBeans (IDE per Java, PHP, C/C++, HTML5)"
+    - name: eclipse-java-bin
+      description: "Eclipse IDE for Java Developers"
+      description[pt_BR]: "Eclipse IDE para desenvolvedores Java"
+      description[pt]: "Eclipse IDE para programadores Java"
+      description[es]: "Eclipse IDE para desarrolladores Java"
+      description[fr]: "Eclipse IDE pour les développeurs Java"
+      description[de]: "Eclipse IDE für Java-Entwickler"
+      description[it]: "Eclipse IDE per sviluppatori Java"
+    - name: android-studio
+      description: "Android Studio (official IDE for Android development)"
+      description[pt_BR]: "Android Studio (IDE oficial para desenvolvimento Android)"
+      description[pt]: "Android Studio (IDE oficial para desenvolvimento Android)"
+      description[es]: "Android Studio (IDE oficial para desarrollo Android)"
+      description[fr]: "Android Studio (EDI officiel pour le développement Android)"
+      description[de]: "Android Studio (offizielle IDE für Android-Entwicklung)"
+      description[it]: "Android Studio (IDE ufficiale per lo sviluppo Android)"
+    - name: qtcreator
+      description: "Qt Creator (cross-platform C++ and Qt IDE)"
+      description[pt_BR]: "Qt Creator (IDE multiplataforma para C++ e Qt)"
+      description[pt]: "Qt Creator (IDE multiplataforma para C++ e Qt)"
+      description[es]: "Qt Creator (IDE multiplataforma para C++ y Qt)"
+      description[fr]: "Qt Creator (EDI multiplateforme pour C++ et Qt)"
+      description[de]: "Qt Creator (plattformübergreifende C++- und Qt-IDE)"
+      description[it]: "Qt Creator (IDE multipiattaforma per C++ e Qt)"
+    - name: kdevelop
+      description: "KDevelop (feature-full IDE for C, C++, Python, PHP)"
+      description[pt_BR]: "KDevelop (IDE completa para C, C++, Python e PHP)"
+      description[pt]: "KDevelop (IDE completa para C, C++, Python e PHP)"
+      description[es]: "KDevelop (IDE completa para C, C++, Python y PHP)"
+      description[fr]: "KDevelop (EDI complet pour C, C++, Python et PHP)"
+      description[de]: "KDevelop (umfangreiche IDE für C, C++, Python und PHP)"
+      description[it]: "KDevelop (IDE completo per C, C++, Python e PHP)"
+    - name: codeblocks
+      description: "Code::Blocks (open-source C/C++ IDE)"
+      description[pt_BR]: "Code::Blocks (IDE open-source leve para C e C++)"
+      description[pt]: "Code::Blocks (IDE open-source leve para C e C++)"
+      description[es]: "Code::Blocks (IDE ligero de código abierto para C y C++)"
+      description[fr]: "Code::Blocks (EDI léger open-source pour C et C++)"
+      description[de]: "Code::Blocks (leichtgewichtige Open-Source-IDE für C/C++)"
+      description[it]: "Code::Blocks (IDE leggero open-source per C e C++)"
+    - name: geany
+      description: "Geany (fast and lightweight GTK IDE and text editor)"
+      description[pt_BR]: "Geany (IDE e editor de texto rápido e leve em GTK)"
+      description[pt]: "Geany (IDE e editor de texto rápido e leve em GTK)"
+      description[es]: "Geany (IDE y editor de texto rápido y ligero en GTK)"
+      description[fr]: "Geany (EDI et éditeur de texte GTK rapide et léger)"
+      description[de]: "Geany (schnelle und leichte GTK-IDE und Texteditor)"
+      description[it]: "Geany (IDE ed editor di testo GTK veloce e leggero)"
+    - name: codelite-unstable
+      description: "CodeLite (open-source C, C++, Rust, Python, PHP IDE)"
+      description[pt_BR]: "CodeLite (IDE open-source para C, C++, Rust, Python e PHP)"
+      description[pt]: "CodeLite (IDE open-source para C, C++, Rust, Python e PHP)"
+      description[es]: "CodeLite (IDE de código abierto para C, C++, Rust, Python y PHP)"
+      description[fr]: "CodeLite (EDI open-source pour C, C++, Rust, Python et PHP)"
+      description[de]: "CodeLite (Open-Source-IDE für C, C++, Rust, Python und PHP)"
+      description[it]: "CodeLite (IDE open-source per C, C++, Rust, Python e PHP)"
+    - name: unityhub
+      description: "Unity Hub (management tool for Unity game engine projects)"
+      description[pt_BR]: "Unity Hub (gerenciador de projetos e versões da engine Unity)"
+      description[pt]: "Unity Hub (gestor de projetos e versões do motor Unity)"
+      description[es]: "Unity Hub (gestor de proyectos y versiones del motor Unity)"
+      description[fr]: "Unity Hub (gestionnaire de projets pour le moteur Unity)"
+      description[de]: "Unity Hub (Verwaltungstool für Unity-Spieleprojekte)"
+      description[it]: "Unity Hub (gestore di progetti per il motore di gioco Unity)"
+    - name: godot
+      description: "Godot Engine (open-source 2D and 3D game engine)"
+      description[pt_BR]: "Godot Engine (engine de jogos 2D e 3D de código aberto)"
+      description[pt]: "Godot Engine (motor de jogos 2D e 3D de código aberto)"
+      description[es]: "Godot Engine (motor de juegos 2D y 3D de código abierto)"
+      description[fr]: "Godot Engine (moteur de jeu 2D et 3D open-source)"
+      description[de]: "Godot Engine (Open-Source 2D- und 3D-Spiele-Engine)"
+      description[it]: "Godot Engine (motore di gioco 2D e 3D open-source)"
+    - name: godot-mono
+      description: "Godot Engine with C# / .NET support"
+      description[pt_BR]: "Godot Engine com suporte a C# / .NET"
+      description[pt]: "Godot Engine com suporte a C# / .NET"
+      description[es]: "Godot Engine con soporte para C# / .NET"
+      description[fr]: "Godot Engine avec prise en charge de C# / .NET"
+      description[de]: "Godot Engine mit C# / .NET-Unterstützung"
+      description[it]: "Godot Engine con supporto C# / .NET"
+    - name: love
+      description: "LÖVE (2D game framework using Lua)"
+      description[pt_BR]: "LÖVE (framework para jogos 2D em Lua)"
+      description[pt]: "LÖVE (framework para jogos 2D em Lua)"
+      description[es]: "LÖVE (framework para juegos 2D en Lua)"
+      description[fr]: "LÖVE (framework de jeux 2D en Lua)"
+      description[de]: "LÖVE (2D-Spiele-Framework mit Lua)"
+      description[it]: "LÖVE (framework per giochi 2D in Lua)"
+    - name: raylib
+      description: "raylib (simple and easy-to-use C library for game programming)"
+      description[pt_BR]: "raylib (biblioteca C simples e prática para programação de jogos)"
+      description[pt]: "raylib (biblioteca C simples e prática para programação de jogos)"
+      description[es]: "raylib (biblioteca C sencilla para programación de videojuegos)"
+      description[fr]: "raylib (bibliothèque C simple pour la programmation de jeux)"
+      description[de]: "raylib (einfache C-Bibliothek für Spieleprogrammierung)"
+      description[it]: "raylib (libreria C semplice per la programmazione di giochi)"
+    - name: ogre
+      description: "OGRE (Object-Oriented Graphics Rendering Engine)"
+      description[pt_BR]: "OGRE (engine de renderização gráfica 3D orientada a objetos)"
+      description[pt]: "OGRE (motor de renderização gráfica 3D orientado a objetos)"
+      description[es]: "OGRE (motor de renderizado gráfico 3D orientado a objetos)"
+      description[fr]: "OGRE (moteur de rendu graphique 3D orienté objet)"
+      description[de]: "OGRE (objektorientierte 3D-Grafik-Rendering-Engine)"
+      description[it]: "OGRE (motore di rendering grafico 3D orientato agli oggetti)"
+    - name: ogre-next
+      description: "OGRE-Next (next-generation 3D graphics rendering engine)"
+      description[pt_BR]: "OGRE-Next (nova geração da engine de renderização 3D OGRE)"
+      description[pt]: "OGRE-Next (nova geração do motor de renderização 3D OGRE)"
+      description[es]: "OGRE-Next (nueva generación del motor de renderizado 3D OGRE)"
+      description[fr]: "OGRE-Next (nouvelle génération du moteur de rendu 3D OGRE)"
+      description[de]: "OGRE-Next (nächste Generation der OGRE-3D-Rendering-Engine)"
+      description[it]: "OGRE-Next (nuova generazione del motore di rendering 3D OGRE)"
+    - name: vim
+      description: "Vim (highly configurable modal text editor)"
+      description[pt_BR]: "Vim (editor de texto modal altamente configurável)"
+      description[pt]: "Vim (editor de texto modal altamente configurável)"
+      description[es]: "Vim (editor de texto modal altamente configurable)"
+      description[fr]: "Vim (éditeur de texte modal hautement configurable)"
+      description[de]: "Vim (hochgradig konfigurierbarer modaler Texteditor)"
+      description[it]: "Vim (editor di testo modale altamente configurabile)"
+    - name: neovim
+      description: "Neovim (modern extensible fork of Vim with Lua support)"
+      description[pt_BR]: "Neovim (evolução moderna e extensível do Vim com suporte a Lua)"
+      description[pt]: "Neovim (evolução moderna e extensível do Vim com suporte a Lua)"
+      description[es]: "Neovim (evolución moderna y extensible de Vim con soporte Lua)"
+      description[fr]: "Neovim (fork moderne et extensible de Vim avec Lua)"
+      description[de]: "Neovim (moderner, erweiterbarer Vim-Fork mit Lua-Unterstützung)"
+      description[it]: "Neovim (fork moderno ed estensibile di Vim con supporto Lua)"
+    - name: helix
+      description: "Helix (post-modern modal text editor in Rust with built-in LSP)"
+      description[pt_BR]: "Helix (editor modal moderno em Rust com suporte LSP integrado)"
+      description[pt]: "Helix (editor modal moderno em Rust com suporte LSP integrado)"
+      description[es]: "Helix (editor modal moderno en Rust con soporte LSP integrado)"
+      description[fr]: "Helix (éditeur modal moderne en Rust avec LSP intégré)"
+      description[de]: "Helix (moderner modaler Editor in Rust mit integriertem LSP)"
+      description[it]: "Helix (editor modale moderno in Rust con supporto LSP integrato)"
+    - name: emacs
+      description: "GNU Emacs (extensible, customizable text editor)"
+      description[pt_BR]: "GNU Emacs (editor de texto extensível e altamente customizável)"
+      description[pt]: "GNU Emacs (editor de texto extensível e altamente personalizável)"
+      description[es]: "GNU Emacs (editor de texto extensible y personalizable)"
+      description[fr]: "GNU Emacs (éditeur de texte extensible et personnalisable)"
+      description[de]: "GNU Emacs (erweiterbarer, anpassbarer Texteditor)"
+      description[it]: "GNU Emacs (editor di testo estensibile e personalizzabile)"
+    - name: sublime-text-4
+      description: "Sublime Text 4 (sophisticated text editor for code and prose)"
+      description[pt_BR]: "Sublime Text 4 (editor sofisticado e veloz para código e texto)"
+      description[pt]: "Sublime Text 4 (editor sofisticado e veloz para código e texto)"
+      description[es]: "Sublime Text 4 (editor sofisticado y veloz para código y texto)"
+      description[fr]: "Sublime Text 4 (éditeur sophistiqué et rapide pour le code)"
+      description[de]: "Sublime Text 4 (ausgefeilter Texteditor für Code und Text)"
+      description[it]: "Sublime Text 4 (editor sofisticato e veloce per codice e testo)"
   subgroups:
-    - name: "Ferramentas de IA"
-      description: "Editores focados em Inteligência Artificial e assistentes de programação"
+    - name: "docker"
+      description: "Docker container platform with OpenRC service (docker + docker-openrc)"
+      description[pt_BR]: "Plataforma de contêineres Docker com serviço OpenRC (docker + docker-openrc)"
+      description[pt]: "Plataforma de contentores Docker com serviço OpenRC (docker + docker-openrc)"
+      description[es]: "Plataforma de contenedores Docker con servicio OpenRC (docker + docker-openrc)"
+      description[fr]: "Plateforme de conteneurs Docker avec service OpenRC (docker + docker-openrc)"
+      description[de]: "Docker-Containerplattform mit OpenRC-Dienst (docker + docker-openrc)"
+      description[it]: "Piattaforma di container Docker con servizio OpenRC (docker + docker-openrc)"
       selected: false
       packages:
-        - name: zed
-          description: "Zed - Editor de código em Rust de alta performance com IA nativa integrada"
-        - name: claude-code
-          description: "Claude Code - Agente autônomo de codificação da Anthropic para o terminal"
-        - name: github-copilot-cli
-          description: "GitHub Copilot CLI - Assistente oficial do GitHub Copilot para linha de comando"
-        - name: opencode-desktop-bin
-          description: "OpenCode Desktop - Interface desktop open-source para programação com IA"
+        - docker
+        - docker-openrc
 
-    - name: "Visual Studio Code"
-      description: "Visual Studio Code e distribuições de código aberto"
-      selected: false
-      subgroups:
-        - name: visual-studio-code-bin
-          description: "Visual Studio Code - Versão oficial da Microsoft com marketplace completo"
-          selected: true
-          subgroups:
-            - name: visual-studio-code-bin-pkg
-              hidden: true
-              selected: true
-              packages:
-                - visual-studio-code-bin
-        - name: code
-          description: "Code - OSS - Compilação oficial de código aberto mantida pelo Arch Linux"
-          selected: false
-          subgroups:
-            - name: code-pkg
-              hidden: true
-              selected: true
-              packages:
-                - code
-        - name: vscodium
-          description: "VSCodium - Binários de código aberto do VS Code livres de telemetria"
-          selected: false
-          subgroups:
-            - name: vscodium-pkg
-              hidden: true
-              selected: true
-              packages:
-                - vscodium
-
-    - name: "JetBrains"
-      description: "Ambientes de desenvolvimento integrados da JetBrains"
-      selected: false
-      packages:
-        - name: intellij-idea-oss
-          description: "IntelliJ IDEA Community - IDE para Java, Kotlin e ecossistema JVM"
-        - name: pycharm-community-edition
-          description: "PyCharm Community - IDE dedicada ao desenvolvimento em Python"
-        - name: android-studio
-          description: "Android Studio - Ambiente oficial para desenvolvimento Android"
-
-    - name: "IDEs Dedicadas"
-      description: "Ambientes de desenvolvimento integrados para linguagens específicas"
-      selected: false
-      packages:
-        - name: qtcreator
-          description: "Qt Creator - IDE multiplataforma para C++ e interfaces gráficas Qt"
-        - name: kdevelop
-          description: "KDevelop - Poderosa IDE para C, C++, Python e PHP"
-        - name: codeblocks
-          description: "Code::Blocks - IDE leve e extensível para C e C++"
-        - name: geany
-          description: "Geany - IDE e editor de texto rápido e leve em GTK"
-
-    - name: "Editores de Texto Avançados"
-      description: "Editores de código modais e gráficos de alto desempenho"
-      selected: false
-      packages:
-        - name: neovim
-          description: "Neovim - Evolução do Vim focada em extensibilidade e plugins em Lua"
-        - name: helix
-          description: "Helix - Editor modal moderno em Rust com suporte LSP integrado de fábrica"
-        - name: emacs
-          description: "GNU Emacs - Editor de texto extensível e altamente customizável em Lisp"
-        - name: sublime-text-4
-          description: "Sublime Text 4 - Editor sofisticado e veloz para código e marcação"
-
-- name: "Jogos"
-  description: "Lançadores de jogos, camada de compatibilidade Wine e ferramentas de desempenho"
-  selected: false
-  critical: false
-  subgroups:
-    - name: "Lançadores de Jogos"
-      description: "Plataformas digitais e gerenciadores de bibliotecas de jogos"
-      selected: false
-      packages:
-        - name: steam
-          description: "Steam - Plataforma oficial de jogos da Valve com suporte ao Proton"
-        - name: lutris
-          description: "Lutris - Plataforma aberta de gerenciamento de jogos para Linux"
-        - name: heroic-games-launcher-bin
-          description: "Heroic Games Launcher - Lançador para Epic Games, GOG e Amazon Prime"
-        - name: bottles
-          description: "Bottles - Gerenciador prático de prefixos Wine para jogos e aplicativos Windows"
-        - name: prismlauncher
-          description: "Prism Launcher - Lançador customizável para Minecraft com suporte a instâncias e mods"
-
-    - name: "Compatibilidade Wine"
-      description: "Camada de execução Wine Staging e componentes essenciais para aplicativos Windows"
-      selected: false
-      packages:
-        - wine-staging
-        - wine-mono
-        - wine-gecko
-        - winetricks
-
-    - name: "Ferramentas de Desempenho"
-      description: "Overlays de monitoramento, micro-compositor e otimizadores de performance"
-      selected: false
-      packages:
-        - name: mangohud
-          description: "MangoHud - Overlay Vulkan e OpenGL para monitoramento de FPS e temperaturas"
-        - name: goverlay
-          description: "GOverlay - Interface gráfica para configurar o MangoHud e outros overlays"
-        - name: gamescope
-          description: "GameScope - Micro-compositor da Valve para controle de resolução, FSR e HDR"
-        - name: protonup-qt
-          description: "ProtonUp-Qt - Gerenciador gráfico para instalar e atualizar GE-Proton e Wine-GE"
-      subgroups:
-        - name: "GameMode"
-          description: "Otimizador automático de desempenho do sistema para jogos (64 e 32 bits)"
-          selected: false
-          packages:
-            - gamemode
-            - lib32-gamemode
-
-- name: "Bluetooth"
-  description: "Pilha de protocolos Bluetooth, serviço OpenRC e gerenciador gráfico"
+- name: "Gaming"
+  name[pt_BR]: "Jogos"
+  name[pt]: "Jogos"
+  name[es]: "Juegos"
+  name[fr]: "Jeux"
+  name[de]: "Spiele"
+  name[it]: "Giochi"
+  description: "Game launchers, Wine/Proton compatibility tools, and performance overlays"
+  description[pt_BR]: "Lançadores de jogos, camadas de compatibilidade Wine/Proton e ferramentas de desempenho"
+  description[pt]: "Lançadores de jogos, camadas de compatibilidade Wine/Proton e ferramentas de desempenho"
+  description[es]: "Lanzadores de juegos, herramientas de compatibilidad Wine/Proton y rendimiento"
+  description[fr]: "Lanceurs de jeux, outils de compatibilité Wine/Proton et performances"
+  description[de]: "Spiele-Launcher, Wine/Proton-Kompatibilitätstools und Leistungs-Overlays"
+  description[it]: "Launcher di giochi, strumenti di compatibilità Wine/Proton e overlay prestazioni"
   selected: false
   critical: false
   packages:
-    - name: bluez
-      description: "Daemons oficiais da pilha de protocolos Bluetooth para Linux"
-    - name: bluez-openrc
-      description: "Scripts de serviço OpenRC para o Bluetooth (bluez)"
-    - name: bluez-utils
-      description: "Utilitários de controle e gerenciamento para Bluetooth (bluetoothctl)"
-    - name: bluez-libs
-      description: "Bibliotecas para integração com a pilha de protocolos Bluetooth"
-    - name: bluez-hid2hci
-      description: "Utilitário para alternar adaptadores Bluetooth HID proxy para modo HCI"
-    - name: bluez-obex
-      description: "Daemon Object Exchange (OBEX) para transferência de arquivos via Bluetooth"
-    - name: blueman
-      description: "Gerenciador gráfico completo de conexões Bluetooth em GTK+"
-
-- name: "Impressoras"
-  description: "Sistema de impressão CUPS, drivers universais e suporte para impressoras/scanners HP"
-  selected: false
-  critical: false
-  packages:
-    - name: cups
-      description: "Daemon e sistema de impressão OpenPrinting CUPS"
-    - name: cups-openrc
-      description: "Scripts de serviço OpenRC para o sistema de impressão CUPS"
-    - name: cups-filters
-      description: "Filtros e backends de conversão para o OpenPrinting CUPS"
-    - name: cups-pdf
-      description: "Impressora virtual para exportação direta em PDF via CUPS"
-    - name: system-config-printer
-      description: "Ferramenta gráfica para configuração e gerenciamento de impressoras"
-    - name: gutenprint
-      description: "Drivers de alta qualidade para diversas marcas de impressoras"
-    - name: foomatic-db
-      description: "Foomatic - Banco de dados XML de impressoras e drivers compatíveis"
-    - name: foomatic-db-engine
-      description: "Foomatic - Motor gerador de arquivos PPD para impressoras"
-    - name: foomatic-db-gutenprint-ppds
-      description: "Foomatic - Arquivos PPD pré-compilados para drivers Gutenprint"
-    - name: foomatic-db-nonfree
-      description: "Foomatic - Extensão de banco de dados com PPDs fornecidos pelos fabricantes"
-  subgroups:
-    - name: "Suporte para Impressoras e Scanners HP"
-      description: "Drivers e pacotes extras para impressoras e multifuncionais HP (HPLIP)"
-      selected: false
-      packages:
-        - hplip
-        - python-pyqt5
-        - python-reportlab
+    - name: steam
+      description: "Steam (Valve's gaming platform with Proton support)"
+      description[pt_BR]: "Steam (plataforma oficial de jogos da Valve com suporte ao Proton)"
+      description[pt]: "Steam (plataforma oficial de jogos da Valve com suporte ao Proton)"
+      description[es]: "Steam (plataforma oficial de juegos de Valve con soporte Proton)"
+      description[fr]: "Steam (plateforme de jeux de Valve avec prise en charge de Proton)"
+      description[de]: "Steam (Valves Spieleplattform mit Proton-Unterstützung)"
+      description[it]: "Steam (piattaforma di gioco Valve con supporto Proton)"
+    - name: lutris
+      description: "Lutris (open gaming platform for Linux)"
+      description[pt_BR]: "Lutris (plataforma aberta de gerenciamento de jogos para Linux)"
+      description[pt]: "Lutris (plataforma aberta de gestão de jogos para Linux)"
+      description[es]: "Lutris (plataforma abierta de gestión de juegos para Linux)"
+      description[fr]: "Lutris (plateforme ouverte de gestion de jeux pour Linux)"
+      description[de]: "Lutris (offene Spieleplattform für Linux)"
+      description[it]: "Lutris (piattaforma aperta per la gestione dei giochi su Linux)"
+    - name: bottles
+      description: "Bottles (easy-to-use Wine prefix manager for Windows apps and games)"
+      description[pt_BR]: "Bottles (gerenciador prático de prefixos Wine para jogos e apps Windows)"
+      description[pt]: "Bottles (gestor prático de prefixos Wine para jogos e apps Windows)"
+      description[es]: "Bottles (gestor práctico de prefijos Wine para juegos y apps Windows)"
+      description[fr]: "Bottles (gestionnaire de préfixes Wine pour jeux et logiciels Windows)"
+      description[de]: "Bottles (einfacher Wine-Präfix-Manager für Windows-Spiele und -Apps)"
+      description[it]: "Bottles (gestore di prefissi Wine per giochi e app Windows)"
+    - name: prismlauncher
+      description: "Prism Launcher (customizable Minecraft launcher with mod support)"
+      description[pt_BR]: "Prism Launcher (lançador customizável para Minecraft com suporte a mods)"
+      description[pt]: "Prism Launcher (lançador personalizável para Minecraft com suporte a mods)"
+      description[es]: "Prism Launcher (lanzador personalizable para Minecraft con soporte de mods)"
+      description[fr]: "Prism Launcher (lanceur Minecraft personnalisable avec support des mods)"
+      description[de]: "Prism Launcher (anpassbarer Minecraft-Launcher mit Mod-Unterstützung)"
+      description[it]: "Prism Launcher (launcher Minecraft personalizzabile con supporto mod)"
+    - name: winetricks
+      description: "Winetricks (helper script to install libraries and components in Wine)"
+      description[pt_BR]: "Winetricks (script auxiliar para instalar bibliotecas e componentes no Wine)"
+      description[pt]: "Winetricks (script auxiliar para instalar bibliotecas e componentes no Wine)"
+      description[es]: "Winetricks (script auxiliar para instalar bibliotecas y componentes en Wine)"
+      description[fr]: "Winetricks (script d'aide pour installer des bibliothèques dans Wine)"
+      description[de]: "Winetricks (Hilfsskript zur Installation von Bibliotheken in Wine)"
+      description[it]: "Winetricks (script di supporto per installare librerie in Wine)"
+    - name: protontricks
+      description: "Protontricks (wrapper to run Winetricks commands for Proton games)"
+      description[pt_BR]: "Protontricks (ferramenta para executar comandos Winetricks em jogos Proton)"
+      description[pt]: "Protontricks (ferramenta para executar comandos Winetricks em jogos Proton)"
+      description[es]: "Protontricks (herramienta para ejecutar Winetricks en juegos Proton)"
+      description[fr]: "Protontricks (outil pour exécuter Winetricks sur les jeux Proton)"
+      description[de]: "Protontricks (Wrapper für Winetricks-Befehle bei Proton-Spielen)"
+      description[it]: "Protontricks (wrapper per eseguire Winetricks sui giochi Proton)"
+    - name: mangohud
+      description: "MangoHud (Vulkan and OpenGL overlay for monitoring FPS and hardware)"
+      description[pt_BR]: "MangoHud (overlay Vulkan e OpenGL para monitorar FPS e hardware)"
+      description[pt]: "MangoHud (overlay Vulkan e OpenGL para monitorizar FPS e hardware)"
+      description[es]: "MangoHud (overlay Vulkan y OpenGL para monitorear FPS y hardware)"
+      description[fr]: "MangoHud (overlay Vulkan et OpenGL pour surveiller les FPS et le matériel)"
+      description[de]: "MangoHud (Vulkan- und OpenGL-Overlay zur FPS- und Hardware-Überwachung)"
+      description[it]: "MangoHud (overlay Vulkan e OpenGL per monitorare FPS e hardware)"
+    - name: protonup-qt
+      description: "ProtonUp-Qt (GUI tool to install and manage GE-Proton and Wine-GE)"
+      description[pt_BR]: "ProtonUp-Qt (gerenciador gráfico para instalar GE-Proton e Wine-GE)"
+      description[pt]: "ProtonUp-Qt (gestor gráfico para instalar GE-Proton e Wine-GE)"
+      description[es]: "ProtonUp-Qt (gestor gráfico para instalar GE-Proton y Wine-GE)"
+      description[fr]: "ProtonUp-Qt (outil graphique pour installer GE-Proton et Wine-GE)"
+      description[de]: "ProtonUp-Qt (GUI-Tool zur Installation von GE-Proton und Wine-GE)"
+      description[it]: "ProtonUp-Qt (strumento grafico per installare GE-Proton e Wine-GE)"
+    - name: wine
+      description: "Wine (compatibility layer for running Windows applications)"
+      description[pt_BR]: "Wine (camada de compatibilidade para executar aplicativos Windows)"
+      description[pt]: "Wine (camada de compatibilidade para executar aplicações Windows)"
+      description[es]: "Wine (capa de compatibilidad para ejecutar aplicaciones de Windows)"
+      description[fr]: "Wine (couche de compatibilité pour exécuter des applications Windows)"
+      description[de]: "Wine (Kompatibilitätsschicht zum Ausführen von Windows-Anwendungen)"
+      description[it]: "Wine (livello di compatibilità per eseguire applicazioni Windows)"
+    - name: game-devices-udev
+      description: "Udev rules for game controllers and gaming peripherals"
+      description[pt_BR]: "Regras udev para controles de videogame e periféricos gamers"
+      description[pt]: "Regras udev para comandos de videojogos e periféricos"
+      description[es]: "Reglas udev para mandos y periféricos de videojuegos"
+      description[fr]: "Règles udev pour les manettes et périphériques de jeu"
+      description[de]: "Udev-Regeln für Gamecontroller und Gaming-Peripherie"
+      description[it]: "Regole udev per controller di gioco e periferiche gaming"
