@@ -1,48 +1,32 @@
 #!/usr/bin/env bash
-# LSD_OS - Sincroniza pacotes desmarcados e serviços após instalação
+# LSD_OS - Habilita serviços OpenRC de pacotes opcionais selecionados no netinstall
+set -euo pipefail
 
-# Pacotes pré-instalados na ISO que podem ter sido desmarcados no netinstall
-PREINSTALLED=(
-    pv
-    nano
-    micro
-    tree
-    7zip
-    rsync
-    lsdfetch
-    mesa
-    vulkan-intel
-    intel-media-driver
-    libva-utils
-    cosmic
-    dconf
-    cosmic-monitor
-    cosmic-player
-    cosmic-store
-    cosmic-viewer
-    cosmic-terminal
-    cosmic-text-editor
-    cosmic-wallpapers
-    cosmic-greeter-openrc
-    brave-bin
-    visual-studio-code-bin
-)
+enable_service_if_present() {
+    local svc="$1"
+    if [ -x "/etc/init.d/${svc}" ]; then
+        echo "  -> Habilitando serviço OpenRC: ${svc}"
+        rc-update add "${svc}" default 2>/dev/null || ln -sf "/etc/init.d/${svc}" "/etc/runlevels/default/${svc}" 2>/dev/null || true
+    fi
+}
 
-# 1. Habilita serviços OpenRC caso pacotes correspondentes tenham sido instalados
-if pacman -Q bluez-openrc >/dev/null 2>&1; then
-    for s in bluetoothd bluetooth; do
-        if [ -x "/etc/init.d/$s" ]; then
-            rc-update add "$s" default 2>/dev/null || ln -sf "/etc/init.d/$s" "/etc/runlevels/default/$s" 2>/dev/null || true
-        fi
-    done
+# Docker (habilita docker OpenRC e adiciona usuários normais ao grupo docker)
+if pacman -Q docker-openrc >/dev/null 2>&1 || [ -x /etc/init.d/docker ]; then
+    enable_service_if_present docker
+    if getent group docker >/dev/null 2>&1; then
+        for udir in /home/*; do
+            [ -d "$udir" ] || continue
+            uname=$(basename "$udir")
+            if [ "$uname" != "liveuser" ] && id "$uname" >/dev/null 2>&1; then
+                usermod -aG docker "$uname" 2>/dev/null || true
+            fi
+        done
+    fi
 fi
 
-if pacman -Q cups-openrc >/dev/null 2>&1; then
-    for s in cupsd cups; do
-        if [ -x "/etc/init.d/$s" ]; then
-            rc-update add "$s" default 2>/dev/null || ln -sf "/etc/init.d/$s" "/etc/runlevels/default/$s" 2>/dev/null || true
-        fi
-    done
+# Bluetooth (garante bluetoothd habilitado se bluez-openrc estiver presente)
+if pacman -Q bluez-openrc >/dev/null 2>&1; then
+    enable_service_if_present bluetoothd
 fi
 
 exit 0

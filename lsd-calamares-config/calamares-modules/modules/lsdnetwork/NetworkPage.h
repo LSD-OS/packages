@@ -1,0 +1,117 @@
+/* === LSD_OS Calamares Network Module ===
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+#ifndef LSD_NETWORK_PAGE_H
+#define LSD_NETWORK_PAGE_H
+
+#include <QList>
+#include <QProcess>
+#include <QString>
+#include <QWidget>
+
+class QButtonGroup;
+class QCheckBox;
+class QFrame;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPushButton;
+class QRadioButton;
+
+struct WifiNetworkInfo
+{
+    QString ssid;
+    int signal = 0;
+    QString security;
+    bool active = false;
+};
+
+class NetworkPage : public QWidget
+{
+    Q_OBJECT
+
+public:
+    enum class Mode
+    {
+        Wired,
+        Wifi,
+        Offline
+    };
+
+    explicit NetworkPage( QWidget* parent = nullptr );
+    ~NetworkPage() override = default;
+
+    void refreshDevices();
+    void retranslate();
+
+    Mode selectedMode() const;
+    bool isConnected() const;
+    bool canProceed() const;
+    QString summaryText() const;
+
+    static QString trKey( const QString& key );
+
+signals:
+    void statusChanged();
+
+private slots:
+    void onModeChanged();
+    void onConnectWired();
+    void onScanWifi();
+    void onWifiSelectionChanged();
+    void onConnectWifi();
+    void onShowPasswordToggled( bool checked );
+    void onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
+    void onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
+
+private:
+    void setupUi();
+    void updateUiState();
+    void updateStatusBanner();
+    void detectNetworkDevices();
+    bool checkInternetReachable();
+    void populateWifiList( const QString& nmcliOutput );
+    static QStringList splitNmcliEscaped( const QString& line );
+
+    QLabel* m_titleLabel = nullptr;
+    QLabel* m_subtitleLabel = nullptr;
+    QLabel* m_statusBanner = nullptr;
+
+    QButtonGroup* m_modeGroup = nullptr;
+    QRadioButton* m_wiredRadio = nullptr;
+    QLabel* m_wiredInfoLabel = nullptr;
+    QPushButton* m_wiredConnectBtn = nullptr;
+
+    QRadioButton* m_wifiRadio = nullptr;
+    QLabel* m_wifiInfoLabel = nullptr;
+    QFrame* m_wifiPanel = nullptr;
+    QPushButton* m_scanBtn = nullptr;
+    QListWidget* m_wifiList = nullptr;
+    QLabel* m_passwordLabel = nullptr;
+    QLineEdit* m_passwordEdit = nullptr;
+    QCheckBox* m_showPasswordCheck = nullptr;
+    QPushButton* m_wifiConnectBtn = nullptr;
+
+    QRadioButton* m_offlineRadio = nullptr;
+    QLabel* m_offlineInfoLabel = nullptr;
+
+    QProcess* m_actionProcess = nullptr;
+    QProcess* m_scanProcess = nullptr;
+
+    bool m_hasWiredDevice = false;
+    bool m_wiredConnected = false;
+    QString m_wiredDevice;
+
+    bool m_hasWifiDevice = false;
+    bool m_wifiConnected = false;
+    QString m_wifiDevice;
+    QString m_activeWifiSsid;
+
+    bool m_busy = false;
+    bool m_initialSelectionDone = false;
+    QString m_lastError;
+    QList< WifiNetworkInfo > m_wifiNetworks;
+};
+
+#endif  // LSD_NETWORK_PAGE_H
