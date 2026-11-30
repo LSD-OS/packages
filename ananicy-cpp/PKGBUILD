@@ -1,0 +1,29 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=ananicy-cpp
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="Ananicy Cpp is a full rewrite of Ananicy in C++, featuring lower CPU and RAM usage (without systemd)"
+arch=('x86_64')
+url="https://gitlab.com/ananicy-cpp/ananicy-cpp"
+license=('GPL-3.0-or-later')
+depends=('fmt' 'libelf' 'pcre2' 'spdlog' 'zlib')
+makedepends=('cmake' 'git' 'ninja' 'nlohmann-json')
+source=("git+https://gitlab.com/ananicy-cpp/ananicy-cpp.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+build() {
+    cmake -B build -S "${pkgname}" \
+        -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DENABLE_SYSTEMD=OFF \
+        -DUSE_EXTERNAL_JSON=ON \
+        -DUSE_EXTERNAL_SPDLOG=ON \
+        -DUSE_EXTERNAL_FMTLIB=ON \
+        -DUSE_BPF_PROC_IMPL=ON
+    cmake --build build
+}
+
+package() {
+    DESTDIR="${pkgdir}" cmake --install build
+}
