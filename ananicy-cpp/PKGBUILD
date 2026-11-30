@@ -7,7 +7,7 @@ arch=('x86_64')
 url="https://gitlab.com/ananicy-cpp/ananicy-cpp"
 license=('GPL-3.0-or-later')
 depends=('fmt' 'libelf' 'pcre2' 'spdlog' 'zlib')
-makedepends=('cmake' 'git' 'ninja' 'nlohmann-json')
+makedepends=('bpf' 'clang' 'cmake' 'git' 'ninja' 'nlohmann-json')
 source=("git+https://gitlab.com/ananicy-cpp/ananicy-cpp.git#tag=v${pkgver}")
 sha256sums=('SKIP')
 
