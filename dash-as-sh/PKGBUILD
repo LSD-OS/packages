@@ -1,0 +1,17 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=dash-as-sh
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Configura /bin/sh para apontar para dash via hook do pacman"
+arch=('any')
+url="https://github.com/LSD-OS/packages"
+license=('GPL3')
+depends=('dash' 'bash')
+install=dash-as-sh.install
+source=('dash-as-sh.hook')
+sha256sums=('SKIP')
+
+package() {
+    install -d -m 0755 "${pkgdir}/usr/share/libalpm/hooks"
+    install -m 0644 "${srcdir}/dash-as-sh.hook" "${pkgdir}/usr/share/libalpm/hooks/dash-as-sh.hook"
+}

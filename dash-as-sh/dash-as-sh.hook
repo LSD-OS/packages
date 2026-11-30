@@ -1,0 +1,11 @@
+[Trigger]
+Type = Package
+Operation = Install
+Operation = Upgrade
+Target = bash
+Target = dash-as-sh
+
+[Action]
+Description = Pointing /usr/bin/sh to dash...
+When = PostTransaction
+Exec = /usr/bin/ln -sf dash /usr/bin/sh
