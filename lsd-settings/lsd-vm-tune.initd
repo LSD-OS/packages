@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+
+name="lsd-vm-tune"
+description="Apply dynamic VM dirty_bytes and MGLRU tuning"
+
+depend() {
+    after sysctl
+}
+
+start() {
+    ebegin "Applying dynamic VM tuning"
+    /usr/libexec/lsd-vm-tune
+    eend $?
+}
+
+stop() {
+    return 0
+}
