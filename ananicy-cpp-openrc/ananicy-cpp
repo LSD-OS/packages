@@ -1,0 +1,11 @@
+#!/usr/bin/openrc-run
+
+description="Ananicy-cpp - Auto Nice Daemon"
+supervisor=supervise-daemon
+command="/usr/bin/ananicy-cpp"
+command_args="start"
+
+depend() {
+    need localmount
+    after bootmisc
+}

@@ -1,0 +1,22 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=ananicy-cpp-openrc
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Serviço OpenRC para o ananicy-cpp"
+arch=('any')
+url="https://gitlab.com/ananicy-cpp/ananicy-cpp"
+license=('GPL3')
+depends=('ananicy-cpp' 'openrc')
+provides=('init-ananicy-cpp' 'ananicy-cpp-openrc')
+conflicts=('init-ananicy-cpp')
+source=(
+    'ananicy-cpp'
+)
+sha256sums=(
+    'SKIP'
+)
+
+package() {
+    install -d -m 0755 "${pkgdir}/etc/init.d"
+    install -m 0755 "${srcdir}/ananicy-cpp" "${pkgdir}/etc/init.d/ananicy-cpp"
+}
