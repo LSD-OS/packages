@@ -6,7 +6,7 @@ pkgdesc="Ananicy Cpp is a full rewrite of Ananicy in C++, featuring lower CPU an
 arch=('x86_64')
 url="https://gitlab.com/ananicy-cpp/ananicy-cpp"
 license=('GPL-3.0-or-later')
-depends=('fmt' 'libelf' 'pcre2' 'spdlog' 'zlib')
+depends=('fmt' 'libbpf' 'libelf' 'pcre2' 'spdlog' 'zlib')
 makedepends=('bpf' 'clang' 'cmake' 'git' 'ninja' 'nlohmann-json')
 source=("git+https://gitlab.com/ananicy-cpp/ananicy-cpp.git#tag=v${pkgver}")
 sha256sums=('SKIP')
@@ -16,7 +16,9 @@ build() {
         -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_C_FLAGS="${CFLAGS} -Wno-error=discarded-qualifiers" \
         -DENABLE_SYSTEMD=OFF \
+        -DBPF_BUILD_LIBBPF=OFF \
         -DUSE_EXTERNAL_JSON=ON \
         -DUSE_EXTERNAL_SPDLOG=ON \
         -DUSE_EXTERNAL_FMTLIB=ON \
