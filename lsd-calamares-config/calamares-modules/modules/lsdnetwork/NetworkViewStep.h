@@ -49,6 +49,7 @@ private:
     void connectGlobalStorageHooks();
     void applyLiveLocale( const QString& localeName );
     void applyLiveKeyboardFromGS();
+    void applyLiveTimezoneFromGS();
 
     NetworkPage* m_widget = nullptr;
     bool m_viewManagerConnected = false;
@@ -56,6 +57,7 @@ private:
     int m_lastStepIndex = -1;
     QString m_lastAppliedLocale;
     QString m_lastAppliedKeyboard;
+    QString m_lastAppliedTimezone;
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( NetworkViewStepFactory )
