@@ -250,6 +250,46 @@ void NetworkViewStep::applyLiveKeyboardFromGS()
     QProcess::startDetached( QStringLiteral( "/usr/bin/lsd-set-live-keyboard" ), { model, layout, variant } );
 }
 
+void NetworkViewStep::applyLiveTimezoneFromGS()
+{
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    if ( !gs )
+    {
+        return;
+    }
+
+    QString region;
+    QString zone;
+
+    const QVariantMap locMap = gs->value( QStringLiteral( "location" ) ).toMap();
+    if ( !locMap.isEmpty() )
+    {
+        region = locMap.value( QStringLiteral( "region" ) ).toString().trimmed();
+        zone = locMap.value( QStringLiteral( "zone" ) ).toString().trimmed();
+    }
+    if ( region.isEmpty() || zone.isEmpty() )
+    {
+        region = gs->value( QStringLiteral( "locationRegion" ) ).toString().trimmed();
+        zone = gs->value( QStringLiteral( "locationZone" ) ).toString().trimmed();
+    }
+
+    if ( region.isEmpty() || zone.isEmpty() )
+    {
+        return;
+    }
+
+    const QString tz = QStringLiteral( "%1/%2" ).arg( region, zone );
+    if ( tz == m_lastAppliedTimezone )
+    {
+        return;
+    }
+
+    m_lastAppliedTimezone = tz;
+    cDebug() << "lsdnetwork: applying live timezone ->" << tz;
+    QProcess::startDetached( QStringLiteral( "/usr/bin/lsd-set-live-timezone" ), { region, zone } );
+}
+
 void NetworkViewStep::onLanguageChanged()
 {
     applyLiveLocale( Calamares::translatorLocaleName().name );
@@ -275,4 +315,5 @@ void NetworkViewStep::onGlobalStorageChanged()
     }
 
     applyLiveKeyboardFromGS();
+    applyLiveTimezoneFromGS();
 }

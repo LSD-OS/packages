@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# LSD_OS Live ISO Timezone Switcher (OpenRC / non-systemd)
+# Updates /etc/localtime, /etc/timezone, and live D-Bus TZ environment
+# since Calamares's built-in adjustLiveTimezone relies on systemd's timedatectl.
+set -euo pipefail
+
+REGION="${1:-}"
+ZONE="${2:-}"
+
+if [ -z "$REGION" ] || [ -z "$ZONE" ]; then
+    exit 0
+fi
+
+TZ_ID="${REGION}/${ZONE}"
+ZONEINFO="/usr/share/zoneinfo/${TZ_ID}"
+
+if [ ! -f "$ZONEINFO" ]; then
+    exit 0
+fi
+
+# 1. Atualiza /etc/localtime e /etc/timezone no sistema live
+ln -snf "$ZONEINFO" /etc/localtime
+printf '%s\n' "$TZ_ID" > /etc/timezone
+
+# 2. Propaga TZ para a sessão D-Bus do usuário live
+LIVE_USER="${LSD_LIVE_USER:-${SUDO_USER:-liveuser}}"
+if command -v dbus-update-activation-environment >/dev/null 2>&1 && id "$LIVE_USER" >/dev/null 2>&1; then
+    LIVE_UID="${LSD_LIVE_UID:-$(id -u "$LIVE_USER")}"
+    LIVE_RUNTIME="${LSD_LIVE_RUNTIME_DIR:-/run/user/${LIVE_UID}}"
+    BUS_ADDR="${DBUS_SESSION_BUS_ADDRESS:-}"
+
+    if [ -z "$BUS_ADDR" ] && [ -S "${LIVE_RUNTIME}/bus" ]; then
+        BUS_ADDR="unix:path=${LIVE_RUNTIME}/bus"
+    fi
+
+    if [ -z "$BUS_ADDR" ]; then
+        for proc_name in cosmic-session cosmic-comp dbus-daemon; do
+            for pid in $(pgrep -u "$LIVE_USER" "$proc_name" 2>/dev/null || true); do
+                if [ -r "/proc/${pid}/environ" ]; then
+                    BUS_ADDR=$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | awk -F= '/^DBUS_SESSION_BUS_ADDRESS=/ {sub(/^DBUS_SESSION_BUS_ADDRESS=/, ""); print; exit}' || true)
+                    [ -n "$BUS_ADDR" ] && break 2
+                fi
+            done
+        done
+    fi
+
+    if [ -n "$BUS_ADDR" ]; then
+        if [ "$(id -u)" -eq 0 ]; then
+            su -s /bin/sh "$LIVE_USER" -c \
+                "DBUS_SESSION_BUS_ADDRESS='${BUS_ADDR}' XDG_RUNTIME_DIR='${LIVE_RUNTIME}' TZ='${TZ_ID}' dbus-update-activation-environment TZ='${TZ_ID}'" \
+                >/dev/null 2>&1 || true
+        else
+            DBUS_SESSION_BUS_ADDRESS="$BUS_ADDR" TZ="$TZ_ID" \
+                dbus-update-activation-environment "TZ=${TZ_ID}" >/dev/null 2>&1 || true
+        fi
+    fi
+fi
+
+exit 0
