@@ -1,7 +1,7 @@
 # Maintainer: LSD_OS Team
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=38
+pkgrel=39
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 license=('GPL3')
@@ -31,6 +31,7 @@ package() {
     install -m 755 "${startdir}/usr/bin/lsd-set-live-timezone" "${pkgdir}/usr/bin/lsd-set-live-timezone"
     install -m 755 "${startdir}/usr/bin/lsd-detect-hardware" "${pkgdir}/usr/bin/lsd-detect-hardware"
     install -m 755 "${startdir}/usr/bin/lsd-configure-de" "${pkgdir}/usr/bin/lsd-configure-de"
+    install -m 755 "${startdir}/usr/bin/lsd-finalize-install" "${pkgdir}/usr/bin/lsd-finalize-install"
     install -m 755 "${startdir}/usr/bin/lsd-install-limine" "${pkgdir}/usr/bin/lsd-install-limine"
     install -m 755 "${startdir}/usr/bin/lsd-sync-autologin" "${pkgdir}/usr/bin/lsd-sync-autologin"
     install -m 755 "${startdir}/usr/bin/lsd-apply-package-selection" "${pkgdir}/usr/bin/lsd-apply-package-selection"

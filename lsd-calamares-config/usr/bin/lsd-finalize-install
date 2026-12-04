@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# LSD_OS Final Installation Script (runs inside target chroot)
+# Replaces inline shell commands in shellprocess-final.conf to avoid
+# Calamares KMacroExpander treating shell variables ($pkg, $kver, etc.)
+# as missing GlobalStorage variables.
+set -euo pipefail
+
+echo "==> Finalizando configuração do LSD_OS..."
+
+chmod +x \
+    /usr/local/bin/lsd-configure-de \
+    /usr/local/bin/lsd-apply-package-selection \
+    /usr/local/bin/lsd-sync-autologin \
+    /usr/local/bin/lsd-install-limine 2>/dev/null || true
+
+# 1. Configura a Desktop Environment (pacotes online opcionais, serviços OpenRC, XKB COSMIC, hook)
+if [ -x /usr/local/bin/lsd-configure-de ]; then
+    /usr/local/bin/lsd-configure-de || true
+    rm -f /usr/local/bin/lsd-configure-de
+fi
+
+# 2. Habilita serviços OpenRC de pacotes opcionais (ex.: docker-openrc)
+if [ -x /usr/local/bin/lsd-apply-package-selection ]; then
+    /usr/local/bin/lsd-apply-package-selection || true
+    rm -f /usr/local/bin/lsd-apply-package-selection
+fi
+
+# 3. Garante montagem de /tmp em tmpfs no /etc/fstab (inclusive em discos não-SSD/VMs)
+if [ -f /etc/fstab ] && ! grep -qE '^[[:space:]]*tmpfs[[:space:]]+/tmp[[:space:]]' /etc/fstab; then
+    printf 'tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0\n' >> /etc/fstab
+fi
+
+# 4. Remove usuário liveuser e arquivos exclusivos do ambiente Live
+userdel -r liveuser 2>/dev/null || true
+sed -i '/liveuser/d' /etc/sudoers 2>/dev/null || true
+rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/calamares
+rm -f /etc/xdg/autostart/calamares.desktop \
+      /etc/skel/.config/autostart/calamares.desktop \
+      /home/*/.config/autostart/calamares.desktop
+rm -f /usr/share/applications/lsd-calamares.desktop
+
+# 5. Remove serviço artix-live do OpenRC
+rc-update del artix-live default 2>/dev/null || true
+rm -f /etc/runlevels/default/artix-live /etc/runlevels/boot/artix-live /etc/init.d/artix-live
+
+# 6. Remove pacotes exclusivos da LiveISO e o mkinitcpio
+LIVE_PKGS=(
+    artix-live-openrc
+    lsd-calamares-config
+    calamares-extensions
+    calamares
+    qt6-wayland
+    xcb-util-cursor
+    mkinitcpio-archiso
+    mkinitcpio
+    squashfs-tools
+)
+for pkg in "${LIVE_PKGS[@]}"; do
+    if pacman -Q "$pkg" >/dev/null 2>&1; then
+        echo "  -> Removendo pacote live: $pkg"
+        pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1 || pacman -Rdd --noconfirm "$pkg" >/dev/null 2>&1 || true
+    fi
+done
+
+rm -rf /etc/calamares \
+       /etc/mkinitcpio.conf.d/archiso.conf \
+       /etc/initcpio/hooks/iso_loop_find \
+       /etc/initcpio/install/iso_loop_find
+rm -f /boot/initramfs-*.img
+
+# 7. Configura booster (/etc/booster.yaml) e gera imagens para os kernels instalados
+echo "==> Configurando /etc/booster.yaml e gerando initramfs com booster..."
+printf 'compression: zstd\n' > /etc/booster.yaml
+
+for pkgbase_file in /usr/lib/modules/*/pkgbase; do
+    [ -f "$pkgbase_file" ] || continue
+    kver=$(basename "$(dirname "$pkgbase_file")")
+    pkgbase=$(cat "$pkgbase_file")
+    if [ ! -f "/boot/vmlinuz-${pkgbase}" ] && [ -f "/usr/lib/modules/${kver}/vmlinuz" ]; then
+        cp -f "/usr/lib/modules/${kver}/vmlinuz" "/boot/vmlinuz-${pkgbase}"
+    fi
+    echo "  -> booster build: kernel=${kver} -> /boot/booster-${pkgbase}.img"
+    booster build --force --kernel-version "$kver" "/boot/booster-${pkgbase}.img"
+done
+
+# 8. Instala e configura bootloader Limine UEFI
+if [ -x /usr/local/bin/lsd-install-limine ]; then
+    /usr/local/bin/lsd-install-limine
+    rm -f /usr/local/bin/lsd-install-limine
+fi
+
+# 9. Sincroniza autologin (se marcado na tela de usuários) e remove metadados temporários
+if [ -x /usr/local/bin/lsd-sync-autologin ]; then
+    /usr/local/bin/lsd-sync-autologin || true
+    rm -f /usr/local/bin/lsd-sync-autologin
+fi
+rm -rf /etc/lsd-de
+
+# 10. Garante que os serviços OpenRC essenciais da distro permaneçam habilitados
+OPENRC_SERVICES=(
+    dbus
+    elogind
+    NetworkManager
+    bluetoothd
+    chrony
+    cronie
+    metalog
+    zramen
+    earlyoom
+    ananicy-cpp
+    cosmic-greeter
+    cosmic-greeter-daemon
+    sddm
+    gdm
+    lightdm
+    power-profiles-daemon
+    lsd-vm-tune
+)
+for svc in "${OPENRC_SERVICES[@]}"; do
+    if [ -x "/etc/init.d/${svc}" ]; then
+        rc-update add "${svc}" default 2>/dev/null || ln -sf "/etc/init.d/${svc}" "/etc/runlevels/default/${svc}" 2>/dev/null || true
+    fi
+done
+
+# Mantém agetty.tty1 desabilitado para não disputar vt1 com o greeter
+rc-update del agetty.tty1 default 2>/dev/null || true
+rm -f /etc/runlevels/default/agetty.tty1 /etc/runlevels/boot/agetty.tty1
+
+echo "==> Finalização do LSD_OS concluída com sucesso."
+exit 0
