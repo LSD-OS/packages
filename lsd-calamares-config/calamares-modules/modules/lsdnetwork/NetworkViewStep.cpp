@@ -98,7 +98,14 @@ void NetworkViewStep::connectGlobalStorageHooks()
     auto* gs = jq ? jq->globalStorage() : nullptr;
     if ( gs )
     {
-        connect( gs, &Calamares::GlobalStorage::changed, this, &NetworkViewStep::onGlobalStorageChanged );
+        // Use Qt::QueuedConnection because GlobalStorage::insert() emits changed()
+        // while holding its internal non-recursive QMutex; calling gs->value()
+        // synchronously inside the slot would deadlock the main thread.
+        connect( gs,
+                 &Calamares::GlobalStorage::changed,
+                 this,
+                 &NetworkViewStep::onGlobalStorageChanged,
+                 Qt::QueuedConnection );
         m_globalStorageConnected = true;
     }
 }
