@@ -41,15 +41,21 @@ private slots:
     void onPageStatusChanged();
     void onCurrentStepChanged();
     void onLanguageChanged();
+    void onGlobalStorageChanged();
 
 private:
     void applyNetworkStateToGlobalStorage();
     void connectViewManagerHooks();
+    void connectGlobalStorageHooks();
+    void applyLiveLocale( const QString& localeName );
+    void applyLiveKeyboardFromGS();
 
     NetworkPage* m_widget = nullptr;
     bool m_viewManagerConnected = false;
+    bool m_globalStorageConnected = false;
     int m_lastStepIndex = -1;
     QString m_lastAppliedLocale;
+    QString m_lastAppliedKeyboard;
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( NetworkViewStepFactory )

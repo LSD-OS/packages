@@ -1,25 +1,103 @@
 #!/usr/bin/env bash
-# LSD_OS Greetd / COSMIC Autologin Sync
+# LSD_OS Multi-DE Autologin Sync (COSMIC/greetd, SDDM, GDM, LightDM)
 set -e
 
-CONFIG_TOML="/etc/greetd/config.toml"
-COSMIC_TOML="/etc/greetd/cosmic-greeter.toml"
+PROFILE_CONF="/etc/lsd-de/profile.conf"
+DE_DISPLAY_MANAGER=""
+DE_SESSION_COMMAND=""
+DE_SESSION_NAME=""
 
-# Remove qualquer autologin remanescente (inclusive do liveuser)
-if [ -f "$COSMIC_TOML" ]; then
-    sed -i '/^\[initial_session\]/,/^$/d' "$COSMIC_TOML"
-    sed -i '/initial_session/,+3d' "$COSMIC_TOML"
+if [ -f "$PROFILE_CONF" ]; then
+    # shellcheck disable=SC1090
+    . "$PROFILE_CONF"
 fi
 
-# Se o Calamares configurou initial_session em config.toml, sincroniza para cosmic-greeter.toml
-if [ -f "$CONFIG_TOML" ] && grep -q '^\[initial_session\]' "$CONFIG_TOML"; then
-    AUTOLOGIN_USER=$(grep -A 2 '^\[initial_session\]' "$CONFIG_TOML" | awk -F'=' '/user/ {gsub(/[ "]/, "", $2); print $2}')
-    
-    # Se o usuário não for liveuser e for um usuário válido existente
-    if [ -n "$AUTOLOGIN_USER" ] && [ "$AUTOLOGIN_USER" != "liveuser" ] && id "$AUTOLOGIN_USER" >/dev/null 2>&1; then
-        echo "==> Configurando autologin no COSMIC para o usuário: $AUTOLOGIN_USER"
-        if [ -f "$COSMIC_TOML" ]; then
-            printf '\n[initial_session]\ncommand = "/usr/bin/start-cosmic"\nuser = "%s"\n' "$AUTOLOGIN_USER" >> "$COSMIC_TOML"
-        fi
+# Autodetecta display manager se não especificado no profile.conf
+if [ -z "$DE_DISPLAY_MANAGER" ]; then
+    if [ -f /etc/greetd/cosmic-greeter.toml ] || [ -x /etc/init.d/cosmic-greeter ]; then
+        DE_DISPLAY_MANAGER="greetd-cosmic"
+        DE_SESSION_COMMAND="${DE_SESSION_COMMAND:-/usr/bin/start-cosmic}"
+    elif [ -x /etc/init.d/sddm ]; then
+        DE_DISPLAY_MANAGER="sddm"
+    elif [ -x /etc/init.d/gdm ]; then
+        DE_DISPLAY_MANAGER="gdm"
+    elif [ -x /etc/init.d/lightdm ]; then
+        DE_DISPLAY_MANAGER="lightdm"
     fi
 fi
+
+# 1. Remove qualquer autologin remanescente do liveuser
+if [ -f /etc/greetd/cosmic-greeter.toml ]; then
+    sed -i '/^\[initial_session\]/,/^$/d' /etc/greetd/cosmic-greeter.toml
+    sed -i '/initial_session/,+3d' /etc/greetd/cosmic-greeter.toml
+fi
+if [ -f /etc/sddm.conf.d/autologin.conf ] && grep -q 'User=liveuser' /etc/sddm.conf.d/autologin.conf 2>/dev/null; then
+    rm -f /etc/sddm.conf.d/autologin.conf
+fi
+if [ -f /etc/gdm/custom.conf ]; then
+    sed -i '/^AutomaticLogin=liveuser$/d' /etc/gdm/custom.conf
+fi
+if [ -f /etc/lightdm/lightdm.conf ]; then
+    sed -i '/^autologin-user=liveuser$/d' /etc/lightdm/lightdm.conf
+fi
+
+# 2. Detecta o usuário de autologin configurado pelo módulo displaymanager do Calamares
+AUTOLOGIN_USER=""
+if [ -f /etc/greetd/config.toml ] && grep -q '^\[initial_session\]' /etc/greetd/config.toml; then
+    AUTOLOGIN_USER=$(grep -A 3 '^\[initial_session\]' /etc/greetd/config.toml | awk -F'=' '/user/ {gsub(/[ "]/, "", $2); print $2; exit}')
+elif [ -f /etc/sddm.conf.d/autologin.conf ]; then
+    AUTOLOGIN_USER=$(awk -F'=' '/^User=/ {gsub(/[ "]/, "", $2); print $2; exit}' /etc/sddm.conf.d/autologin.conf)
+elif [ -f /etc/sddm.conf ] && grep -q '^\[Autologin\]' /etc/sddm.conf; then
+    AUTOLOGIN_USER=$(grep -A 3 '^\[Autologin\]' /etc/sddm.conf | awk -F'=' '/^User=/ {gsub(/[ "]/, "", $2); print $2; exit}')
+elif [ -f /etc/gdm/custom.conf ]; then
+    AUTOLOGIN_USER=$(awk -F'=' '/^AutomaticLogin=/ {gsub(/[ "]/, "", $2); print $2; exit}' /etc/gdm/custom.conf)
+elif [ -f /etc/lightdm/lightdm.conf ]; then
+    AUTOLOGIN_USER=$(awk -F'=' '/^autologin-user=/ {gsub(/[ "]/, "", $2); print $2; exit}' /etc/lightdm/lightdm.conf)
+fi
+
+# Se não houver usuário válido de autologin (ou for liveuser), encerra mantendo autologin desabilitado
+if [ -z "$AUTOLOGIN_USER" ] || [ "$AUTOLOGIN_USER" = "liveuser" ] || ! id "$AUTOLOGIN_USER" >/dev/null 2>&1; then
+    exit 0
+fi
+
+echo "==> Configurando autologin (${DE_DISPLAY_MANAGER}) para o usuário: ${AUTOLOGIN_USER}"
+
+case "$DE_DISPLAY_MANAGER" in
+    greetd-cosmic)
+        if [ -f /etc/greetd/cosmic-greeter.toml ]; then
+            printf '\n[initial_session]\ncommand = "%s"\nuser = "%s"\n' \
+                "${DE_SESSION_COMMAND:-/usr/bin/start-cosmic}" \
+                "$AUTOLOGIN_USER" >> /etc/greetd/cosmic-greeter.toml
+        fi
+        ;;
+    sddm)
+        mkdir -p /etc/sddm.conf.d
+        {
+            echo "[Autologin]"
+            echo "User=${AUTOLOGIN_USER}"
+            [ -n "$DE_SESSION_NAME" ] && echo "Session=${DE_SESSION_NAME}"
+        } > /etc/sddm.conf.d/autologin.conf
+        ;;
+    gdm)
+        mkdir -p /etc/gdm
+        if [ ! -f /etc/gdm/custom.conf ] || ! grep -q '^\[daemon\]' /etc/gdm/custom.conf; then
+            printf '[daemon]\nAutomaticLoginEnable=True\nAutomaticLogin=%s\n' "$AUTOLOGIN_USER" >> /etc/gdm/custom.conf
+        else
+            sed -i '/^AutomaticLoginEnable=/d; /^AutomaticLogin=/d' /etc/gdm/custom.conf
+            sed -i "/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=${AUTOLOGIN_USER}" /etc/gdm/custom.conf
+        fi
+        ;;
+    lightdm)
+        if [ -f /etc/lightdm/lightdm.conf ]; then
+            sed -i '/^autologin-user=/d; /^autologin-session=/d' /etc/lightdm/lightdm.conf
+            if grep -q '^\[Seat:\*\]' /etc/lightdm/lightdm.conf; then
+                sed -i "/^\[Seat:\*\]/a autologin-user=${AUTOLOGIN_USER}" /etc/lightdm/lightdm.conf
+                if [ -n "$DE_SESSION_NAME" ]; then
+                    sed -i "/^\[Seat:\*\]/a autologin-session=${DE_SESSION_NAME}" /etc/lightdm/lightdm.conf
+                fi
+            fi
+        fi
+        ;;
+esac
+
+exit 0

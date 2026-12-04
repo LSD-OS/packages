@@ -27,6 +27,7 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
              &Calamares::Retranslator::languageChanged,
              this,
              &NetworkViewStep::onLanguageChanged );
+    connectGlobalStorageHooks();
 }
 
 NetworkViewStep::~NetworkViewStep()
@@ -87,9 +88,25 @@ void NetworkViewStep::connectViewManagerHooks()
     }
 }
 
+void NetworkViewStep::connectGlobalStorageHooks()
+{
+    if ( m_globalStorageConnected )
+    {
+        return;
+    }
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    if ( gs )
+    {
+        connect( gs, &Calamares::GlobalStorage::changed, this, &NetworkViewStep::onGlobalStorageChanged );
+        m_globalStorageConnected = true;
+    }
+}
+
 void NetworkViewStep::onActivate()
 {
     connectViewManagerHooks();
+    connectGlobalStorageHooks();
     if ( m_widget )
     {
         m_widget->refreshDevices();
@@ -187,15 +204,75 @@ void NetworkViewStep::onCurrentStepChanged()
     }
 }
 
-void NetworkViewStep::onLanguageChanged()
+void NetworkViewStep::applyLiveLocale( const QString& localeName )
 {
-    const QString localeName = Calamares::translatorLocaleName().name.trimmed();
-    if ( localeName.isEmpty() || localeName == m_lastAppliedLocale )
+    const QString cleaned = localeName.trimmed();
+    if ( cleaned.isEmpty() || cleaned == m_lastAppliedLocale )
     {
         return;
     }
 
-    m_lastAppliedLocale = localeName;
-    cDebug() << "lsdnetwork: applying live locale change ->" << localeName;
-    QProcess::startDetached( QStringLiteral( "/usr/bin/lsd-set-live-locale" ), { localeName } );
+    m_lastAppliedLocale = cleaned;
+    cDebug() << "lsdnetwork: applying live locale change ->" << cleaned;
+    QProcess::startDetached( QStringLiteral( "/usr/bin/lsd-set-live-locale" ), { cleaned } );
+}
+
+void NetworkViewStep::applyLiveKeyboardFromGS()
+{
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    if ( !gs )
+    {
+        return;
+    }
+
+    const QString layout = gs->value( QStringLiteral( "keyboardLayout" ) ).toString().trimmed();
+    if ( layout.isEmpty() )
+    {
+        return;
+    }
+
+    QString model = gs->value( QStringLiteral( "keyboardModel" ) ).toString().trimmed();
+    if ( model.isEmpty() )
+    {
+        model = QStringLiteral( "pc105" );
+    }
+    const QString variant = gs->value( QStringLiteral( "keyboardVariant" ) ).toString().trimmed();
+
+    const QString key = QStringLiteral( "%1|%2|%3" ).arg( model, layout, variant );
+    if ( key == m_lastAppliedKeyboard )
+    {
+        return;
+    }
+
+    m_lastAppliedKeyboard = key;
+    cDebug() << "lsdnetwork: applying live keyboard layout ->" << key;
+    QProcess::startDetached( QStringLiteral( "/usr/bin/lsd-set-live-keyboard" ), { model, layout, variant } );
+}
+
+void NetworkViewStep::onLanguageChanged()
+{
+    applyLiveLocale( Calamares::translatorLocaleName().name );
+}
+
+void NetworkViewStep::onGlobalStorageChanged()
+{
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    if ( !gs )
+    {
+        return;
+    }
+
+    const QVariantMap localeConf = gs->value( QStringLiteral( "localeConf" ) ).toMap();
+    if ( localeConf.contains( QStringLiteral( "LANG" ) ) )
+    {
+        const QString langVal = localeConf.value( QStringLiteral( "LANG" ) ).toString().trimmed();
+        if ( !langVal.isEmpty() )
+        {
+            applyLiveLocale( langVal );
+        }
+    }
+
+    applyLiveKeyboardFromGS();
 }
