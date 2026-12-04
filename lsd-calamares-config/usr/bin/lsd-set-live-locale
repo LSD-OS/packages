@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LSD_OS Live ISO Locale Switcher
-# Updates /etc/locale.conf and the live session D-Bus activation environment
-# when the user selects a language on the Calamares welcome screen.
+# Updates /etc/locale.conf, user environment.d, and the live session D-Bus
+# activation environment when the user selects a language in Calamares.
 set -euo pipefail
 
 RAW_LOCALE="${1:-}"
@@ -114,8 +114,40 @@ resolve_locale() {
     echo "en_US.UTF-8"
 }
 
+find_user_dbus_addr() {
+    local user="$1"
+    local runtime_dir="$2"
+    local pid addr
+
+    if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+        echo "${DBUS_SESSION_BUS_ADDRESS}"
+        return 0
+    fi
+
+    if [ -S "${runtime_dir}/bus" ]; then
+        echo "unix:path=${runtime_dir}/bus"
+        return 0
+    fi
+
+    # Artix/OpenRC com dbus-run-session usa sockets abstratos/tmp; lê do /proc da sessão do usuário
+    for proc_name in cosmic-session cosmic-comp dbus-daemon; do
+        for pid in $(pgrep -u "$user" "$proc_name" 2>/dev/null || true); do
+            if [ -r "/proc/${pid}/environ" ]; then
+                addr=$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | awk -F= '/^DBUS_SESSION_BUS_ADDRESS=/ {sub(/^DBUS_SESSION_BUS_ADDRESS=/, ""); print; exit}' || true)
+                if [ -n "$addr" ]; then
+                    echo "$addr"
+                    return 0
+                fi
+            fi
+        done
+    done
+
+    return 1
+}
+
 TARGET_LOCALE="$(resolve_locale "$BASE_LOCALE")"
 TARGET_NORM="${TARGET_LOCALE%.UTF-8}.utf8"
+LANG_SHORT="${TARGET_LOCALE%%.*}"
 
 # Ensure the locale is generated in the LiveISO if missing
 if command -v locale >/dev/null 2>&1; then
@@ -129,28 +161,34 @@ if command -v locale >/dev/null 2>&1; then
     fi
 fi
 
-# Update /etc/locale.conf
+# 1. Update /etc/locale.conf
 printf 'LANG=%s\n' "$TARGET_LOCALE" > /etc/locale.conf
 
-# Update D-Bus activation environment for the live desktop session so new apps launch translated
-if command -v dbus-update-activation-environment >/dev/null 2>&1; then
-    if [ "$(id -u)" -eq 0 ]; then
-        LIVE_USER="${LSD_LIVE_USER:-${SUDO_USER:-liveuser}}"
-        if id "$LIVE_USER" >/dev/null 2>&1; then
-            LIVE_UID="${LSD_LIVE_UID:-$(id -u "$LIVE_USER")}"
-            LIVE_RUNTIME="${LSD_LIVE_RUNTIME_DIR:-/run/user/${LIVE_UID}}"
-            BUS_ADDR="${DBUS_SESSION_BUS_ADDRESS:-}"
-            if [ -z "$BUS_ADDR" ] && [ -S "${LIVE_RUNTIME}/bus" ]; then
-                BUS_ADDR="unix:path=${LIVE_RUNTIME}/bus"
-            fi
-            if [ -n "$BUS_ADDR" ]; then
+# 2. Update user environment.d & D-Bus activation environment for the live desktop session
+LIVE_USER="${LSD_LIVE_USER:-${SUDO_USER:-liveuser}}"
+if id "$LIVE_USER" >/dev/null 2>&1; then
+    LIVE_UID="${LSD_LIVE_UID:-$(id -u "$LIVE_USER")}"
+    LIVE_HOME=$(getent passwd "$LIVE_USER" | cut -d: -f6)
+    LIVE_RUNTIME="${LSD_LIVE_RUNTIME_DIR:-/run/user/${LIVE_UID}}"
+
+    if [ -n "$LIVE_HOME" ] && [ -d "$LIVE_HOME" ]; then
+        mkdir -p "${LIVE_HOME}/.config/environment.d"
+        printf 'LANG=%s\nLANGUAGE=%s\n' "$TARGET_LOCALE" "$LANG_SHORT" > "${LIVE_HOME}/.config/environment.d/99-lsd-locale.conf"
+        chown -R "${LIVE_USER}:${LIVE_USER}" "${LIVE_HOME}/.config/environment.d" 2>/dev/null || true
+    fi
+
+    if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+        BUS_ADDR="$(find_user_dbus_addr "$LIVE_USER" "$LIVE_RUNTIME" || true)"
+        if [ -n "$BUS_ADDR" ]; then
+            if [ "$(id -u)" -eq 0 ]; then
                 su -s /bin/sh "$LIVE_USER" -c \
-                    "DBUS_SESSION_BUS_ADDRESS='${BUS_ADDR}' XDG_RUNTIME_DIR='${LIVE_RUNTIME}' LANG='${TARGET_LOCALE}' dbus-update-activation-environment LANG='${TARGET_LOCALE}'" \
+                    "DBUS_SESSION_BUS_ADDRESS='${BUS_ADDR}' XDG_RUNTIME_DIR='${LIVE_RUNTIME}' LANG='${TARGET_LOCALE}' LANGUAGE='${LANG_SHORT}' dbus-update-activation-environment LANG='${TARGET_LOCALE}' LANGUAGE='${LANG_SHORT}' LC_ALL='${TARGET_LOCALE}'" \
                     >/dev/null 2>&1 || true
+            else
+                DBUS_SESSION_BUS_ADDRESS="$BUS_ADDR" LANG="$TARGET_LOCALE" LANGUAGE="$LANG_SHORT" \
+                    dbus-update-activation-environment "LANG=${TARGET_LOCALE}" "LANGUAGE=${LANG_SHORT}" "LC_ALL=${TARGET_LOCALE}" >/dev/null 2>&1 || true
             fi
         fi
-    else
-        LANG="$TARGET_LOCALE" dbus-update-activation-environment "LANG=${TARGET_LOCALE}" >/dev/null 2>&1 || true
     fi
 fi
 
