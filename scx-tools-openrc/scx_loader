@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+
+name="scx_loader"
+description="DBus-based loader for sched_ext schedulers"
+command="/usr/bin/scx_loader"
+command_background="yes"
+pidfile="/run/scx_loader.pid"
+
+depend() {
+    need dbus
+    after localmount
+}
