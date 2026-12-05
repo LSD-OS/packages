@@ -12,9 +12,42 @@
 #include "utils/Logger.h"
 #include "utils/Retranslator.h"
 
+#include <QApplication>
+#include <QColor>
+#include <QPalette>
 #include <QProcess>
 #include <QTimer>
 #include <QUrl>
+
+namespace
+{
+void applyDarkPalette()
+{
+    if ( !qApp )
+    {
+        return;
+    }
+    QPalette pal = qApp->palette();
+    pal.setColor( QPalette::Window, QColor( QStringLiteral( "#18181d" ) ) );
+    pal.setColor( QPalette::WindowText, QColor( QStringLiteral( "#f2f2f2" ) ) );
+    pal.setColor( QPalette::Base, QColor( QStringLiteral( "#26262e" ) ) );
+    pal.setColor( QPalette::AlternateBase, QColor( QStringLiteral( "#202027" ) ) );
+    pal.setColor( QPalette::ToolTipBase, QColor( QStringLiteral( "#26262e" ) ) );
+    pal.setColor( QPalette::ToolTipText, QColor( QStringLiteral( "#ffffff" ) ) );
+    pal.setColor( QPalette::Text, QColor( QStringLiteral( "#f2f2f2" ) ) );
+    pal.setColor( QPalette::PlaceholderText, QColor( QStringLiteral( "#9a9aac" ) ) );
+    pal.setColor( QPalette::Button, QColor( QStringLiteral( "#26262e" ) ) );
+    pal.setColor( QPalette::ButtonText, QColor( QStringLiteral( "#f2f2f2" ) ) );
+    pal.setColor( QPalette::BrightText, QColor( QStringLiteral( "#ffffff" ) ) );
+    pal.setColor( QPalette::Link, QColor( QStringLiteral( "#7a86e8" ) ) );
+    pal.setColor( QPalette::Highlight, QColor( QStringLiteral( "#5e6ad2" ) ) );
+    pal.setColor( QPalette::HighlightedText, QColor( QStringLiteral( "#ffffff" ) ) );
+    pal.setColor( QPalette::Disabled, QPalette::Text, QColor( QStringLiteral( "#8c8c9e" ) ) );
+    pal.setColor( QPalette::Disabled, QPalette::WindowText, QColor( QStringLiteral( "#8c8c9e" ) ) );
+    pal.setColor( QPalette::Disabled, QPalette::ButtonText, QColor( QStringLiteral( "#8c8c9e" ) ) );
+    qApp->setPalette( pal );
+}
+}  // namespace
 
 CALAMARES_PLUGIN_FACTORY_DEFINITION( NetworkViewStepFactory, registerPlugin< NetworkViewStep >(); )
 
@@ -22,6 +55,7 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
     : Calamares::ViewStep( parent )
     , m_widget( new NetworkPage() )
 {
+    applyDarkPalette();
     connect( m_widget, &NetworkPage::statusChanged, this, &NetworkViewStep::onPageStatusChanged );
     connect( Calamares::Retranslator::instance(),
              &Calamares::Retranslator::languageChanged,
