@@ -42,16 +42,16 @@ case "$CPU_VENDOR" in
         echo "  -> Configurando microcode Intel (intel-ucode)..."
         remove_pkgs_if_installed amd-ucode
         rm -f /boot/amd-ucode.img
-        if ! pacman -Q intel-ucode >/dev/null 2>&1 && [ "$ONLINE" = true ]; then
-            pacman -S --noconfirm --needed intel-ucode || true
+        if [ ! -f /boot/intel-ucode.img ] && [ "$ONLINE" = true ]; then
+            pacman -S --noconfirm intel-ucode || true
         fi
         ;;
     AuthenticAMD)
         echo "  -> Configurando microcode AMD (amd-ucode)..."
         remove_pkgs_if_installed intel-ucode
         rm -f /boot/intel-ucode.img
-        if ! pacman -Q amd-ucode >/dev/null 2>&1 && [ "$ONLINE" = true ]; then
-            pacman -S --noconfirm --needed amd-ucode || true
+        if [ ! -f /boot/amd-ucode.img ] && [ "$ONLINE" = true ]; then
+            pacman -S --noconfirm amd-ucode || true
         fi
         ;;
     *)

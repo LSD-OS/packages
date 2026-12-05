@@ -78,7 +78,15 @@ rm -f /boot/initramfs-*.img
 
 # 7. Configura booster (/etc/booster.yaml) e gera imagens para os kernels instalados
 echo "==> Configurando /etc/booster.yaml e gerando initramfs com booster..."
-printf 'compression: zstd\n' > /etc/booster.yaml
+ROOT_SRC=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
+if [[ "$ROOT_SRC" == /dev/mapper/* ]]; then
+    cat << 'BOOSTER_EOF' > /etc/booster.yaml
+compression: zstd
+modules_force_load: dm_crypt
+BOOSTER_EOF
+else
+    printf 'compression: zstd\n' > /etc/booster.yaml
+fi
 
 for pkgbase_file in /usr/lib/modules/*/pkgbase; do
     [ -f "$pkgbase_file" ] || continue
