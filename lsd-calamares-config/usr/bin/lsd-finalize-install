@@ -124,6 +124,7 @@ OPENRC_SERVICES=(
     zramen
     earlyoom
     ananicy-cpp
+    scx_loader
     cosmic-greeter
     cosmic-greeter-daemon
     sddm
