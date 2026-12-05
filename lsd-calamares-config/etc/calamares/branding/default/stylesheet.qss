@@ -41,6 +41,60 @@ QWidget {
     font: 16px;
 }
 
+QWidget:disabled {
+    color: #8c8c9e;
+}
+
+QLabel {
+    background-color: transparent;
+    color: #f2f2f2;
+}
+
+QLabel:disabled {
+    color: #8c8c9e;
+}
+
+QGroupBox {
+    color: #f2f2f2;
+    border: 1px solid #363642;
+    border-radius: 6px;
+    margin-top: 12px;
+    padding-top: 8px;
+}
+
+QGroupBox::title {
+    color: #ffffff;
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+}
+
+QScrollArea, QAbstractScrollArea, QDialog, QMessageBox, QMenu {
+    background-color: #18181d;
+    color: #f2f2f2;
+}
+
+QMenu::item {
+    color: #f2f2f2;
+    padding: 6px 16px;
+}
+
+QMenu::item:selected {
+    background-color: #5e6ad2;
+    color: #ffffff;
+}
+
+QTextBrowser {
+    background-color: #26262e;
+    color: #f2f2f2;
+    border: 1px solid #363642;
+    border-radius: 6px;
+}
+
+QFrame {
+    color: #f2f2f2;
+}
+
 #debugButton {
     font: bold 10px;
     color: #f2f2f2;
@@ -103,7 +157,8 @@ QListView, QTreeView, QTableView, QListWidget {
     outline: none;
 }
 
-QListView::item, QTreeView::item {
+QListView::item, QTreeView::item, QTableView::item, QListWidget::item {
+    color: #f2f2f2;
     padding: 6px;
     border-radius: 4px;
 }
@@ -302,7 +357,13 @@ QSpinBox {
 /* ########## CHECK BOX & RADIO BUTTON ########## */
 
 QCheckBox, QRadioButton {
+    background-color: transparent;
+    color: #f2f2f2;
     spacing: 8px;
+}
+
+QCheckBox:disabled, QRadioButton:disabled {
+    color: #8c8c9e;
 }
 
 QCheckBox::indicator, QRadioButton::indicator {

@@ -37,7 +37,15 @@ rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/calamares
 rm -f /etc/xdg/autostart/calamares.desktop \
       /etc/skel/.config/autostart/calamares.desktop \
       /home/*/.config/autostart/calamares.desktop
-rm -f /usr/share/applications/lsd-calamares.desktop
+rm -f /usr/share/applications/lsd-calamares.desktop \
+      /usr/share/applications/calamares.desktop \
+      /usr/share/applications/calamares-config-switcher.desktop
+
+# Garante identidade LSD_OS no os-release (evita os-prober/Calamares detectar Artix Linux)
+if [ -f /etc/os-release ]; then
+    cp -f /etc/os-release /usr/lib/os-release 2>/dev/null || true
+fi
+rm -f /etc/artix-release
 
 # 5. Remove serviço artix-live do OpenRC
 rc-update del artix-live default 2>/dev/null || true

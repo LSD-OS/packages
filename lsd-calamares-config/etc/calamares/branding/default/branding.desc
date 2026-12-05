@@ -19,15 +19,19 @@ strings:
 images:
     # productBanner:       "banner.png"
     productIcon:         "logo.png"
-    productLogo:         "logo.png"
+    productLogo:         "logo-sidebar.png"
     # productWallpaper:    "wallpaper.png"
     productWelcome:      "logo.png"
 
 style:
-   sidebarBackground:    "#18181d"
-   sidebarText:          "#FFFFFF"
-   sidebarTextSelect:    "#26262e"
-   sidebarTextHighlight: "#5e6ad2"
+   SidebarBackground:        "#18181d"
+   SidebarText:              "#e6e6ee"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#5e6ad2"
+   sidebarBackground:        "#18181d"
+   sidebarText:              "#e6e6ee"
+   sidebarTextSelect:        "#ffffff"
+   sidebarTextHighlight:     "#5e6ad2"
 
 slideshow:               "show.qml"
 slideshowAPI: 2
