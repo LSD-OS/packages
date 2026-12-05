@@ -4,9 +4,36 @@ set -e
 
 echo "==> Instalando Limine Bootloader (UEFI)..."
 
-# Identifica UUID da partição raiz recém-instalada
+# Identifica dispositivo e UUID da partição raiz recém-instalada
 ROOT_DEV=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
 ROOT_UUID=$(findmnt -n -o UUID / 2>/dev/null || blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
+
+# Detecta se a raiz está criptografada com LUKS (/dev/mapper/...)
+LUKS_ARGS=""
+ROOT_ARG="root=UUID=${ROOT_UUID}"
+if [[ "$ROOT_DEV" == /dev/mapper/* ]]; then
+    MAPPER_NAME="${ROOT_DEV#/dev/mapper/}"
+    LUKS_UUID=""
+
+    # 1. Tenta obter o UUID da partição LUKS a partir do /etc/crypttab
+    if [ -f /etc/crypttab ]; then
+        LUKS_UUID=$(awk -v m="$MAPPER_NAME" '$1 == m {sub(/^UUID=/, "", $2); print $2; exit}' /etc/crypttab || true)
+    fi
+
+    # 2. Fallback via lsblk + blkid caso não encontrado no crypttab
+    if [ -z "$LUKS_UUID" ]; then
+        UNDERLYING_DEV=$(lsblk -no PKNAME "$ROOT_DEV" 2>/dev/null | head -n 1 || true)
+        if [ -n "$UNDERLYING_DEV" ] && [ -b "/dev/${UNDERLYING_DEV}" ]; then
+            LUKS_UUID=$(blkid -s UUID -o value "/dev/${UNDERLYING_DEV}" 2>/dev/null || true)
+        fi
+    fi
+
+    if [ -n "$LUKS_UUID" ]; then
+        echo "==> LUKS detectado na raiz: mapper=${MAPPER_NAME}, LUKS_UUID=${LUKS_UUID}"
+        LUKS_ARGS="rd.luks.name=${LUKS_UUID}=${MAPPER_NAME} "
+        ROOT_ARG="root=/dev/mapper/${MAPPER_NAME}"
+    fi
+fi
 
 # Se a raiz for Btrfs com subvolume, inclui rootflags=subvol=...
 ROOT_FSTYPE=$(findmnt -n -o FSTYPE / 2>/dev/null || true)
@@ -72,7 +99,7 @@ elif [ -f "$ESP_DIR/amd-ucode.img" ]; then
     UCODE_FILE="amd-ucode.img"
 fi
 
-KERNEL_CMDLINE="root=UUID=${ROOT_UUID} ${ROOT_FLAGS}rw nowatchdog nmi_watchdog=0 split_lock_mitigate=0 quiet loglevel=3"
+KERNEL_CMDLINE="${LUKS_ARGS}${ROOT_ARG} ${ROOT_FLAGS}rw nowatchdog nmi_watchdog=0 split_lock_mitigate=0 quiet loglevel=3"
 
 # Gera o limine.conf na raiz da ESP seguindo a especificação do sistema instalado
 {

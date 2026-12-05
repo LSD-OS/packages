@@ -28,10 +28,6 @@ style:
    SidebarText:              "#e6e6ee"
    SidebarTextCurrent:       "#ffffff"
    SidebarBackgroundCurrent: "#5e6ad2"
-   sidebarBackground:        "#18181d"
-   sidebarText:              "#e6e6ee"
-   sidebarTextSelect:        "#ffffff"
-   sidebarTextHighlight:     "#5e6ad2"
 
 slideshow:               "show.qml"
 slideshowAPI: 2
