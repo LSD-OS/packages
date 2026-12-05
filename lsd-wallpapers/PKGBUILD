@@ -1,0 +1,23 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=lsd-wallpapers
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="Official wallpaper collection for LSD_OS"
+arch=('any')
+url="https://github.com/LSD-OS/lsd-wallpapers"
+license=('CC-BY-4.0')
+makedepends=('git')
+source=("${pkgname}::git+https://github.com/LSD-OS/lsd-wallpapers.git")
+sha256sums=('SKIP')
+
+package() {
+    cd "${srcdir}/${pkgname}"
+
+    install -d -m 0755 "${pkgdir}/usr/share/backgrounds/lsd-wallpapers"
+
+    find . -maxdepth 2 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) \
+        -not -path './.git/*' | while read -r img; do
+        rel="${img#./}"
+        install -D -m 0644 "${img}" "${pkgdir}/usr/share/backgrounds/lsd-wallpapers/${rel}"
+    done
+}
