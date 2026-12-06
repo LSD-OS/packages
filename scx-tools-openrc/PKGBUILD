@@ -1,22 +1,27 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=scx-tools-openrc
 pkgver=1.0.0
-pkgrel=1
-pkgdesc="Serviço OpenRC para o scx_loader (scx-tools)"
+pkgrel=2
+pkgdesc="Serviço OpenRC e regra Polkit para o scx_loader (scx-tools)"
 arch=('any')
 url="https://github.com/sched-ext/scx-loader"
 license=('GPL-2.0-only')
-depends=('scx-tools' 'openrc' 'dbus-openrc')
+depends=('scx-tools' 'openrc' 'dbus-openrc' 'polkit')
 provides=('init-scx-tools' 'scx-tools-openrc')
 conflicts=('init-scx-tools')
 source=(
     'scx_loader'
+    '50-scx-loader.rules'
 )
 sha256sums=(
+    'SKIP'
     'SKIP'
 )
 
 package() {
     install -d -m 0755 "${pkgdir}/etc/init.d"
     install -m 0755 "${srcdir}/scx_loader" "${pkgdir}/etc/init.d/scx_loader"
+
+    install -d -m 0755 "${pkgdir}/usr/share/polkit-1/rules.d"
+    install -m 0644 "${srcdir}/50-scx-loader.rules" "${pkgdir}/usr/share/polkit-1/rules.d/50-scx-loader.rules"
 }
