@@ -1,0 +1,43 @@
+diff --git a/scx-rustlib/src/lib.rs b/scx-rustlib/src/lib.rs
+index 7e3035d..c9da64e 100644
+--- a/scx-rustlib/src/lib.rs
++++ b/scx-rustlib/src/lib.rs
+@@ -286,7 +286,7 @@ impl Config {
+         // enable scx_loader service if not enabled yet, it fully replaces scx.service
+         if !is_scx_loader_service_enabled() {
+             println!("Enabling scx_loader service");
+-            spawn_child_process("/usr/bin/systemctl", &["enable", "-f", "scx_loader"]);
++            spawn_child_process("pkexec", &["rc-update", "add", "scx_loader", "default"]);
+         }
+ 
+         // change default scheduler and default scheduler mode
+@@ -382,23 +382,25 @@ fn convert_from_raw_mode(raw_mode: u32) -> Result<SchedMode> {
+ }
+ 
+ fn spawn_child_process(cmd: &str, args: &[&str]) {
+-    let status = Command::new(cmd).args(args).status().expect("failed to execute child process");
++    if let Ok(status) = Command::new(cmd).args(args).status() {
+ 
++    // openrc-safe
+     if !status.success() {
+         println!("child process failed with exit code: {status:?}");
+     }
++    }
+ }
+ 
+ fn is_scx_loader_service_enabled() -> bool {
+-    return utils::exec("systemctl is-enabled scx_loader") == "enabled";
++    return std::path::Path::new("/etc/runlevels/default/scx_loader").exists();
+ }
+ 
+ fn is_scx_service_enabled() -> bool {
+-    return utils::exec("systemctl is-enabled scx") == "enabled";
++    return false;
+ }
+ 
+ fn is_scx_service_active() -> bool {
+-    return utils::exec("systemctl is-active scx") == "active";
++    return false;
+ }
+ 
+ fn disable_scx_service() {
