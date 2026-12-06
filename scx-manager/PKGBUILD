@@ -11,13 +11,13 @@ license=('GPL-3.0-or-later')
 depends=('qt6-base' 'polkit' 'scx-scheds' 'scx-tools')
 makedepends=('cmake' 'ninja' 'git' 'qt6-tools' 'cargo' 'lld' 'clang' 'llvm')
 source=("scx-manager::git+$url.git#tag=v${pkgver}"
-        "openrc.patch")
+        "0001-replace-systemd-with-openrc.patch")
 sha256sums=('SKIP'
             'SKIP')
 
 prepare() {
   cd "$srcdir/$pkgname"
-  patch -Np1 -i "$srcdir/openrc.patch"
+  patch -Np1 -i "$srcdir/0001-replace-systemd-with-openrc.patch"
 }
 
 build() {
