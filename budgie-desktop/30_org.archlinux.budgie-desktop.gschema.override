@@ -1,0 +1,4 @@
+[org.gnome.desktop.interface:Budgie]
+color-scheme='prefer-dark'
+gtk-theme='Materia'
+icon-theme='Papirus'

@@ -1,0 +1,107 @@
+# Maintainer: Campbell Jones <serebit at archlinux dot org>
+# Contributor: Balló György <ballogyor+arch at gmail dot com>
+# Adapted for LSD_OS (Artix/OpenRC - Budgie 10.10.4, without python-systemd, labwc 0.20 rc.xml fixes)
+
+pkgname=budgie-desktop
+pkgver=10.10.4
+pkgrel=1
+pkgdesc='A familiar, modern desktop environment'
+arch=(x86_64)
+url='https://github.com/BuddiesOfBudgie/budgie-desktop'
+license=('GPL-2.0-or-later AND LGPL-2.1-or-later')
+groups=(budgie)
+depends=(
+	accountsservice
+	alsa-lib
+	bash
+	budgie-backgrounds
+	budgie-control-center
+	budgie-desktop-services
+	budgie-session
+	cairo
+	dconf
+	gammastep
+	gdk-pixbuf2
+	glib2
+	glibc
+	gnome-desktop
+	gnome-themes-extra
+	grim
+	gtk3
+	gtklock
+	gtk-layer-shell
+	hicolor-icon-theme
+	labwc
+	libcanberra
+	libgee
+	libnotify
+	libpeas-2
+	libpulse
+	libxfce4windowing
+	materia-gtk-theme
+	mesa-utils
+	mutter
+	pango
+	papirus-icon-theme
+	polkit
+	python
+	python-gobject
+	python-psutil
+	slurp
+	swaybg
+	swayidle
+	upower
+	util-linux-libs
+	wdisplays
+	wlopm
+	xdg-desktop-portal-gtk
+	xdg-desktop-portal-wlr
+)
+makedepends=(
+	git
+	glib2-devel
+	gobject-introspection
+	gtk-doc
+	intltool
+	meson
+	sassc
+	vala
+)
+optdepends=(
+	'budgie-desktop-view: Desktop icons'
+	'ibus: Input method support'
+	'network-manager-applet: Network management in the panel'
+	'power-profiles-daemon: Manage power and performance from the panel'
+	'switcheroo-control: Open apps with the secondary GPU'
+)
+source=(
+	"https://github.com/BuddiesOfBudgie/budgie-desktop/releases/download/v$pkgver/budgie-desktop-v$pkgver.tar.xz"
+	30_org.archlinux.budgie-desktop.gschema.override
+)
+b2sums=('2a08d669f464fb953ed69b32787bfbcc067f33af981f8db4d05e663517a39b9b0f6c92e31a1f8277f0042eb514dcf9c6a3a7edaab3b61d6fb3a2dc159d0dd85c'
+        '3ff3664b2dc075a068e008a63d4558fe05d1d8a2b2e647d2b491169455b05d18e4970d46a9ffc83a500b4cb00d2048dbf0aea8ffdf8ea2f9262e7a554d25073d')
+
+prepare() {
+	cd "$pkgname-$pkgver"
+
+	# Fix labwc 0.20 strict rc.xml validation warnings (labnag)
+	sed -i \
+		-e 's|<layout>:iconify,max,close:</layout>|<layout>:iconify,max,close</layout>|' \
+		-e 's|<windowSwitcher style="thumbnail" allWorkspaces="no" />|<windowSwitcher><osd style="thumbnail" /></windowSwitcher>|' \
+		-e 's|<tapButtonMap>default</tapButtonMap>|<tapButtonMap>lrm</tapButtonMap>|' \
+		src/bridges/labwc/rc.xml
+}
+
+build() {
+	arch-meson "$pkgname-$pkgver" build
+	meson compile -C build
+}
+
+package() {
+	meson install -C build --destdir "$pkgdir"
+	install -Dm 644 -t "$pkgdir/usr/share/glib-2.0/schemas/" 30_org.archlinux.budgie-desktop.gschema.override
+	# Ensure labwc environment template exists (referenced by startbudgielabwc)
+	if [ ! -f "$pkgdir/usr/share/budgie-desktop/labwc/environment" ]; then
+		install -Dm 644 /dev/null "$pkgdir/usr/share/budgie-desktop/labwc/environment"
+	fi
+}
