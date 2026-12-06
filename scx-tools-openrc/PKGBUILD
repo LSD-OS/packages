@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=scx-tools-openrc
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Serviço OpenRC e regra Polkit para o scx_loader (scx-tools)"
 arch=('any')
 url="https://github.com/sched-ext/scx-loader"
