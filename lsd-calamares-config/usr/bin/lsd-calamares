@@ -1,68 +1,159 @@
-#!/usr/bin/env bash
+#!/usr/bin/bash
 # LSD_OS Calamares Launcher
-set -e
+set -euo pipefail
+
+if [ "$(id -u)" -ne 0 ]; then
+    case "$#" in
+        0) ;;
+        1)
+            if [ "$1" != "-d" ]; then
+                echo "Uso: lsd-calamares [-d]" >&2
+                exit 1
+            fi
+            ;;
+        *)
+            echo "Uso: lsd-calamares [-d]" >&2
+            exit 1
+            ;;
+    esac
+
+    # Detecta DISPLAY para conceder acesso ao servidor X11 para o usuário root
+    if [ -z "${DISPLAY:-}" ]; then
+        for sock in /tmp/.X11-unix/X*; do
+            if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+                num="${sock##*/X}"
+                if [[ "$num" =~ ^[0-9]+$ ]]; then
+                    export DISPLAY=":${num}"
+                    break
+                fi
+            fi
+        done
+    fi
+
+    # Concede acesso ao servidor X11 apenas para root local
+    if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
+        xhost +SI:localuser:root >/dev/null 2>&1 || true
+    fi
+
+    exec /usr/bin/sudo -- /usr/bin/lsd-calamares "$@"
+fi
+
+# Execução privilegiada (root)
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+umask 022
+
+# Defesa em profundidade: quando elevado via sudo, aceita apenas sem args ou -d
+if [ -n "${SUDO_USER:-}" ]; then
+    case "$#" in
+        0) ;;
+        1)
+            if [ "$1" != "-d" ]; then
+                echo "Uso: lsd-calamares [-d]" >&2
+                exit 1
+            fi
+            ;;
+        *)
+            echo "Uso: lsd-calamares [-d]" >&2
+            exit 1
+            ;;
+    esac
+fi
 
 # Carrega o idioma atual do sistema (/etc/locale.conf), se disponível
-if [ -f /etc/locale.conf ]; then
-    # shellcheck disable=SC1091
-    . /etc/locale.conf
-    export LANG
-fi
-
-USER_RUNTIME="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-
-# Preserva informações da sessão do usuário live para troca de idioma ao vivo via D-Bus
-export LSD_LIVE_USER="${SUDO_USER:-$(id -un)}"
-export LSD_LIVE_UID="$(id -u "${LSD_LIVE_USER}" 2>/dev/null || id -u)"
-export LSD_LIVE_RUNTIME_DIR="${USER_RUNTIME}"
-if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "${USER_RUNTIME}/bus" ]; then
-    export DBUS_SESSION_BUS_ADDRESS="unix:path=${USER_RUNTIME}/bus"
-fi
-
-# Detecta ou valida WAYLAND_DISPLAY
-if [ -z "${WAYLAND_DISPLAY:-}" ]; then
-    if [ -S "$USER_RUNTIME/wayland-0" ]; then
-        export WAYLAND_DISPLAY="wayland-0"
-    else
-        W_SOCK=$(ls "$USER_RUNTIME"/wayland-* 2>/dev/null | head -n 1 || true)
-        [ -n "$W_SOCK" ] && export WAYLAND_DISPLAY="${W_SOCK##*/}"
+if [ -r /etc/locale.conf ]; then
+    LOCALE_LANG="$(awk -F= '/^[[:space:]]*LANG=/{sub(/^[[:space:]]*LANG=/, ""); gsub(/^["'\'']|["'\'']$/, ""); print; exit}' /etc/locale.conf || true)"
+    if [ -n "${LOCALE_LANG}" ]; then
+        export LANG="${LOCALE_LANG}"
     fi
 fi
-export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 
-# Detecta DISPLAY para fallback em X11/Xwayland
-if [ -z "${DISPLAY:-}" ]; then
-    for sock in /tmp/.X11-unix/X*; do
-        if [ -S "$sock" ]; then
-            num="${sock##*/X}"
-            export DISPLAY=":${num}"
-            break
+# Deriva informações da sessão do usuário live exclusivamente de SUDO_USER
+LIVE_USER=""
+LIVE_UID=""
+USER_RUNTIME=""
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    if id -u "${SUDO_USER}" >/dev/null 2>&1; then
+        LIVE_USER="${SUDO_USER}"
+        LIVE_UID="$(id -u "${LIVE_USER}")"
+        if [ "${LIVE_UID}" -ne 0 ]; then
+            USER_RUNTIME="/run/user/${LIVE_UID}"
+            export LSD_LIVE_USER="${LIVE_USER}"
+            export LSD_LIVE_UID="${LIVE_UID}"
+            export LSD_LIVE_RUNTIME_DIR="${USER_RUNTIME}"
+            if [ -S "${USER_RUNTIME}/bus" ] && [ ! -L "${USER_RUNTIME}/bus" ]; then
+                export DBUS_SESSION_BUS_ADDRESS="unix:path=${USER_RUNTIME}/bus"
+            fi
         fi
-    done
-    export DISPLAY="${DISPLAY:-:0}"
+    fi
 fi
 
-# Concede acesso ao servidor X11 para o usuário root
-if command -v xhost >/dev/null 2>&1; then
-    xhost +SI:localuser:root >/dev/null 2>&1 || xhost +local:root >/dev/null 2>&1 || true
+# Valida WAYLAND_DISPLAY herdado (sem path traversal)
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    if [[ ! "${WAYLAND_DISPLAY}" =~ ^[A-Za-z0-9._-]+$ ]] || [ "${WAYLAND_DISPLAY}" = "." ] || [ "${WAYLAND_DISPLAY}" = ".." ]; then
+        unset WAYLAND_DISPLAY
+    fi
 fi
 
 # Suporte ao Wayland para processo root:
 # Cria /run/user/0 com link para o socket Wayland do liveuser, contornando a validação
 # da libwayland/Qt6 que exige diretório pertencente ao UID do processo atual (0).
-if [ -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
-    sudo mkdir -p /run/user/0
-    sudo chmod 700 /run/user/0
-    sudo ln -sf "${USER_RUNTIME}/${WAYLAND_DISPLAY}" "/run/user/0/${WAYLAND_DISPLAY}"
-    export XDG_RUNTIME_DIR=/run/user/0
+WAYLAND_LINK=""
+if [ -n "${USER_RUNTIME}" ] && [ "${USER_RUNTIME}" != "/run/user/0" ] && [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ]; then
+    if [ -z "${WAYLAND_DISPLAY:-}" ] || [ ! -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] || [ -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
+        unset WAYLAND_DISPLAY
+        for sock in "${USER_RUNTIME}"/wayland-*; do
+            if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+                WAYLAND_DISPLAY="${sock##*/}"
+                break
+            fi
+        done
+    fi
+
+    if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] && [ ! -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
+        install -d -m 700 -o 0 -g 0 /run/user/0
+        WAYLAND_LINK="/run/user/0/${WAYLAND_DISPLAY}"
+        ln -snf "${USER_RUNTIME}/${WAYLAND_DISPLAY}" "${WAYLAND_LINK}"
+        export WAYLAND_DISPLAY
+        export XDG_RUNTIME_DIR="/run/user/0"
+    else
+        unset WAYLAND_DISPLAY
+    fi
 fi
+
+# Valida ou detecta DISPLAY para fallback em X11/Xwayland
+if [ -n "${DISPLAY:-}" ]; then
+    if [[ ! "${DISPLAY}" =~ ^:[0-9]+(\.[0-9]+)?$ ]]; then
+        unset DISPLAY
+    fi
+fi
+if [ -z "${DISPLAY:-}" ]; then
+    for sock in /tmp/.X11-unix/X*; do
+        if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+            num="${sock##*/X}"
+            if [[ "$num" =~ ^[0-9]+$ ]]; then
+                DISPLAY=":${num}"
+                break
+            fi
+        fi
+    done
+    DISPLAY="${DISPLAY:-:0}"
+fi
+export DISPLAY
 
 # Variáveis para suporte Wayland e Qt6
 export QT_QPA_PLATFORM="wayland;xcb"
 export QT_AUTO_SCREEN_SCALE_FACTOR=1
 
-if [ "$(id -u)" -eq 0 ]; then
-    exec /usr/bin/calamares "$@"
-else
-    exec sudo -E /usr/bin/calamares "$@"
+if [ -n "${WAYLAND_LINK}" ]; then
+    cleanup() {
+        if [ -L "${WAYLAND_LINK}" ] && ! pgrep -x calamares >/dev/null 2>&1; then
+            rm -f "${WAYLAND_LINK}"
+        fi
+    }
+    trap cleanup EXIT
+    rc=0
+    /usr/bin/calamares "$@" || rc=$?
+    exit "$rc"
 fi
+
+exec /usr/bin/calamares "$@"

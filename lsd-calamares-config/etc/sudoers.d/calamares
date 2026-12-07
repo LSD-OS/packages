@@ -1,2 +1,2 @@
-Defaults env_keep += "WAYLAND_DISPLAY DISPLAY XDG_RUNTIME_DIR QT_QPA_PLATFORM"
-ALL ALL=(ALL) SETENV: NOPASSWD: ALL
+Defaults!/usr/bin/lsd-calamares env_reset, !setenv, env_keep += "WAYLAND_DISPLAY DISPLAY"
+liveuser ALL=(root) NOSETENV: NOPASSWD: /usr/bin/lsd-calamares "", /usr/bin/lsd-calamares -d
