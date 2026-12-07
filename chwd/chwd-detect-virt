@@ -1,0 +1,116 @@
+#!/bin/sh
+# Minimal virtualization detector for chwd on OpenRC (non-systemd) systems.
+# Installed privately at /usr/lib/chwd/detect-virt to avoid shadowing systemd-detect-virt globally.
+
+quiet=0
+mode="all"
+
+for arg in "$@"; do
+    case "$arg" in
+        -q|--quiet) quiet=1 ;;
+        --vm) mode="vm" ;;
+        --container) mode="container" ;;
+    esac
+done
+
+emit() {
+    if [ "$quiet" -eq 0 ]; then
+        printf '%s\n' "$1"
+    fi
+}
+
+detect_vm() {
+    # 1. Check DMI product_name
+    if [ -r /sys/class/dmi/id/product_name ]; then
+        product=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
+        case "$product" in
+            *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
+            *VirtualBox*|*VBOX*) printf 'oracle\n'; return 0 ;;
+            *QEMU*|*KVM*|*kvm*|*Proxmox*) printf 'kvm\n'; return 0 ;;
+            *Parallels*) printf 'parallels\n'; return 0 ;;
+            *Xen*) printf 'xen\n'; return 0 ;;
+            *Hyper-V*|*hyperv*) printf 'microsoft\n'; return 0 ;;
+            *Bochs*) printf 'bochs\n'; return 0 ;;
+        esac
+    fi
+
+    # 2. Check CPU hypervisor flag and DMI sys_vendor
+    if grep -q '^flags.* hypervisor' /proc/cpuinfo 2>/dev/null; then
+        if [ -r /sys/class/dmi/id/sys_vendor ]; then
+            vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
+            case "$vendor" in
+                *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
+                *innotek*|*VirtualBox*|*Oracle*) printf 'oracle\n'; return 0 ;;
+                *QEMU*) printf 'kvm\n'; return 0 ;;
+                *Xen*) printf 'xen\n'; return 0 ;;
+                *Microsoft*) printf 'microsoft\n'; return 0 ;;
+                *Parallels*) printf 'parallels\n'; return 0 ;;
+                *Bochs*) printf 'bochs\n'; return 0 ;;
+            esac
+        fi
+        printf 'kvm\n'
+        return 0
+    fi
+
+    # 3. Fallback to virt-what if available and non-empty
+    if command -v virt-what >/dev/null 2>&1; then
+        vw=$(virt-what 2>/dev/null | head -n 1)
+        if [ -n "$vw" ]; then
+            case "$vw" in
+                virtualbox) printf 'oracle\n' ;;
+                *) printf '%s\n' "$vw" ;;
+            esac
+            return 0
+        fi
+    fi
+
+    return 1
+}
+
+detect_container() {
+    if [ -f /.dockerenv ]; then
+        printf 'docker\n'
+        return 0
+    fi
+    if [ -f /run/.containerenv ]; then
+        printf 'podman\n'
+        return 0
+    fi
+    if [ -r /proc/1/environ ] && tr '\0' '\n' </proc/1/environ 2>/dev/null | grep -q '^container='; then
+        c=$(tr '\0' '\n' </proc/1/environ 2>/dev/null | sed -n 's/^container=//p' | head -n 1)
+        printf '%s\n' "${c:-container-other}"
+        return 0
+    fi
+    return 1
+}
+
+case "$mode" in
+    vm)
+        if out=$(detect_vm); then
+            emit "$out"
+            exit 0
+        fi
+        emit "none"
+        exit 1
+        ;;
+    container)
+        if out=$(detect_container); then
+            emit "$out"
+            exit 0
+        fi
+        emit "none"
+        exit 1
+        ;;
+    all)
+        if out=$(detect_vm); then
+            emit "$out"
+            exit 0
+        fi
+        if out=$(detect_container); then
+            emit "$out"
+            exit 0
+        fi
+        emit "none"
+        exit 1
+        ;;
+esac

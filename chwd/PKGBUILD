@@ -4,7 +4,7 @@
 
 pkgname=chwd
 pkgver=1.25.0
-pkgrel=1
+pkgrel=2
 pkgdesc="CachyOS Hardware Detection Tool"
 arch=(x86_64)
 url="https://github.com/cachyos/chwd"
@@ -16,25 +16,20 @@ replaces=('chwd-db')
 conflicts=('chwd-db')
 source=(
     "chwd::git+$url.git#tag=${pkgver}"
-    "gpu.toml"
-    "handheld.toml"
-    "vm.toml"
-    "network.toml"
-    "power.toml"
-    "systemd-detect-virt"
+    "openrc-compat.patch"
+    "chwd-detect-virt"
 )
 sha256sums=(
     'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
+    '9d52781c7db81513be32f5cd554f56c2e967f59be2da9c9933994f64cf163d22'
+    'e6aacfc05d398a4650d6cee82dd76552a17ebd19404de5d618dfb9c71a00e38a'
 )
 
 prepare() {
   cd "$srcdir/$pkgname"
+
+  # Adapt upstream profiles, Lua script, and VM detection to OpenRC / LSD_OS
+  patch -Np1 -i "$srcdir/openrc-compat.patch"
 
   cargo fetch --locked --target "$CARCH-unknown-linux-gnu"
   cd scripts/chwd-kernel
@@ -85,16 +80,8 @@ package() {
   cp -r profiles/pci "$pkgdir"/var/lib/chwd/db/
   cp -r profiles/usb "$pkgdir"/var/lib/chwd/db/
 
-  # Install LSD_OS OpenRC profiles (priority over /var/lib/chwd/db/)
-  install -d -m755 "$pkgdir/usr/share/chwd/profiles"
-  install -m644 "$srcdir/gpu.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/handheld.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/vm.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/network.toml" "$pkgdir/usr/share/chwd/profiles/"
-  install -m644 "$srcdir/power.toml" "$pkgdir/usr/share/chwd/profiles/"
-
-  # Install systemd-detect-virt wrapper for OpenRC compatibility
-  install -Dm755 "$srcdir/systemd-detect-virt" "$pkgdir/usr/bin/systemd-detect-virt"
+  # Install private VM detector for chwd (avoids shadowing /usr/bin/systemd-detect-virt)
+  install -Dm755 "$srcdir/chwd-detect-virt" "$pkgdir/usr/lib/chwd/detect-virt"
 
   cd scripts/chwd-kernel
   install -Dm755 "target/release/chwd-kernel" "$pkgdir/usr/bin/chwd-kernel"
