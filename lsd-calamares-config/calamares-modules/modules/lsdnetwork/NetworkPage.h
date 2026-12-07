@@ -5,6 +5,7 @@
 #ifndef LSD_NETWORK_PAGE_H
 #define LSD_NETWORK_PAGE_H
 
+#include <QByteArray>
 #include <QList>
 #include <QProcess>
 #include <QString>
@@ -62,10 +63,13 @@ private slots:
     void onWifiSelectionChanged();
     void onConnectWifi();
     void onShowPasswordToggled( bool checked );
+    void onActionProcessStarted();
+    void onActionProcessError( QProcess::ProcessError error );
     void onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
     void onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
 
 private:
+    void clearPendingWifiPassword();
     void setupUi();
     void updateUiState();
     void updateStatusBanner();
@@ -111,6 +115,7 @@ private:
     bool m_busy = false;
     bool m_initialSelectionDone = false;
     QString m_lastError;
+    QByteArray m_pendingWifiPassword;
     QList< WifiNetworkInfo > m_wifiNetworks;
 };
 
