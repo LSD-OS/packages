@@ -47,9 +47,17 @@ if [ -f /etc/os-release ]; then
 fi
 rm -f /etc/artix-release
 
-# 5. Remove serviço artix-live do OpenRC
-rc-update del artix-live default 2>/dev/null || true
-rm -f /etc/runlevels/default/artix-live /etc/runlevels/boot/artix-live /etc/init.d/artix-live
+# 5. Remove serviços exclusivos da LiveISO do OpenRC e garante keyring único do pacman
+for live_svc in artix-live pacman-init gnupg-mount; do
+    rc-update del "$live_svc" default 2>/dev/null || true
+    rm -f "/etc/runlevels/default/$live_svc" "/etc/runlevels/boot/$live_svc" "/etc/init.d/$live_svc"
+done
+if [ ! -f /etc/pacman.d/gnupg/pubring.gpg ]; then
+    echo "==> Inicializando keyring único do pacman no sistema instalado..."
+    rm -rf /etc/pacman.d/gnupg
+    pacman-key --init
+    pacman-key --populate lsd archlinux artix chaotic
+fi
 
 # 6. Remove pacotes exclusivos da LiveISO e o mkinitcpio
 LIVE_PKGS=(
