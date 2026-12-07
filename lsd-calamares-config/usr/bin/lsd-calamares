@@ -147,10 +147,13 @@ export QT_AUTO_SCREEN_SCALE_FACTOR=1
 if [ -n "${WAYLAND_LINK}" ]; then
     cleanup() {
         if [ -L "${WAYLAND_LINK}" ] && ! pgrep -x calamares >/dev/null 2>&1; then
-            rm -f "${WAYLAND_LINK}"
+            rm -f -- "${WAYLAND_LINK}"
         fi
     }
     trap cleanup EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     rc=0
     /usr/bin/calamares "$@" || rc=$?
     exit "$rc"

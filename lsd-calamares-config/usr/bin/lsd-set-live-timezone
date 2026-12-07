@@ -22,8 +22,16 @@ if [ ! -f "$ZONEINFO" ]; then
     exit 0
 fi
 
+if command -v realpath >/dev/null 2>&1; then
+    RESOLVED_ZONEINFO="$(realpath -e -- "$ZONEINFO" 2>/dev/null || true)"
+    case "$RESOLVED_ZONEINFO" in
+        /usr/share/zoneinfo/*) ;;
+        *) exit 1 ;;
+    esac
+fi
+
 # 1. Atualiza /etc/localtime e /etc/timezone no sistema live
-ln -snf "$ZONEINFO" /etc/localtime
+ln -snf -- "$ZONEINFO" /etc/localtime
 printf '%s\n' "$TZ_ID" > /etc/timezone
 
 # 2. Propaga TZ para a sessão D-Bus do usuário live
