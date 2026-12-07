@@ -1,19 +1,9 @@
 polkit.addRule(function(action, subject) {
-    if (!subject.isInGroup("wheel")) {
+    if (!subject.active || !subject.local || !subject.isInGroup("wheel")) {
         return;
     }
 
-    if (action.id === "org.scx.loader.manage-schedulers" || action.id.indexOf("org.scx.") === 0) {
-        return polkit.Result.YES;
-    }
-
-    if (action.id === "org.freedesktop.policykit.exec") {
-        var cmd = action.lookup("command_line");
-        if (cmd === "/usr/bin/cp /tmp/scx_loader.toml /etc/scx_loader.toml" ||
-            cmd === "/usr/bin/cp /tmp/scx_loader.toml /etc/scx_loader/config.toml" ||
-            cmd === "/sbin/rc-update add scx_loader default" ||
-            cmd === "/usr/bin/rc-update add scx_loader default") {
-            return polkit.Result.YES;
-        }
+    if (action.id === "org.scx.loader.manage-schedulers") {
+        return polkit.Result.AUTH_ADMIN_KEEP;
     }
 });
