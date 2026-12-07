@@ -152,6 +152,7 @@ QDialogButtonBox {
 QListView, QTreeView, QTableView, QListWidget {
     font: 16px;
     background-color: #26262e;
+    alternate-background-color: #202027;
     color: #f2f2f2;
     border: 1px solid #363642;
     border-radius: 6px;
@@ -183,6 +184,7 @@ QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox {
     font: 16px;
     background-color: #26262e;
     color: #f2f2f2;
+    placeholder-text-color: #9a9aac;
     border: 1px solid #363642;
     border-radius: 6px;
     padding: 6px;
@@ -192,34 +194,6 @@ QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox {
 
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QAbstractSpinBox:focus {
     border: 1px solid #5e6ad2;
-}
-
-QLineEdit#LE_TestKeyboard {
-    font: 16px;
-}
-
-QLineEdit#m_passphraseLineEdit, QLineEdit#vgName,
-QLineEdit#m_confirmLineEdit {
-    font: 16px;
-}
-
-QLineEdit#textBoxUserVerifiedPassword, QLineEdit#textBoxVerifiedRootPassword {
-    font: 16px;
-}
-
-QLineEdit#textBoxFullName, QLineEdit#textBoxLoginName, QLineEdit#textBoxHostName,
-QLineEdit#textBoxUserPassword, QLineEdit#textBoxRootPassword {
-    font: 16px;
-}
-
-#textBoxFullName, #textBoxLoginName, #textBoxHostName, #textBoxUserPassword,
-#textBoxRootPassword, #textBoxAutoLogin, #vgName {
-    font: 16px;
-}
-
-#textBoxUserVerifiedPassword, #textBoxVerifiedRootPassword,
-#LE_TestKeyboard, #m_confirmLineEdit, #m_passphraseLineEdit {
-    font: 16px;
 }
 
 /* ########## PARTITION WIDGET ########## */
@@ -243,84 +217,11 @@ PartitionLabelsView {
 
 /* ########## PAGE_USERSETUP ########## */
 
-#labelWhatIsYourName {
-    font: 16px;
-}
-#textBoxFullName {
-    font: 16px;
-}
-#labelFullName {
-    font: 16px;
-}
-#labelFullNameError {
-    font: 16px;
-    color: #e06c75;
-}
-#username_label_2 {
-    font: 16px;
-}
-#textBoxLoginName {
-    font: 16px;
-}
-#labelUsername {
-    font: 16px;
-}
-#labelUsernameError {
-    font: 16px;
-    color: #e06c75;
-}
-#hostname_label_2 {
-    font: 16px;
-}
-#textBoxHostName {
-    font: 16px;
-}
-#labelHostname {
-    font: 16px;
-}
-#labelHostnameError {
-    font: 16px;
-    color: #e06c75;
-}
-#password_label_2 {
-    font: 16px;
-}
-#textBoxUserPassword {
-    font: 16px;
-}
-#textBoxUserVerifiedPassword {
-    font: 16px;
-}
-#labelUserPassword {
-    font: 16px;
-}
-#labelUserPasswordError {
-    font: 16px;
-    color: #e06c75;
-}
-#checkBoxRequireStrongPassword {
-    font: 16px;
-}
-#checkBoxDoAutoLogin {
-    font: 16px;
-}
-#checkBoxReusePassword {
-    font: 16px;
-}
-#labelChooseRootPassword {
-    font: 16px;
-}
-#textBoxRootPassword {
-    font: 16px;
-}
-#textBoxVerifiedRootPassword {
-    font: 16px;
-}
-#labelRootPassword {
-    font: 16px;
-}
+#labelFullNameError,
+#labelUsernameError,
+#labelHostnameError,
+#labelUserPasswordError,
 #labelRootPasswordError {
-    font: 16px;
     color: #e06c75;
 }
 
@@ -350,10 +251,6 @@ QComboBox QAbstractItemView {
     border: 1px solid #363642;
     selection-background-color: #5e6ad2;
     selection-color: #ffffff;
-}
-
-#mountPointComboBox::drop-down {
-    font: 16px;
 }
 
 /* ########## SPIN BOX ########## */

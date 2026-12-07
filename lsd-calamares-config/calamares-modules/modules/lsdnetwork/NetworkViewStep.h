@@ -9,6 +9,9 @@
 #include "utils/PluginFactory.h"
 #include "viewpages/ViewStep.h"
 
+#include <QPointer>
+#include <QString>
+#include <QTranslator>
 #include <QVariantMap>
 
 class NetworkPage;
@@ -39,25 +42,16 @@ public:
 
 private slots:
     void onPageStatusChanged();
-    void onCurrentStepChanged();
     void onLanguageChanged();
-    void onGlobalStorageChanged();
 
 private:
+    void loadModuleTranslator();
     void applyNetworkStateToGlobalStorage();
-    void connectViewManagerHooks();
-    void connectGlobalStorageHooks();
-    void applyLiveLocale( const QString& localeName );
-    void applyLiveKeyboardFromGS();
-    void applyLiveTimezoneFromGS();
 
-    NetworkPage* m_widget = nullptr;
-    bool m_viewManagerConnected = false;
-    bool m_globalStorageConnected = false;
-    int m_lastStepIndex = -1;
-    QString m_lastAppliedLocale;
-    QString m_lastAppliedKeyboard;
-    QString m_lastAppliedTimezone;
+    QPointer< NetworkPage > m_widget;
+    QTranslator m_translator;
+    QString m_loadedLocale;
+    bool m_translatorInstalled = false;
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( NetworkViewStepFactory )

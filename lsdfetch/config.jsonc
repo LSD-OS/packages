@@ -63,7 +63,7 @@
         {
             "type": "command",
             "key": "\u001b[34m󰒋 ",
-            "text": "if [ -s /sys/kernel/sched_ext/root/ops ]; then cut -d_ -f1 /sys/kernel/sched_ext/root/ops; elif grep -q 'sched=' /proc/cmdline; then sed -n 's/.*sched=\\([^ ]*\\).*/\\1/p' /proc/cmdline; else echo 'default'; fi"
+            "text": "if [ \"$(cat /sys/kernel/sched_ext/state 2>/dev/null)\" = 'enabled' ] && [ -s /sys/kernel/sched_ext/root/ops ]; then ops=$(cat /sys/kernel/sched_ext/root/ops); ops=${ops#scx_}; printf 'scx_%s\\n' \"${ops%%_*}\"; elif [ \"$(cat /proc/sys/kernel/sched_bore 2>/dev/null)\" = '1' ]; then echo 'BORE'; else echo 'EEVDF'; fi"
         },
         {
             "type": "uptime",

@@ -1,12 +1,12 @@
 # Maintainer: LSD_OS Team
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=51
+pkgrel=52
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 license=('GPL3')
 depends=('calamares' 'calamares-extensions' 'qt6-wayland' 'xcb-util-cursor' 'limine' 'networkmanager')
-makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'kcoreaddons' 'calamares')
+makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons' 'calamares')
 backup=('etc/calamares/settings.conf')
 source=()
 

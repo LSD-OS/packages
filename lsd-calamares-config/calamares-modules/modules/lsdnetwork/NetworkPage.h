@@ -51,8 +51,6 @@ public:
     bool canProceed() const;
     QString summaryText() const;
 
-    static QString trKey( const QString& key );
-
 signals:
     void statusChanged();
 

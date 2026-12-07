@@ -1,11 +1,11 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsdfetch
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Wrapper para fastfetch com tema e logo do LSD-OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=('bash' 'fastfetch' 'ttf-nerd-fonts-symbols')
 source=(
     'lsdfetch'
@@ -13,9 +13,9 @@ source=(
     'lsd.txt'
 )
 sha256sums=(
-    'SKIP'
-    'SKIP'
-    'SKIP'
+    '6fc1b774c17325eabd526163da30c81518017477ab846bd84d2d8e34718f2038'
+    '103a6a0908068839f149d3b6be11fdc33a464f0d74707ee830538b025c0b78ee'
+    'acaea18dcf9fac72239f863f70cd69b6e5d20f321d3ac439a2fd705d250b0c8e'
 )
 
 package() {
