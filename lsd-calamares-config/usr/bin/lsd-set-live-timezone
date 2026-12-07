@@ -11,6 +11,10 @@ if [ -z "$REGION" ] || [ -z "$ZONE" ]; then
     exit 0
 fi
 
+if [[ ! "$REGION" =~ ^[A-Za-z0-9_+-]+$ ]] || [[ ! "$ZONE" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]]; then
+    exit 1
+fi
+
 TZ_ID="${REGION}/${ZONE}"
 ZONEINFO="/usr/share/zoneinfo/${TZ_ID}"
 
@@ -24,34 +28,40 @@ printf '%s\n' "$TZ_ID" > /etc/timezone
 
 # 2. Propaga TZ para a sessão D-Bus do usuário live
 LIVE_USER="${LSD_LIVE_USER:-${SUDO_USER:-liveuser}}"
-if command -v dbus-update-activation-environment >/dev/null 2>&1 && id "$LIVE_USER" >/dev/null 2>&1; then
-    LIVE_UID="${LSD_LIVE_UID:-$(id -u "$LIVE_USER")}"
-    LIVE_RUNTIME="${LSD_LIVE_RUNTIME_DIR:-/run/user/${LIVE_UID}}"
-    BUS_ADDR="${DBUS_SESSION_BUS_ADDRESS:-}"
+if command -v dbus-update-activation-environment >/dev/null 2>&1 \
+    && [[ "$LIVE_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] \
+    && [ "$LIVE_USER" != "root" ] \
+    && id -u -- "$LIVE_USER" >/dev/null 2>&1; then
+    LIVE_UID="$(id -u -- "$LIVE_USER")"
+    if [ "$LIVE_UID" -ne 0 ]; then
+        LIVE_RUNTIME="/run/user/${LIVE_UID}"
+        BUS_ADDR="${DBUS_SESSION_BUS_ADDRESS:-}"
 
-    if [ -z "$BUS_ADDR" ] && [ -S "${LIVE_RUNTIME}/bus" ]; then
-        BUS_ADDR="unix:path=${LIVE_RUNTIME}/bus"
-    fi
+        if [ -z "$BUS_ADDR" ] && [ -S "${LIVE_RUNTIME}/bus" ] && [ ! -L "${LIVE_RUNTIME}/bus" ]; then
+            BUS_ADDR="unix:path=${LIVE_RUNTIME}/bus"
+        fi
 
-    if [ -z "$BUS_ADDR" ]; then
-        for proc_name in cosmic-session cosmic-comp dbus-daemon; do
-            for pid in $(pgrep -u "$LIVE_USER" "$proc_name" 2>/dev/null || true); do
-                if [ -r "/proc/${pid}/environ" ]; then
-                    BUS_ADDR=$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | awk -F= '/^DBUS_SESSION_BUS_ADDRESS=/ {sub(/^DBUS_SESSION_BUS_ADDRESS=/, ""); print; exit}' || true)
-                    [ -n "$BUS_ADDR" ] && break 2
-                fi
+        if [ -z "$BUS_ADDR" ]; then
+            for proc_name in cosmic-session cosmic-comp dbus-daemon; do
+                for pid in $(pgrep -u "$LIVE_USER" -- "$proc_name" 2>/dev/null || true); do
+                    if [ -r "/proc/${pid}/environ" ]; then
+                        BUS_ADDR=$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null | awk -F= '/^DBUS_SESSION_BUS_ADDRESS=/ {sub(/^DBUS_SESSION_BUS_ADDRESS=/, ""); print; exit}' || true)
+                        [ -n "$BUS_ADDR" ] && break 2
+                    fi
+                done
             done
-        done
-    fi
+        fi
 
-    if [ -n "$BUS_ADDR" ]; then
-        if [ "$(id -u)" -eq 0 ]; then
-            su -s /bin/sh "$LIVE_USER" -c \
-                "DBUS_SESSION_BUS_ADDRESS='${BUS_ADDR}' XDG_RUNTIME_DIR='${LIVE_RUNTIME}' TZ='${TZ_ID}' dbus-update-activation-environment TZ='${TZ_ID}'" \
-                >/dev/null 2>&1 || true
-        else
-            DBUS_SESSION_BUS_ADDRESS="$BUS_ADDR" TZ="$TZ_ID" \
-                dbus-update-activation-environment "TZ=${TZ_ID}" >/dev/null 2>&1 || true
+        if [ -n "$BUS_ADDR" ]; then
+            if [ "$(id -u)" -eq 0 ]; then
+                su -s /bin/sh -c \
+                    'DBUS_SESSION_BUS_ADDRESS="$1" XDG_RUNTIME_DIR="$2" TZ="$3" exec dbus-update-activation-environment "TZ=$3"' \
+                    -- "$LIVE_USER" _ "$BUS_ADDR" "$LIVE_RUNTIME" "$TZ_ID" \
+                    >/dev/null 2>&1 || true
+            else
+                DBUS_SESSION_BUS_ADDRESS="$BUS_ADDR" XDG_RUNTIME_DIR="$LIVE_RUNTIME" TZ="$TZ_ID" \
+                    dbus-update-activation-environment "TZ=${TZ_ID}" >/dev/null 2>&1 || true
+            fi
         fi
     fi
 fi
