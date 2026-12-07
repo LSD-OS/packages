@@ -1,67 +1,58 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
-license=('GPL3')
-depends=('openrc' 'udev')
+license=('GPL-3.0-or-later')
+depends=('udev' 'dnsmasq' 'pacman-contrib')
 optdepends=(
     'cronie: periodic SSD TRIM via /etc/cron.weekly/fstrim'
-    'dnsmasq: local DNS caching with NetworkManager'
-    'pacman-contrib: automatic paccache cleanup hook'
+    'zramen: ZRAM swap support (enables ZRAM VM tuning via udev)'
 )
+backup=('etc/cron.weekly/fstrim')
 source=(
     '60-ioschedulers.rules'
+    '99-lsd-zram.rules'
     '99-lsd-optimizations.conf'
+    'lsd-tcp-bbr.conf'
     'blacklist-watchdog.conf'
     'dns.conf'
     'fstrim'
-    'lsd-vm-tune'
-    'lsd-vm-tune.initd'
     'paccache.hook'
 )
 sha256sums=(
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
-    'SKIP'
+    '265a958eef5a79ec5d34a7ff19a58e7398ca680ab673366a4585403d81639b73'
+    'a8d8217470b16658b191a93818133153ad135d7cb22552e830660e5371f001e2'
+    '24107dc847949b19e307d7128022099bf56452f0941f80a60d97057fed8e6d2f'
+    'ffeef9b19f3215f4390296dda520121f52d29d104ef5f943ecdb8eb092d134c9'
+    'f0c5a42a61ba11de71f559cd25f54e460944e73bd0ce17c0c7354356c5763426'
+    '7de1ba5ec657849e2b78f737fb5abdc9becfcfd5e5bd6ca33fc931e84f572b59'
+    '0a5be0a3f203f6d58900b74dc3c6d5b6a0400a5cab40cbfc4c7d283431406209'
+    '048c2136804dc01e91c3b6fb76c6705eb7a878205293b499025e81a83a8182f6'
 )
 
 package() {
-    # Dynamic VM tuning script & OpenRC service
-    install -d -m 0755 "${pkgdir}/usr/libexec"
-    install -m 0755 "${srcdir}/lsd-vm-tune" "${pkgdir}/usr/libexec/lsd-vm-tune"
+    # Udev I/O scheduler and conditional ZRAM rules
+    install -Dm 0644 "${srcdir}/60-ioschedulers.rules" "${pkgdir}/usr/lib/udev/rules.d/60-ioschedulers.rules"
+    install -Dm 0644 "${srcdir}/99-lsd-zram.rules" "${pkgdir}/usr/lib/udev/rules.d/99-lsd-zram.rules"
 
-    install -d -m 0755 "${pkgdir}/etc/init.d"
-    install -m 0755 "${srcdir}/lsd-vm-tune.initd" "${pkgdir}/etc/init.d/lsd-vm-tune"
+    # Sysctl optimizations (VM dirty limits + TCP BBR)
+    install -Dm 0644 "${srcdir}/99-lsd-optimizations.conf" "${pkgdir}/usr/lib/sysctl.d/99-lsd-optimizations.conf"
 
-    # Udev I/O scheduler and read-ahead rules
-    install -d -m 0755 "${pkgdir}/etc/udev/rules.d"
-    install -m 0644 "${srcdir}/60-ioschedulers.rules" "${pkgdir}/etc/udev/rules.d/60-ioschedulers.rules"
-
-    # Sysctl optimizations (ZRAM + TCP BBR)
-    install -d -m 0755 "${pkgdir}/etc/sysctl.d"
-    install -m 0644 "${srcdir}/99-lsd-optimizations.conf" "${pkgdir}/etc/sysctl.d/99-lsd-optimizations.conf"
+    # Ensure tcp_bbr kernel module is loaded before sysctl runs
+    install -Dm 0644 "${srcdir}/lsd-tcp-bbr.conf" "${pkgdir}/usr/lib/modules-load.d/lsd-tcp-bbr.conf"
 
     # Watchdog kernel module blacklist
-    install -d -m 0755 "${pkgdir}/etc/modprobe.d"
-    install -m 0644 "${srcdir}/blacklist-watchdog.conf" "${pkgdir}/etc/modprobe.d/blacklist-watchdog.conf"
+    install -Dm 0644 "${srcdir}/blacklist-watchdog.conf" "${pkgdir}/usr/lib/modprobe.d/blacklist-watchdog.conf"
 
-    # NetworkManager local DNS caching
-    install -d -m 0755 "${pkgdir}/etc/NetworkManager/conf.d"
-    install -m 0644 "${srcdir}/dns.conf" "${pkgdir}/etc/NetworkManager/conf.d/dns.conf"
+    # NetworkManager local DNS caching (dnsmasq)
+    install -Dm 0644 "${srcdir}/dns.conf" "${pkgdir}/usr/lib/NetworkManager/conf.d/dns.conf"
 
     # Pacman cache cleanup hook
-    install -d -m 0755 "${pkgdir}/etc/pacman.d/hooks"
-    install -m 0644 "${srcdir}/paccache.hook" "${pkgdir}/etc/pacman.d/hooks/paccache.hook"
+    install -Dm 0644 "${srcdir}/paccache.hook" "${pkgdir}/usr/share/libalpm/hooks/paccache.hook"
 
     # Weekly SSD TRIM cron script
-    install -d -m 0755 "${pkgdir}/etc/cron.weekly"
-    install -m 0755 "${srcdir}/fstrim" "${pkgdir}/etc/cron.weekly/fstrim"
+    install -Dm 0755 "${srcdir}/fstrim" "${pkgdir}/etc/cron.weekly/fstrim"
 }

@@ -140,7 +140,6 @@ OPENRC_SERVICES=(
     gdm
     lightdm
     power-profiles-daemon
-    lsd-vm-tune
 )
 for svc in "${OPENRC_SERVICES[@]}"; do
     if [ -x "/etc/init.d/${svc}" ]; then
