@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-core
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Metapacote com os pacotes essenciais do sistema base da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -65,9 +65,6 @@ depends=(
     'networkmanager-openrc'
     'openssh-openrc'
     'cryptsetup-openrc'
-
-    # System utilities
-    'lsd-machine-id-setup'
 )
 
 package() {
