@@ -34,6 +34,7 @@ fi
 userdel -r liveuser 2>/dev/null || true
 sed -i '/liveuser/d' /etc/sudoers 2>/dev/null || true
 rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/calamares
+rm -f /etc/ssh/sshd_config.d/10-archiso.conf
 rm -f /etc/xdg/autostart/calamares.desktop \
       /etc/skel/.config/autostart/calamares.desktop \
       /home/*/.config/autostart/calamares.desktop
