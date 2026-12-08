@@ -5,9 +5,13 @@
 #ifndef LSD_NETWORK_PAGE_H
 #define LSD_NETWORK_PAGE_H
 
+#include "network/Manager.h"
+
 #include <QByteArray>
 #include <QList>
+#include <QPointer>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QString>
 #include <QWidget>
 
@@ -17,6 +21,7 @@ class QFrame;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QNetworkReply;
 class QPushButton;
 class QRadioButton;
 
@@ -40,16 +45,27 @@ public:
         Offline
     };
 
+    enum class InternetStatus
+    {
+        Unknown,
+        Checking,
+        Reachable,
+        Unreachable
+    };
+
     explicit NetworkPage( QWidget* parent = nullptr );
-    ~NetworkPage() override = default;
+    ~NetworkPage() override;
 
     void refreshDevices();
     void retranslate();
 
     Mode selectedMode() const;
     bool isConnected() const;
+    InternetStatus internetStatus() const;
     bool canProceed() const;
     QString summaryText() const;
+
+    static QProcessEnvironment nmcliEnvironment();
 
 signals:
     void statusChanged();
@@ -64,6 +80,7 @@ private slots:
     void onActionProcessStarted();
     void onActionProcessError( QProcess::ProcessError error );
     void onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
+    void onScanProcessError( QProcess::ProcessError error );
     void onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
 
 private:
@@ -72,7 +89,8 @@ private:
     void updateUiState();
     void updateStatusBanner();
     void detectNetworkDevices();
-    bool checkInternetReachable();
+    void startInternetCheck();
+    void cancelInternetCheck();
     void populateWifiList( const QString& nmcliOutput );
     static QStringList splitNmcliEscaped( const QString& line );
 
@@ -100,6 +118,9 @@ private:
 
     QProcess* m_actionProcess = nullptr;
     QProcess* m_scanProcess = nullptr;
+    Calamares::Network::Manager m_netManager;
+    QPointer< QNetworkReply > m_internetCheckReply;
+    InternetStatus m_internetStatus = InternetStatus::Unknown;
 
     bool m_hasWiredDevice = false;
     bool m_wiredConnected = false;

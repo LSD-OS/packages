@@ -9,6 +9,10 @@ has_internet() {
     ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1
 }
 
+has_pacman_sync_db() {
+    compgen -G '/var/lib/pacman/sync/*.db' >/dev/null
+}
+
 remove_pkgs_if_installed() {
     local pkg
     for pkg in "$@"; do
@@ -20,9 +24,25 @@ remove_pkgs_if_installed() {
 }
 
 ONLINE=false
-if has_internet; then
-    ONLINE=true
-fi
+case "${LSD_INSTALL_MODE:-}" in
+    offline)
+        echo "==> Modo offline selecionado pelo instalador: pulando operações de rede."
+        ONLINE=false
+        ;;
+    online)
+        if has_pacman_sync_db; then
+            ONLINE=true
+        else
+            echo "Aviso: Modo online selecionado, mas banco de dados do pacman não está sincronizado; operando em modo offline."
+            ONLINE=false
+        fi
+        ;;
+    *)
+        if has_pacman_sync_db && has_internet; then
+            ONLINE=true
+        fi
+        ;;
+esac
 
 # ==============================================================================
 # 1. Detecção de CPU (Microcode) via /proc/cpuinfo e lscpu
@@ -32,7 +52,7 @@ if [ -r /proc/cpuinfo ]; then
     CPU_VENDOR=$(awk -F: '/^vendor_id[[:space:]]*:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo || true)
 fi
 if [ -z "$CPU_VENDOR" ] && command -v lscpu >/dev/null 2>&1; then
-    CPU_VENDOR=$(lscpu 2>/dev/null | awk -F: '/Vendor ID/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' || true)
+    CPU_VENDOR=$(LC_ALL=C lscpu 2>/dev/null | awk -F: '/Vendor ID/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' || true)
 fi
 
 echo "==> CPU detectada: ${CPU_VENDOR:-desconhecida}"
@@ -43,7 +63,7 @@ case "$CPU_VENDOR" in
         remove_pkgs_if_installed amd-ucode
         rm -f /boot/amd-ucode.img
         if [ ! -f /boot/intel-ucode.img ] && [ "$ONLINE" = true ]; then
-            pacman -S --noconfirm intel-ucode || true
+            pacman -S --noconfirm --needed intel-ucode || true
         fi
         ;;
     AuthenticAMD)
@@ -51,7 +71,7 @@ case "$CPU_VENDOR" in
         remove_pkgs_if_installed intel-ucode
         rm -f /boot/intel-ucode.img
         if [ ! -f /boot/amd-ucode.img ] && [ "$ONLINE" = true ]; then
-            pacman -S --noconfirm amd-ucode || true
+            pacman -S --noconfirm --needed amd-ucode || true
         fi
         ;;
     *)
@@ -64,36 +84,44 @@ esac
 # ==============================================================================
 # 2. Detecção de GPU via lspci + chwd
 # ==============================================================================
+GPU_DETECTED_OK=false
 HAS_INTEL_GPU=false
 HAS_AMD_GPU=false
 HAS_NVIDIA_GPU=false
 
 if command -v lspci >/dev/null 2>&1; then
-    GPU_LINES=$(lspci -nn 2>/dev/null | grep -E '\[(0300|0302|0380)\]' || true)
-    if echo "$GPU_LINES" | grep -qi '\[8086:'; then
-        HAS_INTEL_GPU=true
-    fi
-    if echo "$GPU_LINES" | grep -qi '\[1002:'; then
-        HAS_AMD_GPU=true
-    fi
-    if echo "$GPU_LINES" | grep -qi '\[10de:'; then
-        HAS_NVIDIA_GPU=true
+    if LSPCI_OUT=$(lspci -nn 2>/dev/null); then
+        GPU_DETECTED_OK=true
+        GPU_LINES=$(printf '%s\n' "$LSPCI_OUT" | grep -E '\[(0300|0302|0380)\]' || true)
+        if printf '%s\n' "$GPU_LINES" | grep -qi '\[8086:'; then
+            HAS_INTEL_GPU=true
+        fi
+        if printf '%s\n' "$GPU_LINES" | grep -qi '\[1002:'; then
+            HAS_AMD_GPU=true
+        fi
+        if printf '%s\n' "$GPU_LINES" | grep -qi '\[10de:'; then
+            HAS_NVIDIA_GPU=true
+        fi
     fi
 fi
 
 echo "==> GPUs detectadas: Intel=${HAS_INTEL_GPU}, AMD=${HAS_AMD_GPU}, NVIDIA=${HAS_NVIDIA_GPU}"
 
-# Remove pacotes específicos de fabricantes de GPU ausentes na máquina
-if [ "$HAS_INTEL_GPU" = false ]; then
-    remove_pkgs_if_installed vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver linux-firmware-intel
-fi
+# Remove pacotes específicos de fabricantes de GPU ausentes na máquina.
+# NUNCA remover linux-firmware-intel aqui: ele contém firmwares de Intel Wi-Fi
+# (iwlwifi), Bluetooth (ibt) e áudio SOF usados em máquinas AMD/NVIDIA.
+if [ "$GPU_DETECTED_OK" = true ]; then
+    if [ "$HAS_INTEL_GPU" = false ]; then
+        remove_pkgs_if_installed vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver
+    fi
 
-if [ "$HAS_AMD_GPU" = false ]; then
-    remove_pkgs_if_installed vulkan-radeon lib32-vulkan-radeon linux-firmware-amdgpu
-fi
+    if [ "$HAS_AMD_GPU" = false ]; then
+        remove_pkgs_if_installed vulkan-radeon lib32-vulkan-radeon linux-firmware-amdgpu
+    fi
 
-if [ "$HAS_NVIDIA_GPU" = false ]; then
-    remove_pkgs_if_installed nouveau-fw vulkan-nouveau linux-firmware-nvidia
+    if [ "$HAS_NVIDIA_GPU" = false ]; then
+        remove_pkgs_if_installed nouveau-fw vulkan-nouveau linux-firmware-nvidia
+    fi
 fi
 
 # Utiliza chwd para detectar e instalar/configurar drivers de GPU correspondentes

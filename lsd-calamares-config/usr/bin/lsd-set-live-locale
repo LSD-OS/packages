@@ -153,8 +153,11 @@ TARGET_LOCALE="$(resolve_locale "$BASE_LOCALE")"
 TARGET_NORM="${TARGET_LOCALE%.UTF-8}.utf8"
 LANG_SHORT="${TARGET_LOCALE%%.*}"
 
-# Ensure the locale is generated in the LiveISO if missing
-if command -v locale >/dev/null 2>&1; then
+# Ensure the locale is generated in the LiveISO if missing (serialized via flock to avoid concurrent locale-gen races)
+ensure_locale_generated() {
+    if ! command -v locale >/dev/null 2>&1; then
+        return 0
+    fi
     if ! locale -a 2>/dev/null | grep -qiE "^(${TARGET_LOCALE}|${TARGET_NORM})$"; then
         if [ -f /etc/locale.gen ] && command -v locale-gen >/dev/null 2>&1; then
             if grep -qE "^#[[:space:]]*${TARGET_LOCALE}[[:space:]]+UTF-8" /etc/locale.gen 2>/dev/null; then
@@ -163,6 +166,15 @@ if command -v locale >/dev/null 2>&1; then
             fi
         fi
     fi
+}
+
+if command -v flock >/dev/null 2>&1 && mkdir -p /run/lock 2>/dev/null; then
+    (
+        flock -x 9
+        ensure_locale_generated
+    ) 9>/run/lock/lsd-locale-gen.lock
+else
+    ensure_locale_generated
 fi
 
 # 1. Update /etc/locale.conf

@@ -46,11 +46,35 @@ has_internet() {
     ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1
 }
 
+has_pacman_sync_db() {
+    compgen -G '/var/lib/pacman/sync/*.db' >/dev/null
+}
+
+ONLINE=false
+case "${LSD_INSTALL_MODE:-}" in
+    offline)
+        ONLINE=false
+        ;;
+    online)
+        if has_pacman_sync_db; then
+            ONLINE=true
+        else
+            echo "Aviso: Modo online selecionado, mas banco de dados do pacman não está sincronizado; mantendo pacotes da ISO."
+            ONLINE=false
+        fi
+        ;;
+    *)
+        if has_pacman_sync_db && has_internet; then
+            ONLINE=true
+        fi
+        ;;
+esac
+
 # 1. Instalação/atualização de pacotes específicos da DE (somente no modo online)
 if [ -f "$ONLINE_PKGS_FILE" ]; then
     mapfile -t ONLINE_PKGS < <(sed -E 's/#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//' "$ONLINE_PKGS_FILE" | grep -v '^$' || true)
     if [ "${#ONLINE_PKGS[@]}" -gt 0 ]; then
-        if has_internet; then
+        if [ "$ONLINE" = true ]; then
             echo "==> Modo online detectado: instalando/atualizando pacotes da DE (${#ONLINE_PKGS[@]} pacote(s))..."
             pacman -S --noconfirm --needed "${ONLINE_PKGS[@]}"
         else

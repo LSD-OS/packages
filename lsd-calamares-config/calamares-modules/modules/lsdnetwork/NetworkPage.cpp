@@ -4,7 +4,6 @@
 
 #include "NetworkPage.h"
 
-#include "network/Manager.h"
 #include "utils/Logger.h"
 #include "utils/Retranslator.h"
 
@@ -16,9 +15,22 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QNetworkReply>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <chrono>
+
+QProcessEnvironment NetworkPage::nmcliEnvironment()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert( QStringLiteral( "LC_ALL" ), QStringLiteral( "C" ) );
+    env.insert( QStringLiteral( "LANG" ), QStringLiteral( "C" ) );
+    env.remove( QStringLiteral( "LANGUAGE" ) );
+    return env;
+}
 
 NetworkPage::NetworkPage( QWidget* parent )
     : QWidget( parent )
@@ -27,12 +39,17 @@ NetworkPage::NetworkPage( QWidget* parent )
 {
     setupUi();
 
+    const QProcessEnvironment env = nmcliEnvironment();
+    m_actionProcess->setProcessEnvironment( env );
+    m_scanProcess->setProcessEnvironment( env );
+
     connect( m_actionProcess, &QProcess::started, this, &NetworkPage::onActionProcessStarted );
     connect( m_actionProcess, &QProcess::errorOccurred, this, &NetworkPage::onActionProcessError );
     connect( m_actionProcess,
              QOverload< int, QProcess::ExitStatus >::of( &QProcess::finished ),
              this,
              &NetworkPage::onActionProcessFinished );
+    connect( m_scanProcess, &QProcess::errorOccurred, this, &NetworkPage::onScanProcessError );
     connect( m_scanProcess,
              QOverload< int, QProcess::ExitStatus >::of( &QProcess::finished ),
              this,
@@ -42,6 +59,12 @@ NetworkPage::NetworkPage( QWidget* parent )
 
     retranslate();
     refreshDevices();
+}
+
+NetworkPage::~NetworkPage()
+{
+    cancelInternetCheck();
+    clearPendingWifiPassword();
 }
 
 void NetworkPage::setupUi()
@@ -205,6 +228,7 @@ void NetworkPage::detectNetworkDevices()
     m_activeWifiSsid.clear();
 
     QProcess proc;
+    proc.setProcessEnvironment( nmcliEnvironment() );
     proc.start( QStringLiteral( "nmcli" ),
                 { QStringLiteral( "-t" ),
                   QStringLiteral( "-f" ),
@@ -213,7 +237,7 @@ void NetworkPage::detectNetworkDevices()
                   QStringLiteral( "status" ) } );
     if ( !proc.waitForFinished( 4000 ) )
     {
-        cWarning() << "lsdnetwork: nmcli device status timed out";
+        cWarning() << "lsdnetwork: nmcli device status failed or timed out:" << proc.errorString();
         return;
     }
 
@@ -259,27 +283,59 @@ void NetworkPage::detectNetworkDevices()
     }
 }
 
-bool NetworkPage::checkInternetReachable()
+void NetworkPage::cancelInternetCheck()
 {
-    Calamares::Network::Manager netMgr;
-    if ( netMgr.checkHasInternet() )
+    if ( m_internetCheckReply )
     {
-        return true;
+        QNetworkReply* reply = m_internetCheckReply;
+        m_internetCheckReply.clear();
+        reply->abort();
+        reply->deleteLater();
+    }
+}
+
+void NetworkPage::startInternetCheck()
+{
+    cancelInternetCheck();
+
+    const QVector< QUrl > urls = Calamares::Network::Manager::getCheckInternetUrls();
+    if ( urls.isEmpty() )
+    {
+        m_internetStatus = InternetStatus::Unknown;
+        return;
     }
 
-    QProcess proc;
-    proc.start( QStringLiteral( "nmcli" ),
-                { QStringLiteral( "-t" ), QStringLiteral( "networking" ), QStringLiteral( "connectivity" ), QStringLiteral( "check" ) } );
-    if ( proc.waitForFinished( 3000 ) )
+    m_internetStatus = InternetStatus::Checking;
+    const Calamares::Network::RequestOptions options( Calamares::Network::RequestOptions::FollowRedirect,
+                                                      std::chrono::milliseconds( 3000 ) );
+    QNetworkReply* reply = m_netManager.asynchronousGet( urls.constFirst(), options );
+    if ( !reply )
     {
-        const QString out = QString::fromUtf8( proc.readAllStandardOutput() ).trimmed();
-        if ( out == QStringLiteral( "full" ) )
+        m_internetStatus = InternetStatus::Unreachable;
+        updateStatusBanner();
+        emit statusChanged();
+        return;
+    }
+
+    m_internetCheckReply = reply;
+    connect( reply, &QNetworkReply::finished, this, [this, reply]() {
+        if ( m_internetCheckReply != reply )
         {
-            return true;
+            reply->deleteLater();
+            return;
         }
-    }
+        const bool ok = ( reply->error() == QNetworkReply::NoError );
+        m_internetCheckReply.clear();
+        reply->deleteLater();
+        m_internetStatus = ok ? InternetStatus::Reachable : InternetStatus::Unreachable;
+        updateStatusBanner();
+        emit statusChanged();
+    } );
+}
 
-    return m_wiredConnected || m_wifiConnected;
+NetworkPage::InternetStatus NetworkPage::internetStatus() const
+{
+    return m_internetStatus;
 }
 
 void NetworkPage::refreshDevices()
@@ -289,15 +345,11 @@ void NetworkPage::refreshDevices()
     if ( !m_initialSelectionDone )
     {
         m_initialSelectionDone = true;
-        if ( m_hasWiredDevice && ( m_wiredConnected || !m_wifiConnected ) )
+        if ( m_hasWiredDevice && m_wiredConnected )
         {
             m_wiredRadio->setChecked( true );
         }
         else if ( m_hasWifiDevice && m_wifiConnected )
-        {
-            m_wifiRadio->setChecked( true );
-        }
-        else if ( m_hasWifiDevice )
         {
             m_wifiRadio->setChecked( true );
         }
@@ -316,6 +368,16 @@ void NetworkPage::refreshDevices()
         {
             m_offlineRadio->setChecked( true );
         }
+    }
+
+    if ( m_wiredConnected || m_wifiConnected )
+    {
+        startInternetCheck();
+    }
+    else
+    {
+        cancelInternetCheck();
+        m_internetStatus = InternetStatus::Unknown;
     }
 
     updateUiState();
@@ -423,7 +485,7 @@ void NetworkPage::updateStatusBanner()
         return;
     }
 
-    if ( isConnected() )
+    if ( isConnected() && m_internetStatus != InternetStatus::Unreachable )
     {
         m_statusBanner->setText( tr( "Status: Connected to the internet." ) );
     }
@@ -559,7 +621,7 @@ void NetworkPage::populateWifiList( const QString& nmcliOutput )
             continue;
         }
 
-        if ( !bySsid.contains( ssid ) || active || signal > bySsid.value( ssid ).signal )
+        if ( !bySsid.contains( ssid ) )
         {
             WifiNetworkInfo info;
             info.ssid = ssid;
@@ -567,6 +629,21 @@ void NetworkPage::populateWifiList( const QString& nmcliOutput )
             info.security = security;
             info.active = active;
             bySsid.insert( ssid, info );
+        }
+        else
+        {
+            auto& existing = bySsid[ ssid ];
+            if ( active && !existing.active )
+            {
+                existing.signal = signal;
+                existing.security = security;
+                existing.active = true;
+            }
+            else if ( active == existing.active && signal > existing.signal )
+            {
+                existing.signal = signal;
+                existing.security = security;
+            }
         }
     }
 
@@ -734,10 +811,27 @@ void NetworkPage::onActionProcessFinished( int exitCode, QProcess::ExitStatus ex
     detectNetworkDevices();
     if ( m_wiredConnected || m_wifiConnected )
     {
-        checkInternetReachable();
+        startInternetCheck();
+    }
+    else
+    {
+        cancelInternetCheck();
+        m_internetStatus = InternetStatus::Unknown;
     }
     updateUiState();
     emit statusChanged();
+}
+
+void NetworkPage::onScanProcessError( QProcess::ProcessError error )
+{
+    if ( error == QProcess::FailedToStart )
+    {
+        m_busy = false;
+        m_lastError = m_scanProcess->errorString();
+        cWarning() << "lsdnetwork: failed to start nmcli for wifi scan:" << m_lastError;
+        updateUiState();
+        emit statusChanged();
+    }
 }
 
 void NetworkPage::onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus )

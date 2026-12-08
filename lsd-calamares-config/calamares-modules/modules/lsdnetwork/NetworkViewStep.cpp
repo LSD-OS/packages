@@ -34,6 +34,14 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
 
     m_widget = new NetworkPage();
     connect( m_widget, &NetworkPage::statusChanged, this, &NetworkViewStep::onPageStatusChanged );
+
+    if ( auto* jq = Calamares::JobQueue::instance() )
+    {
+        if ( auto* gs = jq->globalStorage(); gs && !gs->contains( QStringLiteral( "lsdInstallMode" ) ) )
+        {
+            gs->insert( QStringLiteral( "lsdInstallMode" ), QStringLiteral( "offline" ) );
+        }
+    }
 }
 
 NetworkViewStep::~NetworkViewStep()
@@ -170,12 +178,28 @@ void NetworkViewStep::applyNetworkStateToGlobalStorage()
     bool online = false;
     if ( m_widget->selectedMode() != NetworkPage::Mode::Offline && m_widget->isConnected() )
     {
-        Calamares::Network::Manager netMgr;
-        online = netMgr.checkHasInternet() || m_widget->isConnected();
+        switch ( m_widget->internetStatus() )
+        {
+        case NetworkPage::InternetStatus::Reachable:
+            online = true;
+            break;
+        case NetworkPage::InternetStatus::Unreachable:
+            online = false;
+            break;
+        case NetworkPage::InternetStatus::Unknown:
+        case NetworkPage::InternetStatus::Checking:
+        {
+            Calamares::Network::Manager netMgr;
+            online = netMgr.checkHasInternet();
+            break;
+        }
+        }
     }
 
     cDebug() << "lsdnetwork: setting hasInternet =" << online;
     gs->insert( QStringLiteral( "hasInternet" ), online );
+    gs->insert( QStringLiteral( "lsdInstallMode" ),
+                online ? QStringLiteral( "online" ) : QStringLiteral( "offline" ) );
 
     if ( !online )
     {

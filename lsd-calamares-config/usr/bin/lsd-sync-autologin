@@ -28,8 +28,14 @@ fi
 
 # 1. Remove qualquer autologin remanescente do liveuser
 if [ -f /etc/greetd/cosmic-greeter.toml ]; then
-    sed -i '/^\[initial_session\]/,/^$/d' /etc/greetd/cosmic-greeter.toml
-    sed -i '/initial_session/,+3d' /etc/greetd/cosmic-greeter.toml
+    tmp_toml=$(mktemp)
+    awk '
+        /^[[:space:]]*\[/ { skip = 0 }
+        /^[[:space:]]*\[initial_session\][[:space:]]*(#.*)?$/ { skip = 1; next }
+        !skip { print }
+    ' /etc/greetd/cosmic-greeter.toml > "$tmp_toml"
+    cat "$tmp_toml" > /etc/greetd/cosmic-greeter.toml
+    rm -f "$tmp_toml"
 fi
 if [ -f /etc/sddm.conf.d/autologin.conf ] && grep -q 'User=liveuser' /etc/sddm.conf.d/autologin.conf 2>/dev/null; then
     rm -f /etc/sddm.conf.d/autologin.conf

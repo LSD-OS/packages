@@ -60,43 +60,32 @@ if [ ! -f /etc/pacman.d/gnupg/pubring.gpg ]; then
     pacman-key --populate lsd archlinux artix chaotic
 fi
 
-# 6. Remove pacotes exclusivos da LiveISO e o mkinitcpio
-LIVE_PKGS=(
-    artix-live-openrc
-    lsd-calamares-config
-    calamares-extensions
-    calamares
-    qt6-wayland
-    xcb-util-cursor
-    mkinitcpio-archiso
-    mkinitcpio
-    squashfs-tools
-)
-for pkg in "${LIVE_PKGS[@]}"; do
-    if pacman -Q "$pkg" >/dev/null 2>&1; then
-        echo "  -> Removendo pacote live: $pkg"
-        pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1 || pacman -Rdd --noconfirm "$pkg" >/dev/null 2>&1 || true
-    fi
-done
+# 6. Configura booster (/etc/booster.yaml) e gera imagens ANTES de remover mkinitcpio ou /boot/initramfs-*.img
+echo "==> Verificando booster e gerando initramfs..."
+if ! command -v booster >/dev/null 2>&1; then
+    echo "ERRO: booster não encontrado no sistema alvo; abortando antes de remover initramfs existentes." >&2
+    exit 1
+fi
 
-rm -rf /etc/calamares \
-       /etc/mkinitcpio.conf.d/archiso.conf \
-       /etc/initcpio/hooks/iso_loop_find \
-       /etc/initcpio/install/iso_loop_find
-rm -f /boot/initramfs-*.img
+if [ ! -f /etc/vconsole.conf ]; then
+    printf 'KEYMAP=us\n' > /etc/vconsole.conf
+fi
 
-# 7. Configura booster (/etc/booster.yaml) e gera imagens para os kernels instalados
-echo "==> Configurando /etc/booster.yaml e gerando initramfs com booster..."
 ROOT_SRC=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
 if [[ "$ROOT_SRC" == /dev/mapper/* ]]; then
     cat << 'BOOSTER_EOF' > /etc/booster.yaml
 compression: zstd
+vconsole: true
 modules_force_load: dm_crypt
 BOOSTER_EOF
 else
-    printf 'compression: zstd\n' > /etc/booster.yaml
+    cat << 'BOOSTER_EOF' > /etc/booster.yaml
+compression: zstd
+vconsole: true
+BOOSTER_EOF
 fi
 
+BUILT_BOOSTER_IMGS=0
 for pkgbase_file in /usr/lib/modules/*/pkgbase; do
     [ -f "$pkgbase_file" ] || continue
     kver=$(basename "$(dirname "$pkgbase_file")")
@@ -106,13 +95,50 @@ for pkgbase_file in /usr/lib/modules/*/pkgbase; do
     fi
     echo "  -> booster build: kernel=${kver} -> /boot/booster-${pkgbase}.img"
     booster build --force --kernel-version "$kver" "/boot/booster-${pkgbase}.img"
+    if [ ! -s "/boot/booster-${pkgbase}.img" ]; then
+        echo "ERRO: booster não gerou imagem válida em /boot/booster-${pkgbase}.img" >&2
+        exit 1
+    fi
+    BUILT_BOOSTER_IMGS=$((BUILT_BOOSTER_IMGS + 1))
 done
 
-# 8. Instala e configura bootloader Limine UEFI
-if [ -x /usr/local/bin/lsd-install-limine ]; then
-    /usr/local/bin/lsd-install-limine
-    rm -f /usr/local/bin/lsd-install-limine
+if [ "$BUILT_BOOSTER_IMGS" -eq 0 ]; then
+    echo "ERRO: Nenhuma imagem initramfs do booster foi gerada (nenhum kernel encontrado em /usr/lib/modules/*/pkgbase)." >&2
+    exit 1
 fi
+
+# 7. Remove pacotes exclusivos da LiveISO e o mkinitcpio (somente após booster gerar imagens válidas)
+# NUNCA remover qt6-wayland nem xcb-util-cursor: são necessários para KDE Plasma,
+# aplicativos Qt6 do netinstall e sessões Wayland em todas as DEs.
+LIVE_PKGS=(
+    artix-live-openrc
+    lsd-calamares-config
+    calamares-extensions
+    calamares
+    mkinitcpio-archiso
+    mkinitcpio
+    squashfs-tools
+)
+for pkg in "${LIVE_PKGS[@]}"; do
+    if pacman -Q "$pkg" >/dev/null 2>&1; then
+        echo "  -> Removendo pacote live: $pkg"
+        pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1 || pacman -R --noconfirm "$pkg" >/dev/null 2>&1 || true
+    fi
+done
+
+rm -rf /etc/calamares \
+       /etc/mkinitcpio.conf.d/archiso.conf \
+       /etc/initcpio/hooks/iso_loop_find \
+       /etc/initcpio/install/iso_loop_find
+rm -f /boot/initramfs-*.img /crypto_keyfile.bin
+
+# 8. Instala e configura bootloader Limine (UEFI ou Legacy BIOS)
+if [ ! -x /usr/local/bin/lsd-install-limine ]; then
+    echo "ERRO: /usr/local/bin/lsd-install-limine não encontrado ou sem permissão de execução." >&2
+    exit 1
+fi
+/usr/local/bin/lsd-install-limine
+rm -f /usr/local/bin/lsd-install-limine
 
 # 9. Sincroniza autologin (se marcado na tela de usuários) e remove metadados temporários
 if [ -x /usr/local/bin/lsd-sync-autologin ]; then
