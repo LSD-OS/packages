@@ -1,11 +1,11 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=cosmic-greeter-openrc
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Serviços OpenRC para o cosmic-greeter (greetd com o greeter COSMIC e daemon D-Bus)"
 arch=('any')
 url="https://github.com/pop-os/cosmic-greeter"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=('cosmic-greeter' 'openrc' 'dbus-openrc' 'elogind-openrc')
 provides=('init-cosmic-greeter' 'init-displaymanager')
 conflicts=('init-cosmic-greeter' 'init-displaymanager')
@@ -14,8 +14,8 @@ source=(
     'cosmic-greeter-daemon'
 )
 sha256sums=(
-    'SKIP'
-    'SKIP'
+    '52666f38ff0b7832a1b0cd35fe2ce29566ad650e535006d9e9e9fe464c67c599'
+    'd4e0968bb3148ca3134fd72666b9c2055f89d00627f997ac4493d51629dcc2d1'
 )
 
 package() {

@@ -3,7 +3,33 @@
 description="COSMIC Greeter D-Bus daemon"
 supervisor=supervise-daemon
 command="/usr/bin/cosmic-greeter-daemon"
+dbus_name="com.system76.CosmicGreeter"
 
 depend() {
     need dbus
+}
+
+start_post() {
+    local i=0
+    local max_tries="${cosmic_greeter_dbus_timeout:-100}"
+
+    if ! command -v dbus-send >/dev/null 2>&1; then
+        ewarn "dbus-send not found; cannot verify D-Bus registration for ${dbus_name}"
+        return 0
+    fi
+
+    while [ "$i" -lt "$max_tries" ]; do
+        if dbus-send --system --print-reply=literal \
+            --dest=org.freedesktop.DBus \
+            /org/freedesktop/DBus \
+            org.freedesktop.DBus.NameHasOwner \
+            "string:${dbus_name}" 2>/dev/null | grep -q 'boolean true'; then
+            return 0
+        fi
+        i=$((i + 1))
+        sleep 0.1 2>/dev/null || sleep 1
+    done
+
+    eerror "Timed out waiting for D-Bus name ${dbus_name}"
+    return 1
 }
