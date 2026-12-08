@@ -1,43 +1,170 @@
 diff --git a/scx-rustlib/src/lib.rs b/scx-rustlib/src/lib.rs
-index 7e3035d..c9da64e 100644
+index 7e3035d..deeb384 100644
 --- a/scx-rustlib/src/lib.rs
 +++ b/scx-rustlib/src/lib.rs
-@@ -286,7 +286,7 @@ impl Config {
-         // enable scx_loader service if not enabled yet, it fully replaces scx.service
-         if !is_scx_loader_service_enabled() {
-             println!("Enabling scx_loader service");
--            spawn_child_process("/usr/bin/systemctl", &["enable", "-f", "scx_loader"]);
-+            spawn_child_process("pkexec", &["rc-update", "add", "scx_loader", "default"]);
+@@ -19,10 +19,9 @@ pub mod utils;
+ use scx_loader::dbus::LoaderClientProxy;
+ use scx_loader::*;
+ 
+-use std::fs;
+ use std::io::Write;
+ use std::path::Path;
+-use std::process::Command;
++use std::process::{Command, Stdio};
+ 
+ use anyhow::{Context, Result};
+ use tokio::runtime::Runtime;
+@@ -86,16 +85,6 @@ fn init_config_file(config_path: &str) -> Result<Box<Config>> {
+ }
+ 
+ impl Config {
+-    /// Write the config to the file.
+-    fn write_config_file(&self, filepath: &str) -> Result<()> {
+-        let toml_content = toml::to_string(&self.config)?;
+-
+-        let mut file_obj = fs::File::create(filepath)?;
+-        file_obj.write_all(toml_content.as_bytes())?;
+-
+-        Ok(())
+-    }
+-
+     fn get_scx_flags_for_mode(
+         &self,
+         supported_sched: &str,
+@@ -182,7 +171,10 @@ impl Config {
+         self.config.default_sched = None;
+ 
+         // 2.
+-        self.write_config_file(config_path).context("Failed to edit config file")?;
++        let toml_content = toml::to_string(&self.config)
++            .context("Failed to serialize scx_loader config")?;
++        write_config_privileged(&toml_content, config_path, false)
++            .context("Failed to edit config file")?;
+ 
+         // 3.
+         let rt = Runtime::new().context("Failed to initialize tokio runtime")?;
+@@ -283,12 +275,6 @@ impl Config {
+             }
          }
  
+-        // enable scx_loader service if not enabled yet, it fully replaces scx.service
+-        if !is_scx_loader_service_enabled() {
+-            println!("Enabling scx_loader service");
+-            spawn_child_process("/usr/bin/systemctl", &["enable", "-f", "scx_loader"]);
+-        }
+-
          // change default scheduler and default scheduler mode
-@@ -382,23 +382,25 @@ fn convert_from_raw_mode(raw_mode: u32) -> Result<SchedMode> {
- }
+         self.set_scx_sched_with_mode(scx_sched.clone(), sched_mode.clone());
  
- fn spawn_child_process(cmd: &str, args: &[&str]) {
--    let status = Command::new(cmd).args(args).status().expect("failed to execute child process");
-+    if let Ok(status) = Command::new(cmd).args(args).status() {
+@@ -298,25 +284,22 @@ impl Config {
+             self.set_scx_args(scx_sched, sched_mode, sched_args);
+         }
  
-+    // openrc-safe
-     if !status.success() {
-         println!("child process failed with exit code: {status:?}");
+-        // write scx_loader configuration to the temp file
+-        let tmp_config_path = "/tmp/scx_loader.toml";
+-        self.write_config_file(tmp_config_path)
++        // enable scx_loader OpenRC service (if needed) and atomically write configuration
++        // via stdin in a single privileged helper invocation (avoids predictable /tmp files)
++        let enable_service = !is_scx_loader_service_enabled();
++        if enable_service {
++            println!("Enabling scx_loader service");
++        }
++        let toml_content = toml::to_string(&self.config)
++            .context("Cannot serialize scx_loader config")?;
++        write_config_privileged(&toml_content, config_path, enable_service)
+             .context("Cannot write scx_loader config to file")?;
+ 
+-        // copy scx_loader configuration from the temp file to the actual path with root permissions
+-        spawn_child_process("/usr/bin/pkexec", &["/usr/bin/cp", tmp_config_path, config_path]);
+-
+         Ok(())
      }
+ 
+     fn disable_scheduler(&mut self, config_path: &str) -> Result<()> {
+-        // write scx_loader configuration to the temp file
+-        let tmp_config_path = "/tmp/scx_loader.toml";
+-        self.disable_scx_sched(tmp_config_path).context("Cannot disable scx_loader")?;
+-
+-        // copy scx_loader configuration from the temp file to the actual path with root permissions
+-        spawn_child_process("/usr/bin/pkexec", &["/usr/bin/cp", tmp_config_path, config_path]);
+-
++        self.disable_scx_sched(config_path).context("Cannot disable scx_loader")?;
+         Ok(())
+     }
+ 
+@@ -381,32 +364,56 @@ fn convert_from_raw_mode(raw_mode: u32) -> Result<SchedMode> {
+     }
+ }
+ 
+-fn spawn_child_process(cmd: &str, args: &[&str]) {
+-    let status = Command::new(cmd).args(args).status().expect("failed to execute child process");
++fn write_config_privileged(
++    toml_content: &str,
++    config_path: &str,
++    enable_service: bool,
++) -> Result<()> {
++    let script = "\
++set -e
++if [ \"$2\" = \"1\" ] && [ -x /sbin/rc-update ]; then
++    /sbin/rc-update add scx_loader default
++fi
++dir=$(/usr/bin/dirname -- \"$1\")
++/usr/bin/mkdir -p -- \"$dir\"
++tmp=$(/usr/bin/mktemp -- \"${dir}/.scx_loader.toml.XXXXXX\")
++trap '/usr/bin/rm -f -- \"$tmp\"' EXIT
++/usr/bin/cat > \"$tmp\"
++/usr/bin/chmod 0644 -- \"$tmp\"
++/usr/bin/mv -f -- \"$tmp\" \"$1\"
++trap - EXIT";
++
++    let mut child = Command::new("/usr/bin/pkexec")
++        .args([
++            "/bin/sh",
++            "-c",
++            script,
++            "scx-manager-helper",
++            config_path,
++            if enable_service { "1" } else { "0" },
++        ])
++        .stdin(Stdio::piped())
++        .spawn()
++        .context("Failed to spawn /usr/bin/pkexec")?;
++
++    if let Some(mut stdin) = child.stdin.take() {
++        stdin
++            .write_all(toml_content.as_bytes())
++            .context("Failed to write config to /usr/bin/pkexec stdin")?;
 +    }
- }
  
- fn is_scx_loader_service_enabled() -> bool {
++    let status = child.wait().context("Failed to wait for /usr/bin/pkexec")?;
+     if !status.success() {
+-        println!("child process failed with exit code: {status:?}");
++        anyhow::bail!("Privileged helper failed with exit status: {status}");
+     }
+-}
+ 
+-fn is_scx_loader_service_enabled() -> bool {
 -    return utils::exec("systemctl is-enabled scx_loader") == "enabled";
-+    return std::path::Path::new("/etc/runlevels/default/scx_loader").exists();
- }
- 
- fn is_scx_service_enabled() -> bool {
+-}
+-
+-fn is_scx_service_enabled() -> bool {
 -    return utils::exec("systemctl is-enabled scx") == "enabled";
-+    return false;
++    Ok(())
  }
  
- fn is_scx_service_active() -> bool {
+-fn is_scx_service_active() -> bool {
 -    return utils::exec("systemctl is-active scx") == "active";
-+    return false;
++fn is_scx_loader_service_enabled() -> bool {
++    Path::new("/etc/runlevels/default/scx_loader").exists()
  }
  
  fn disable_scx_service() {
+-    if is_scx_service_enabled() {
+-        spawn_child_process("/usr/bin/systemctl", &["disable", "--now", "-f", "scx"]);
+-        println!("Disabling scx service");
+-    } else if is_scx_service_active() {
+-        spawn_child_process("/usr/bin/systemctl", &["stop", "-f", "scx"]);
+-        println!("Stopping scx service");
+-    }
++    // OpenRC does not ship a conflicting legacy scx.service unit.
+ }

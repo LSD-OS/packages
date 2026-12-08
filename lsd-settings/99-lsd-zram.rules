@@ -1,2 +1,2 @@
 # Apply ZRAM-specific VM tuning only when a ZRAM swap device is initialized
-ACTION=="change", SUBSYSTEM=="block", KERNEL=="zram0", ATTR{initstate}=="1", RUN+="/usr/bin/sysctl -q -w vm.swappiness=180 vm.page-cluster=0"
+ACTION=="add|change", SUBSYSTEM=="block", KERNEL=="zram[0-9]*", ATTR{initstate}=="1", RUN+="/usr/bin/sysctl -q -w vm.swappiness=180 vm.page-cluster=0"

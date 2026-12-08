@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -24,13 +24,13 @@ source=(
 )
 sha256sums=(
     '265a958eef5a79ec5d34a7ff19a58e7398ca680ab673366a4585403d81639b73'
-    'a8d8217470b16658b191a93818133153ad135d7cb22552e830660e5371f001e2'
+    'fa13a2fb94c2b37217fe97fc4b11676debdb390f8541b0d26e827829b4e11ee1'
     '24107dc847949b19e307d7128022099bf56452f0941f80a60d97057fed8e6d2f'
     'ffeef9b19f3215f4390296dda520121f52d29d104ef5f943ecdb8eb092d134c9'
     'f0c5a42a61ba11de71f559cd25f54e460944e73bd0ce17c0c7354356c5763426'
     '7de1ba5ec657849e2b78f737fb5abdc9becfcfd5e5bd6ca33fc931e84f572b59'
-    '0a5be0a3f203f6d58900b74dc3c6d5b6a0400a5cab40cbfc4c7d283431406209'
-    '048c2136804dc01e91c3b6fb76c6705eb7a878205293b499025e81a83a8182f6'
+    '3e1feb52bf17d01665884150cf7016db53aee9532a39ac6adc3ca14e1115737d'
+    '9c7b66d2cfc61665b595e0ba26cd1335d8edb1b0db3d73a74722320abd46a94a'
 )
 
 package() {
@@ -48,7 +48,7 @@ package() {
     install -Dm 0644 "${srcdir}/blacklist-watchdog.conf" "${pkgdir}/usr/lib/modprobe.d/blacklist-watchdog.conf"
 
     # NetworkManager local DNS caching (dnsmasq)
-    install -Dm 0644 "${srcdir}/dns.conf" "${pkgdir}/usr/lib/NetworkManager/conf.d/dns.conf"
+    install -Dm 0644 "${srcdir}/dns.conf" "${pkgdir}/usr/lib/NetworkManager/conf.d/10-lsd-dns.conf"
 
     # Pacman cache cleanup hook
     install -Dm 0644 "${srcdir}/paccache.hook" "${pkgdir}/usr/share/libalpm/hooks/paccache.hook"

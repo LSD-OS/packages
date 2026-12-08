@@ -19,49 +19,74 @@ emit() {
     fi
 }
 
+match_vendor_or_product() {
+    case "$1" in
+        *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
+        *innotek*|*VirtualBox*|*VBOX*|*Oracle*) printf 'oracle\n'; return 0 ;;
+        *QEMU*|*KVM*|*kvm*|*Proxmox*) printf 'kvm\n'; return 0 ;;
+        *Parallels*) printf 'parallels\n'; return 0 ;;
+        *Xen*) printf 'xen\n'; return 0 ;;
+        *Hyper-V*|*hyperv*|*Microsoft*) printf 'microsoft\n'; return 0 ;;
+        *Amazon*|*EC2*) printf 'amazon\n'; return 0 ;;
+        *BHYVE*|*bhyve*) printf 'bhyve\n'; return 0 ;;
+        *Bochs*) printf 'bochs\n'; return 0 ;;
+    esac
+    return 1
+}
+
 detect_vm() {
+    has_hypervisor=0
+    if grep -q '^flags.* hypervisor' /proc/cpuinfo 2>/dev/null; then
+        has_hypervisor=1
+    fi
+
     # 1. Check DMI product_name
     if [ -r /sys/class/dmi/id/product_name ]; then
         product=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
-        case "$product" in
-            *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
-            *VirtualBox*|*VBOX*) printf 'oracle\n'; return 0 ;;
-            *QEMU*|*KVM*|*kvm*|*Proxmox*) printf 'kvm\n'; return 0 ;;
-            *Parallels*) printf 'parallels\n'; return 0 ;;
-            *Xen*) printf 'xen\n'; return 0 ;;
-            *Hyper-V*|*hyperv*) printf 'microsoft\n'; return 0 ;;
-            *Bochs*) printf 'bochs\n'; return 0 ;;
-        esac
-    fi
-
-    # 2. Check CPU hypervisor flag and DMI sys_vendor
-    if grep -q '^flags.* hypervisor' /proc/cpuinfo 2>/dev/null; then
-        if [ -r /sys/class/dmi/id/sys_vendor ]; then
-            vendor=$(cat /sys/class/dmi/id/sys_vendor 2>/dev/null)
-            case "$vendor" in
-                *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
-                *innotek*|*VirtualBox*|*Oracle*) printf 'oracle\n'; return 0 ;;
-                *QEMU*) printf 'kvm\n'; return 0 ;;
-                *Xen*) printf 'xen\n'; return 0 ;;
-                *Microsoft*) printf 'microsoft\n'; return 0 ;;
-                *Parallels*) printf 'parallels\n'; return 0 ;;
-                *Bochs*) printf 'bochs\n'; return 0 ;;
-            esac
+        if match_vendor_or_product "$product"; then
+            return 0
         fi
-        printf 'kvm\n'
-        return 0
     fi
 
-    # 3. Fallback to virt-what if available and non-empty
+    # 2. Check DMI sys_vendor and bios_vendor when hypervisor CPU flag is present
+    if [ "$has_hypervisor" -eq 1 ]; then
+        for dmi_field in /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/bios_vendor; do
+            if [ -r "$dmi_field" ]; then
+                val=$(cat "$dmi_field" 2>/dev/null)
+                if match_vendor_or_product "$val"; then
+                    return 0
+                fi
+            fi
+        done
+    fi
+
+    # 3. Check /sys/hypervisor/type (e.g. Xen)
+    if [ -r /sys/hypervisor/type ]; then
+        htype=$(cat /sys/hypervisor/type 2>/dev/null)
+        if [ -n "$htype" ]; then
+            printf '%s\n' "$htype"
+            return 0
+        fi
+    fi
+
+    # 4. Try virt-what before falling back to generic kvm
     if command -v virt-what >/dev/null 2>&1; then
         vw=$(virt-what 2>/dev/null | head -n 1)
         if [ -n "$vw" ]; then
             case "$vw" in
                 virtualbox) printf 'oracle\n' ;;
+                hyperv) printf 'microsoft\n' ;;
+                aws) printf 'amazon\n' ;;
                 *) printf '%s\n' "$vw" ;;
             esac
             return 0
         fi
+    fi
+
+    # 5. Last-resort fallback when CPU advertises a hypervisor flag
+    if [ "$has_hypervisor" -eq 1 ]; then
+        printf 'kvm\n'
+        return 0
     fi
 
     return 1

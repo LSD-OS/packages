@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsdfetch
 pkgver=1.0.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Wrapper para fastfetch com tema e logo do LSD-OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -14,7 +14,7 @@ source=(
 )
 sha256sums=(
     '6fc1b774c17325eabd526163da30c81518017477ab846bd84d2d8e34718f2038'
-    '103a6a0908068839f149d3b6be11fdc33a464f0d74707ee830538b025c0b78ee'
+    '49ab0121c950159b6f9baf4c111b4ccbcaf8536307058fd3d78cbe76bc4572fd'
     'acaea18dcf9fac72239f863f70cd69b6e5d20f321d3ac439a2fd705d250b0c8e'
 )
 

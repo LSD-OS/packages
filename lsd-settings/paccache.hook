@@ -6,6 +6,6 @@ Type = Package
 Target = *
 
 [Action]
-Description = Cleaning pacman cache (keeping 2 versions)...
+Description = Cleaning pacman cache (keeping 2 versions and pruning uninstalled)...
 When = PostTransaction
-Exec = /usr/bin/paccache -rk2
+Exec = /usr/bin/sh -c '/usr/bin/paccache -rk2 && /usr/bin/paccache -ruk0'

@@ -63,7 +63,7 @@
         {
             "type": "command",
             "key": "\u001b[34m󰒋 ",
-            "text": "if [ \"$(cat /sys/kernel/sched_ext/state 2>/dev/null)\" = 'enabled' ] && [ -s /sys/kernel/sched_ext/root/ops ]; then ops=$(cat /sys/kernel/sched_ext/root/ops); ops=${ops#scx_}; printf 'scx_%s\\n' \"${ops%%_*}\"; elif [ \"$(cat /proc/sys/kernel/sched_bore 2>/dev/null)\" = '1' ]; then echo 'BORE'; else echo 'EEVDF'; fi"
+            "text": "ops=$(cat /sys/kernel/sched_ext/root/ops 2>/dev/null); if [ \"$(cat /sys/kernel/sched_ext/state 2>/dev/null)\" = 'enabled' ] && [ -n \"$ops\" ]; then ops=${ops#scx_}; printf 'scx_%s\\n' \"${ops%%_*}\"; elif [ \"$(cat /proc/sys/kernel/sched_bore 2>/dev/null)\" = '1' ]; then echo 'BORE'; else echo 'EEVDF'; fi"
         },
         {
             "type": "uptime",
