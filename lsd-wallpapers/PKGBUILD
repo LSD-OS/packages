@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-wallpapers
-_commit=08008a701460e20d05dd53347bc326dd34e22519
-pkgver=1.0.0.r3.g08008a7
+_commit=dd4350e66bb498ba2d95fd4384f7f5b3160e37a2
+pkgver=1.0.1.r1.gdd4350e
 pkgrel=1
 pkgdesc="Official wallpaper collection for LSD_OS"
 arch=('any')
@@ -13,7 +13,7 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "${srcdir}/${pkgname}"
-    printf '1.0.0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+    printf '1.0.1.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
 package() {

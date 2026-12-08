@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-core
 pkgver=1.0.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Metapacote com os pacotes essenciais do sistema base da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -9,44 +9,48 @@ license=('GPL-3.0-or-later')
 depends=(
     # Core & Kernel
     'base'
-    'mkinitcpio'
-    'linux-firmware'
-    'intel-ucode'
-    'amd-ucode'
-    'linux-cachyos'
-    'linux-cachyos-headers'
-    'linux-cachyos-lts'
-    'linux-cachyos-lts-headers'
     'openrc'
     'udev'
     'elogind'
     'sudo'
     'bash'
-    'dash'
-    'less'
-    'logrotate'
-    'iptables'
-    'inetutils'
-    'openssh'
-    'diffutils'
-    'usbutils'
-    'sysfsutils'
-    'device-mapper'
+    'zsh'
     'lsb-release'
     'xdg-user-dirs'
+    'lsd-settings'
+    'chwd'
+    'linux-cachyos-lts'
+    'linux-firmware'
+    'intel-ucode'
+    'amd-ucode'
 
-    # Filesystems & Bootloader
+    # Filesystems & Bootloader (Booster + Limine)
+    'booster'
+    'limine'
+    'efibootmgr'
     'dosfstools'
     'e2fsprogs'
-    'exfatprogs'
-    'f2fs-tools'
-    'jfsutils'
-    'ntfs-3g'
     'btrfs-progs'
     'xfsprogs'
-    'efibootmgr'
-    'limine'
-    'os-prober'
+
+    # System Daemons, Power, Audio & Network
+    'zramen'
+    'earlyoom'
+    'pacman-contrib'
+    'cronie'
+    'metalog'
+    'chrony'
+    'networkmanager'
+    'dnsmasq'
+    'bluez'
+    'bluez-utils'
+    'power-profiles-daemon'
+    'pipewire'
+    'wireplumber'
+    'pipewire-pulse'
+    'pipewire-alsa'
+    'realtime-privileges'
+    'rtkit'
 
     # Keyrings & Mirrorlists
     'lsd-keyring'
@@ -61,10 +65,14 @@ depends=(
     # Core OpenRC Services
     'dbus-openrc'
     'elogind-openrc'
+    'zramen-openrc'
+    'earlyoom-openrc'
+    'cronie-openrc'
+    'metalog-openrc'
     'chrony-openrc'
     'networkmanager-openrc'
-    'openssh-openrc'
-    'cryptsetup-openrc'
+    'bluez-openrc'
+    'power-profiles-daemon-openrc'
 )
 
 package() {

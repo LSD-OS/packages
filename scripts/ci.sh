@@ -100,10 +100,15 @@ run_namcap() {
     resolve_packages pkgs "$@"
 
     local failed=0
-    local pkg output
+    local pkg output rc
     for pkg in "${pkgs[@]}"; do
-        output="$(namcap "${REPO_ROOT}/${pkg}/PKGBUILD" 2>&1 || true)"
-        if [ -n "$output" ]; then
+        rc=0
+        output="$(namcap "${REPO_ROOT}/${pkg}/PKGBUILD" 2>&1)" || rc=$?
+        if [ "$rc" -ne 0 ]; then
+            [ -n "$output" ] && printf '%s\n' "$output"
+            log_err "${pkg}/PKGBUILD: namcap falhou com código de saída ${rc}"
+            failed=1
+        elif [ -n "$output" ]; then
             printf '%s\n' "$output"
             if grep -q ' E: ' <<< "$output"; then
                 log_err "${pkg}/PKGBUILD falhou no namcap (erros encontrados)"
@@ -147,7 +152,7 @@ run_shellcheck() {
                         failed=1
                     fi
                     ;;
-                "#!/"*sh*)
+                "#!/bin/sh"*|"#!/usr/bin/sh"*|"#!/bin/bash"*|"#!/usr/bin/bash"*|"#!/bin/dash"*|"#!/usr/bin/dash"*|"#!/bin/ksh"*|"#!/usr/bin/ksh"*|"#!/bin/ash"*|"#!/usr/bin/ash"*|"#!/usr/bin/env sh"*|"#!/usr/bin/env bash"*|"#!/usr/bin/env dash"*|"#!/usr/bin/env ksh"*|"#!/usr/bin/env -S sh"*|"#!/usr/bin/env -S bash"*)
                     checked=$((checked + 1))
                     if shellcheck -S warning "$file"; then
                         log_ok "${rel}"
@@ -188,76 +193,89 @@ check_pkg_checksums() {
     (
         # shellcheck disable=SC2034
         CARCH="x86_64"
-        source=()
-        sha256sums=()
-        b2sums=()
-        sha512sums=()
-        md5sums=()
+        # shellcheck disable=SC2034
+        source=() sha256sums=() b2sums=() sha512sums=() md5sums=()
+        # shellcheck disable=SC2034
+        source_x86_64=() sha256sums_x86_64=() b2sums_x86_64=() sha512sums_x86_64=() md5sums_x86_64=()
 
         # shellcheck disable=SC1091
         source "${pkg_dir}/PKGBUILD"
 
-        if [ "${#source[@]}" -eq 0 ]; then
-            exit 0
-        fi
+        verify_source_group() {
+            local suffix="$1"
+            local -n _srcs="source${suffix}"
+            local -n _sha256="sha256sums${suffix}"
+            local -n _b2="b2sums${suffix}"
+            local -n _sha512="sha512sums${suffix}"
+            local -n _md5="md5sums${suffix}"
 
-        local algo="" sum_cmd=""
-        local -a sums=()
-        if [ "${#sha256sums[@]}" -gt 0 ]; then
-            algo="sha256sums"; sum_cmd="sha256sum"; sums=("${sha256sums[@]}")
-        elif [ "${#b2sums[@]}" -gt 0 ]; then
-            algo="b2sums"; sum_cmd="b2sum"; sums=("${b2sums[@]}")
-        elif [ "${#sha512sums[@]}" -gt 0 ]; then
-            algo="sha512sums"; sum_cmd="sha512sum"; sums=("${sha512sums[@]}")
-        elif [ "${#md5sums[@]}" -gt 0 ]; then
-            algo="md5sums"; sum_cmd="md5sum"; sums=("${md5sums[@]}")
-        else
-            echo "  [ERRO] ${pkg}/PKGBUILD: source=() definido sem array de checksums" >&2
-            exit 1
-        fi
+            if [ "${#_srcs[@]}" -eq 0 ]; then
+                return 0
+            fi
 
-        if [ "${#sums[@]}" -ne "${#source[@]}" ]; then
-            echo "  [ERRO] ${pkg}/PKGBUILD: ${algo} (${#sums[@]}) diverge de source (${#source[@]})" >&2
-            exit 1
-        fi
-
-        local failed=0 i entry uri expected actual
-        for i in "${!source[@]}"; do
-            entry="${source[$i]}"
-            if [[ "$entry" == *"::"* ]]; then
-                uri="${entry#*::}"
+            local algo="" sum_cmd=""
+            local -a sums=()
+            if [ "${#_sha256[@]}" -gt 0 ]; then
+                algo="sha256sums${suffix}"; sum_cmd="sha256sum"; sums=("${_sha256[@]}")
+            elif [ "${#_b2[@]}" -gt 0 ]; then
+                algo="b2sums${suffix}"; sum_cmd="b2sum"; sums=("${_b2[@]}")
+            elif [ "${#_sha512[@]}" -gt 0 ]; then
+                algo="sha512sums${suffix}"; sum_cmd="sha512sum"; sums=("${_sha512[@]}")
+            elif [ "${#_md5[@]}" -gt 0 ]; then
+                algo="md5sums${suffix}"; sum_cmd="md5sum"; sums=("${_md5[@]}")
             else
-                uri="$entry"
+                echo "  [ERRO] ${pkg}/PKGBUILD: source${suffix}=() definido sem array de checksums" >&2
+                return 1
             fi
 
-            # Ignora fontes remotas (http/https/git+https/etc.) na verificação offline
-            if [[ "$uri" == *"://"* ]]; then
-                continue
+            if [ "${#sums[@]}" -ne "${#_srcs[@]}" ]; then
+                echo "  [ERRO] ${pkg}/PKGBUILD: ${algo} (${#sums[@]}) diverge de source${suffix} (${#_srcs[@]})" >&2
+                return 1
             fi
 
-            expected="${sums[$i]}"
-            if [ ! -f "${pkg_dir}/${uri}" ]; then
-                echo "  [ERRO] ${pkg}/PKGBUILD: arquivo local ausente: ${uri}" >&2
-                failed=1
-                continue
-            fi
+            local group_failed=0 i entry uri expected actual
+            for i in "${!_srcs[@]}"; do
+                entry="${_srcs[$i]}"
+                if [[ "$entry" == *"::"* ]]; then
+                    uri="${entry#*::}"
+                else
+                    uri="$entry"
+                fi
 
-            if [ "$expected" = "SKIP" ]; then
-                echo "  [ERRO] ${pkg}/PKGBUILD: arquivo local '${uri}' usa 'SKIP' (rode './scripts/ci.sh updpkgsums ${pkg}')" >&2
-                failed=1
-                continue
-            fi
+                # Ignora fontes remotas (http/https/git+https/etc.) na verificação offline
+                if [[ "$uri" == *"://"* ]]; then
+                    continue
+                fi
 
-            actual="$("$sum_cmd" "${pkg_dir}/${uri}" | awk '{print $1}')"
-            if [ "$actual" != "$expected" ]; then
-                echo "  [ERRO] ${pkg}/PKGBUILD: checksum inválido para '${uri}' (${algo})" >&2
-                echo "         esperado: ${expected}" >&2
-                echo "         atual:    ${actual}" >&2
-                echo "         rode './scripts/ci.sh updpkgsums ${pkg}' para atualizar" >&2
-                failed=1
-            fi
-        done
+                expected="${sums[$i]}"
+                if [ ! -f "${pkg_dir}/${uri}" ]; then
+                    echo "  [ERRO] ${pkg}/PKGBUILD: arquivo local ausente: ${uri}" >&2
+                    group_failed=1
+                    continue
+                fi
 
+                if [ "$expected" = "SKIP" ]; then
+                    echo "  [ERRO] ${pkg}/PKGBUILD: arquivo local '${uri}' usa 'SKIP' (rode './scripts/ci.sh updpkgsums ${pkg}')" >&2
+                    group_failed=1
+                    continue
+                fi
+
+                actual="$("$sum_cmd" "${pkg_dir}/${uri}" | awk '{print $1}')"
+                if [ "$actual" != "$expected" ]; then
+                    echo "  [ERRO] ${pkg}/PKGBUILD: checksum inválido para '${uri}' (${algo})" >&2
+                    echo "         esperado: ${expected}" >&2
+                    echo "         atual:    ${actual}" >&2
+                    echo "         rode './scripts/ci.sh updpkgsums ${pkg}' para atualizar" >&2
+                    group_failed=1
+                fi
+            done
+
+            return "$group_failed"
+        }
+
+        local failed=0
+        verify_source_group "" || failed=1
+        verify_source_group "_${CARCH}" || failed=1
         exit "$failed"
     )
 }
@@ -283,11 +301,14 @@ run_checksums() {
 pkg_has_remote_sources() {
     local pkg_dir="$1"
     (
+        # shellcheck disable=SC2034
+        CARCH="x86_64"
         source=()
+        source_x86_64=()
         # shellcheck disable=SC1091
         source "${pkg_dir}/PKGBUILD"
         local entry uri
-        for entry in "${source[@]}"; do
+        for entry in "${source[@]}" "${source_x86_64[@]}"; do
             if [[ "$entry" == *"::"* ]]; then
                 uri="${entry#*::}"
             else
@@ -380,10 +401,10 @@ run_build() {
 
                 pacman-key --init >/dev/null 2>&1 || true
                 pacman-key --populate archlinux >/dev/null 2>&1
-                pacman -Sy --noconfirm archlinux-keyring >/dev/null
+                pacman -Sy --noconfirm --disable-download-timeout archlinux-keyring >/dev/null
 
                 # Importa e confia localmente apenas nos fingerprints fixos oficiais
-                # (Chaotic-AUR, Artix Buildbot, CachyOS) — nunca usar SigLevel = Never.
+                # (Chaotic-AUR, Artix Buildbot, CachyOS, LSD_OS) — nunca usar SigLevel = Never.
                 pacman-key --recv-keys \
                     EF925EA60F33D0CB85C44AD13056513887B78AEB \
                     0A3EB6BB142C56653300420C1247D995F165BBAC \
@@ -393,38 +414,62 @@ run_build() {
                 pacman-key --lsign-key 0A3EB6BB142C56653300420C1247D995F165BBAC >/dev/null
                 pacman-key --lsign-key 882DCFE48E2051D48E2562ABF3B607488DB35A47 >/dev/null
 
-                cat >> /etc/pacman.conf << "PACMAN_EOF"
+                if [ -f /repo/lsd-keyring/lsd.key ]; then
+                    pacman-key --add /repo/lsd-keyring/lsd.key >/dev/null
+                    pacman-key --lsign-key ACED28D796B1606F89CCB0C71BE789704B4B4D36 >/dev/null
+                fi
+
+                # Precedência LSD_OS + Artix ANTES de Arch [extra] (sem [core] do Arch)
+                # para que pacotes sem systemd (ex: budgie-session de [lsd], *-openrc de [world]/[galaxy])
+                # tenham prioridade sobre equivalentes com systemd do Arch.
+                cat > /etc/pacman.conf << "PACMAN_EOF"
+[options]
+Architecture = auto
+ParallelDownloads = 5
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+IgnorePkg = runit runit-rc s6 s6-rc dinit dinit-rc systemd systemd-libs systemd-sysvcompat
+
+[lsd]
+Server = https://raw.githubusercontent.com/LSD-OS/repository/main/x86_64/
 
 [system]
-SigLevel = Required DatabaseOptional
 Server = https://mirrors.dotsrc.org/artix-linux/repos/system/os/x86_64
 Server = https://mirror.pascalpuffke.de/artix-linux/system/os/x86_64
 
 [world]
-SigLevel = Required DatabaseOptional
 Server = https://mirrors.dotsrc.org/artix-linux/repos/world/os/x86_64
 Server = https://mirror.pascalpuffke.de/artix-linux/world/os/x86_64
 
 [galaxy]
-SigLevel = Required DatabaseOptional
 Server = https://mirrors.dotsrc.org/artix-linux/repos/galaxy/os/x86_64
 Server = https://mirror.pascalpuffke.de/artix-linux/galaxy/os/x86_64
 
 [chaotic-aur]
-SigLevel = Required DatabaseOptional
 Server = https://cdn-mirror.chaotic.cx/chaotic-aur/x86_64
 Server = https://geo-mirror.chaotic.cx/chaotic-aur/x86_64
 
 [cachyos]
-SigLevel = Required DatabaseOptional
 Server = https://cdn77.cachyos.org/repo/x86_64/cachyos
 Server = https://us.cachyos.org/repo/x86_64/cachyos
+
+[extra]
+Server = https://geo.mirror.pkgbuild.com/extra/os/x86_64
+Server = https://mirror.rackspace.com/archlinux/extra/os/x86_64
 PACMAN_EOF
 
-                pacman -Sy --noconfirm artix-keyring chaotic-keyring cachyos-keyring >/dev/null
+                pacman -Sy --noconfirm --disable-download-timeout artix-keyring chaotic-keyring cachyos-keyring >/dev/null
                 pacman-key --populate artix chaotic cachyos >/dev/null
 
-                pacman -Syu --noconfirm base-devel sudo git namcap >/dev/null
+                # Converte o container base Arch para Artix OpenRC (remove systemd/systemd-libs)
+                # e reinstala os pacotes do [system] que linkam contra libelogind/libudev.
+                pacman -Rdd --noconfirm systemd systemd-libs systemd-sysvcompat dbus-broker dbus-broker-units >/dev/null 2>&1 || true
+                pacman -Syu --noconfirm --disable-download-timeout \
+                    system/base system/pacman system/pam system/pambase \
+                    system/util-linux system/util-linux-libs system/procps-ng \
+                    system/dbus system/device-mapper system/libusb system/pciutils \
+                    openrc udev libudev elogind libelogind elogind-openrc dbus-openrc \
+                    base-devel sudo git namcap >/dev/null
                 printf "\nOPTIONS+=(!debug)\n" >> /etc/makepkg.conf
 
                 useradd -m builder
@@ -488,8 +533,13 @@ PACMAN_EOF
                 namcap_failed=0
                 for artifact in "${built_pkgs[@]}"; do
                     echo "--- $(basename "$artifact") ---"
-                    out="$(namcap "$artifact" 2>&1 || true)"
-                    if [ -n "$out" ]; then
+                    rc=0
+                    out="$(namcap "$artifact" 2>&1)" || rc=$?
+                    if [ "$rc" -ne 0 ]; then
+                        [ -n "$out" ] && printf "%s\n" "$out"
+                        echo "  [ERRO] namcap falhou com código de saída ${rc}" >&2
+                        namcap_failed=1
+                    elif [ -n "$out" ]; then
                         printf "%s\n" "$out"
                         if grep -q " E: " <<< "$out"; then
                             namcap_failed=1

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: "Pacote(s) para compilar (separados por vírgula; vazio = apenas lint ou auto-detecção)"
+        description: "Pacote(s) para compilar (separados por vírgula; vazio = apenas lint)"
         type: string
         required: false
         default: ""
