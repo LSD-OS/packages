@@ -1,7 +1,7 @@
 # Maintainer: LSD_OS Team
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=53
+pkgrel=54
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 license=('GPL3')
@@ -35,7 +35,6 @@ package() {
     install -m 755 "${startdir}/usr/bin/lsd-install-limine" "${pkgdir}/usr/bin/lsd-install-limine"
     install -m 755 "${startdir}/usr/bin/lsd-sync-autologin" "${pkgdir}/usr/bin/lsd-sync-autologin"
     install -m 755 "${startdir}/usr/bin/lsd-apply-package-selection" "${pkgdir}/usr/bin/lsd-apply-package-selection"
-    install -m 755 "${startdir}/usr/bin/lsd-sync-live-to-target" "${pkgdir}/usr/bin/lsd-sync-live-to-target"
 
     install -d "${pkgdir}/usr/share/applications"
     install -m 644 "${startdir}/usr/share/applications/lsd-calamares.desktop" "${pkgdir}/usr/share/applications/lsd-calamares.desktop"
