@@ -67,6 +67,25 @@ user_exists_in_target() {
     fi
 }
 
+# Imprime o dispositivo dm-crypt subjacente (/dev/mapper/...) se o bloco for LUKS
+# (direto ou LVM-sobre-LUKS). Retorna 1 para partições comuns ou LVM puro sem LUKS.
+find_luks_crypt_dev() {
+    local dev="$1"
+    [ -n "$dev" ] || return 1
+    local dev_type crypt_dev
+    dev_type=$(lsblk -ndo TYPE "$dev" 2>/dev/null | head -n 1 || true)
+    if [ "$dev_type" = "crypt" ]; then
+        printf '%s\n' "$dev"
+        return 0
+    fi
+    crypt_dev=$(lsblk -s -nrpo TYPE,NAME "$dev" 2>/dev/null | awk '$1 == "crypt" {print $2; exit}' || true)
+    if [ -n "$crypt_dev" ]; then
+        printf '%s\n' "$crypt_dev"
+        return 0
+    fi
+    return 1
+}
+
 # ==============================================================================
 # Subcomando: hardware (detecção de CPU microcode e GPU via chwd)
 # ==============================================================================
@@ -289,7 +308,6 @@ cmd_configure_de() {
     # 4. Limpa qualquer autologin remanescente do liveuser (sem sobrescrever o que o
     # módulo displaymanager do Calamares configurou para SDDM, GDM ou LightDM)
     local cosmic_toml="${SYSROOT}/etc/greetd/cosmic-greeter.toml"
-    local greetd_toml="${SYSROOT}/etc/greetd/config.toml"
 
     strip_cosmic_initial_session "$cosmic_toml"
 
@@ -304,19 +322,33 @@ cmd_configure_de() {
         sed -i '/^autologin-user=liveuser$/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
     fi
 
-    # 5. Sincroniza autologin do greetd -> cosmic-greeter.toml (único DM que o
-    # módulo displaymanager do Calamares não configura diretamente)
-    if [ "$DE_DISPLAY_MANAGER" = "greetd-cosmic" ] && [ -f "$cosmic_toml" ] && [ -f "$greetd_toml" ]; then
-        if grep -q '^\[initial_session\]' "$greetd_toml"; then
-            local autologin_user
-            autologin_user=$(grep -A 3 '^\[initial_session\]' "$greetd_toml" \
-                | awk -F'=' '/user/ {gsub(/[ "]/, "", $2); print $2; exit}' || true)
-            if [ -n "$autologin_user" ] && [ "$autologin_user" != "liveuser" ] && user_exists_in_target "$autologin_user"; then
-                echo "==> Sincronizando autologin COSMIC (cosmic-greeter.toml) para o usuário: ${autologin_user}"
-                printf '\n[initial_session]\ncommand = "%s"\nuser = "%s"\n' \
-                    "${DE_SESSION_COMMAND:-/usr/bin/start-cosmic}" \
-                    "$autologin_user" >> "$cosmic_toml"
+    # 5. Configura autologin diretamente em cosmic-greeter.toml para o COSMIC
+    # (o módulo displaymanager/DMgreetd do Calamares não suporta cosmic-greeter.toml nem COSMIC)
+    if [ "$DE_DISPLAY_MANAGER" = "greetd-cosmic" ] && [ -f "$cosmic_toml" ]; then
+        local autologin_user=""
+        if [ -n "${LSD_AUTOLOGIN_USER+x}" ]; then
+            autologin_user="${LSD_AUTOLOGIN_USER}"
+        elif [ -r "${SYSROOT}/etc/group" ]; then
+            local grp_members member
+            grp_members=$(awk -F: '$1 == "autologin" {print $4; exit}' "${SYSROOT}/etc/group" || true)
+            if [ -n "$grp_members" ]; then
+                IFS=',' read -ra _al_members <<< "$grp_members"
+                for member in "${_al_members[@]}"; do
+                    if [ -n "$member" ] && [ "$member" != "liveuser" ] && user_exists_in_target "$member"; then
+                        autologin_user="$member"
+                        break
+                    fi
+                done
             fi
+        fi
+
+        if [[ "$autologin_user" =~ ^[a-z_][a-z0-9_-]*$ ]] \
+            && [ "$autologin_user" != "liveuser" ] \
+            && user_exists_in_target "$autologin_user"; then
+            echo "==> Configurando autologin COSMIC (cosmic-greeter.toml) para o usuário: ${autologin_user}"
+            printf '\n[initial_session]\ncommand = "%s"\nuser = "%s"\n' \
+                "${DE_SESSION_COMMAND:-/usr/bin/start-cosmic}" \
+                "$autologin_user" >> "$cosmic_toml"
         fi
     fi
 
@@ -341,8 +373,8 @@ cmd_install_limine() {
     echo "==> Instalando Limine Bootloader (modo: ${firmware_mode^^})..."
 
     local root_dev root_uuid
-    root_dev=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
-    root_uuid=$(findmnt -n -o UUID / 2>/dev/null || true)
+    root_dev=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
+    root_uuid=$(findmnt -n -o UUID "${SYSROOT:-/}" 2>/dev/null || true)
     if [ -z "$root_uuid" ] && [ -n "$root_dev" ]; then
         root_uuid=$(blkid -s UUID -o value "$root_dev" 2>/dev/null || true)
     fi
@@ -406,10 +438,10 @@ cmd_install_limine() {
 
         local boot_dev=""
         if mountpoint -q "${SYSROOT}/boot" 2>/dev/null; then
-            boot_dev=$(findmnt -n -o SOURCE /boot 2>/dev/null | sed 's/\[.*\]//' || true)
+            boot_dev=$(findmnt -n -o SOURCE "${SYSROOT}/boot" 2>/dev/null | sed 's/\[.*\]//' || true)
             boot_prefix=""
         else
-            if [[ "$root_dev" == /dev/mapper/* ]]; then
+            if find_luks_crypt_dev "$root_dev" >/dev/null; then
                 echo "ERRO: Instalação Legacy BIOS com raiz criptografada (LUKS) requer partição /boot separada e não criptografada." >&2
                 exit 1
             fi
@@ -520,17 +552,38 @@ else
     LIMINE_CONF_PATH="${LIMINE_CONF_PATH:-/boot/limine/limine.conf}"
 fi
 
-# Detecta raiz, LUKS e Btrfs subvolume dinamicamente
-ROOT_DEV=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
-ROOT_UUID=$(findmnt -n -o UUID / 2>/dev/null || true)
+# Detecta raiz, LUKS (direto ou LVM-sobre-LUKS) e Btrfs subvolume dinamicamente
+find_luks_crypt_dev() {
+    local dev="$1"
+    [ -n "$dev" ] || return 1
+    local dev_type crypt_dev
+    dev_type=$(lsblk -ndo TYPE "$dev" 2>/dev/null | head -n 1 || true)
+    if [ "$dev_type" = "crypt" ]; then
+        printf '%s\n' "$dev"
+        return 0
+    fi
+    crypt_dev=$(lsblk -s -nrpo TYPE,NAME "$dev" 2>/dev/null | awk '$1 == "crypt" {print $2; exit}' || true)
+    if [ -n "$crypt_dev" ]; then
+        printf '%s\n' "$crypt_dev"
+        return 0
+    fi
+    return 1
+}
+
+ROOT_DEV=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
+ROOT_UUID=$(findmnt -n -o UUID "${SYSROOT:-/}" 2>/dev/null || true)
 if [ -z "$ROOT_UUID" ] && [ -n "$ROOT_DEV" ]; then
     ROOT_UUID=$(blkid -s UUID -o value "$ROOT_DEV" 2>/dev/null || true)
 fi
 
 LUKS_ARGS=""
 ROOT_ARG=""
-if [[ "$ROOT_DEV" == /dev/mapper/* ]]; then
-    MAPPER_NAME="${ROOT_DEV#/dev/mapper/}"
+CRYPT_DEV=$(find_luks_crypt_dev "$ROOT_DEV" || true)
+if [ -n "$CRYPT_DEV" ]; then
+    MAPPER_NAME="${CRYPT_DEV#/dev/mapper/}"
+    if [ "$MAPPER_NAME" = "$CRYPT_DEV" ]; then
+        MAPPER_NAME=$(basename "$CRYPT_DEV")
+    fi
     LUKS_UUID=""
 
     if [ -f "${SYSROOT}/etc/crypttab" ]; then
@@ -538,19 +591,27 @@ if [[ "$ROOT_DEV" == /dev/mapper/* ]]; then
     fi
 
     if [ -z "$LUKS_UUID" ]; then
-        UNDERLYING_DEV=$(lsblk -no PKNAME "$ROOT_DEV" 2>/dev/null | head -n 1 || true)
+        UNDERLYING_DEV=$(lsblk -no PKNAME "$CRYPT_DEV" 2>/dev/null | head -n 1 || true)
         if [ -n "$UNDERLYING_DEV" ] && [ -b "/dev/${UNDERLYING_DEV}" ]; then
             LUKS_UUID=$(blkid -s UUID -o value "/dev/${UNDERLYING_DEV}" 2>/dev/null || true)
         fi
     fi
 
     if [ -z "$LUKS_UUID" ]; then
-        echo "ERRO: Raiz LUKS (${ROOT_DEV}) detectada, mas não foi possível determinar o UUID da partição criptografada." >&2
+        echo "ERRO: Raiz LUKS (${CRYPT_DEV}) detectada, mas não foi possível determinar o UUID da partição criptografada." >&2
         exit 1
     fi
 
     LUKS_ARGS="rd.luks.name=${LUKS_UUID}=${MAPPER_NAME} "
-    ROOT_ARG="root=/dev/mapper/${MAPPER_NAME}"
+    if [ "$CRYPT_DEV" = "$ROOT_DEV" ]; then
+        ROOT_ARG="root=/dev/mapper/${MAPPER_NAME}"
+    else
+        if [ -z "$ROOT_UUID" ]; then
+            echo "ERRO: Não foi possível obter o UUID do volume raiz (${ROOT_DEV}) sobre LUKS." >&2
+            exit 1
+        fi
+        ROOT_ARG="root=UUID=${ROOT_UUID}"
+    fi
 else
     if [ -z "$ROOT_UUID" ]; then
         echo "ERRO: Não foi possível obter o UUID da partição raiz (${ROOT_DEV:-desconhecida})." >&2
@@ -559,10 +620,10 @@ else
     ROOT_ARG="root=UUID=${ROOT_UUID}"
 fi
 
-ROOT_FSTYPE=$(findmnt -n -o FSTYPE / 2>/dev/null || true)
+ROOT_FSTYPE=$(findmnt -n -o FSTYPE "${SYSROOT:-/}" 2>/dev/null || true)
 ROOT_FLAGS=""
 if [ "$ROOT_FSTYPE" = "btrfs" ]; then
-    SUBVOL=$(findmnt -n -o FSROOT / 2>/dev/null || true)
+    SUBVOL=$(findmnt -n -o FSROOT "${SYSROOT:-/}" 2>/dev/null || true)
     if [ -n "$SUBVOL" ] && [ "$SUBVOL" != "/" ]; then
         ROOT_FLAGS="rootflags=subvol=${SUBVOL} "
     fi
@@ -776,18 +837,28 @@ HOOK_EOF
     LSD_SYSROOT="$SYSROOT" "${SYSROOT}/usr/local/bin/lsd-limine-sync"
 
     # Em modo UEFI, registra a entrada NVRAM no firmware
-    if [ "$firmware_mode" = "uefi" ] && command -v efibootmgr >/dev/null 2>&1; then
-        local esp_dev pkname partnum disk
-        esp_dev=$(findmnt -n -o SOURCE "$esp_dir" 2>/dev/null | sed 's/\[.*\]//' || true)
-        if [ -n "$esp_dev" ]; then
-            pkname=$(lsblk -no PKNAME "$esp_dev" 2>/dev/null | head -n 1 || true)
-            partnum=$(lsblk -no PARTN "$esp_dev" 2>/dev/null | head -n 1 || true)
-            if [ -n "$pkname" ] && [ -b "/dev/${pkname}" ] && [ -n "$partnum" ]; then
-                disk="/dev/${pkname}"
-                echo "==> Registrando entrada UEFI no NVRAM (${disk} p${partnum})..."
-                efibootmgr -c -d "$disk" -p "$partnum" -L "LSD_OS (Limine)" -l "\\EFI\\LSD_OS\\BOOTX64.EFI" \
-                    || echo "Aviso: efibootmgr falhou ao registrar entrada NVRAM; o boot pode depender do fallback UEFI." >&2
+    if [ "$firmware_mode" = "uefi" ]; then
+        if command -v efibootmgr >/dev/null 2>&1; then
+            local esp_dev pkname partnum disk old_bootnum
+            esp_dev=$(findmnt -n -o SOURCE "${SYSROOT}${esp_dir}" 2>/dev/null | sed 's/\[.*\]//' || true)
+            if [ -n "$esp_dev" ]; then
+                pkname=$(lsblk -no PKNAME "$esp_dev" 2>/dev/null | head -n 1 || true)
+                partnum=$(lsblk -no PARTN "$esp_dev" 2>/dev/null | head -n 1 || true)
+                if [ -n "$pkname" ] && [ -b "/dev/${pkname}" ] && [ -n "$partnum" ]; then
+                    disk="/dev/${pkname}"
+                    # Remove entradas antigas "LSD_OS (Limine)" para evitar duplicação em reinstalações
+                    while IFS= read -r old_bootnum; do
+                        [ -n "$old_bootnum" ] || continue
+                        efibootmgr -b "$old_bootnum" -B >/dev/null 2>&1 || true
+                    done < <(efibootmgr 2>/dev/null \
+                        | awk '/^Boot[0-9A-Fa-f]{4}\*?[[:space:]]+LSD_OS \(Limine\)([[:space:]]|$)/ {sub(/^Boot/, "", $1); sub(/\*$/, "", $1); print $1}')
+                    echo "==> Registrando entrada UEFI no NVRAM (${disk} p${partnum})..."
+                    efibootmgr -c -d "$disk" -p "$partnum" -L "LSD_OS (Limine)" -l "\\EFI\\LSD_OS\\BOOTX64.EFI" \
+                        || echo "Aviso: efibootmgr falhou ao registrar entrada NVRAM; o boot pode depender do fallback UEFI." >&2
+                fi
             fi
+        else
+            echo "Aviso: efibootmgr não encontrado; não foi possível registrar entrada UEFI no NVRAM (dual-boot UEFI pode não exibir LSD_OS)." >&2
         fi
     fi
 
@@ -801,7 +872,7 @@ cmd_finalize() {
     echo "==> Finalizando configuração do LSD_OS..."
 
     # 1. Configura a Desktop Environment (pacotes online opcionais, XKB COSMIC, hook, autologin COSMIC)
-    cmd_configure_de || true
+    cmd_configure_de
 
     # 2. Se docker foi selecionado no netinstall, adiciona usuários normais ao grupo docker
     # (o serviço OpenRC docker já é habilitado pelo módulo services-openrc do Calamares)
@@ -826,7 +897,7 @@ cmd_finalize() {
     # 4. Remove usuário liveuser e arquivos exclusivos do ambiente Live
     userdel -r liveuser 2>/dev/null || true
     sed -i '/liveuser/d' /etc/sudoers 2>/dev/null || true
-    rm -f /etc/sudoers.d/liveuser
+    rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/10-liveuser
     rm -f /etc/ssh/sshd_config.d/10-archiso.conf
     rm -f /etc/xdg/autostart/calamares.desktop \
           /etc/skel/.config/autostart/calamares.desktop \
@@ -843,16 +914,19 @@ cmd_finalize() {
 
     # 5. Remove scripts init exclusivos da LiveISO (runlevels já gerenciados pelo services-openrc)
     # e garante keyring único do pacman
-    rm -f /etc/runlevels/boot/artix-live /etc/init.d/artix-live \
-          /etc/runlevels/boot/pacman-init /etc/init.d/pacman-init \
-          /etc/runlevels/boot/gnupg-mount /etc/init.d/gnupg-mount \
+    rm -f /etc/runlevels/default/artix-live /etc/runlevels/boot/artix-live /etc/init.d/artix-live \
+          /etc/runlevels/default/pacman-init /etc/runlevels/boot/pacman-init /etc/init.d/pacman-init \
+          /etc/runlevels/default/lsd-pacman-init /etc/runlevels/boot/lsd-pacman-init /etc/init.d/lsd-pacman-init \
+          /etc/runlevels/default/gnupg-mount /etc/runlevels/boot/gnupg-mount /etc/init.d/gnupg-mount \
           /etc/runlevels/boot/agetty.tty1
-    if [ ! -f /etc/pacman.d/gnupg/pubring.gpg ]; then
+    if [ ! -f /etc/pacman.d/gnupg/.lsd-populated ] || [ ! -s /etc/pacman.d/gnupg/trustdb.gpg ]; then
         echo "==> Inicializando keyring único do pacman no sistema instalado..."
         rm -rf /etc/pacman.d/gnupg
         pacman-key --init
         pacman-key --populate lsd archlinux artix chaotic
+        touch /etc/pacman.d/gnupg/.lsd-populated
     fi
+    gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
 
     # 6. Configura booster (/etc/booster.yaml) e gera imagens ANTES de remover mkinitcpio ou /boot/initramfs-*.img
     echo "==> Verificando booster e gerando initramfs..."
@@ -866,8 +940,8 @@ cmd_finalize() {
     fi
 
     local root_src
-    root_src=$(findmnt -n -o SOURCE / 2>/dev/null | sed 's/\[.*\]//' || true)
-    if [[ "$root_src" == /dev/mapper/* ]]; then
+    root_src=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
+    if find_luks_crypt_dev "$root_src" >/dev/null; then
         cat << 'BOOSTER_EOF' > /etc/booster.yaml
 compression: zstd
 vconsole: true
@@ -931,6 +1005,7 @@ BOOSTER_EOF
         calamares-extensions \
         calamares
     rm -rf /etc/calamares /etc/sudoers.d/calamares
+    gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
 
     echo "==> Finalização do LSD_OS concluída com sucesso."
 }

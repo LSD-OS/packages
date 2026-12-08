@@ -8,7 +8,10 @@
 #include "utils/Retranslator.h"
 
 #include <QButtonGroup>
+#include <QByteArray>
 #include <QCheckBox>
+#include <QDir>
+#include <QFileDevice>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QHash>
@@ -18,6 +21,8 @@
 #include <QNetworkReply>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QTemporaryFile>
+#include <QUuid>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -43,7 +48,6 @@ NetworkPage::NetworkPage( QWidget* parent )
     m_actionProcess->setProcessEnvironment( env );
     m_scanProcess->setProcessEnvironment( env );
 
-    connect( m_actionProcess, &QProcess::started, this, &NetworkPage::onActionProcessStarted );
     connect( m_actionProcess, &QProcess::errorOccurred, this, &NetworkPage::onActionProcessError );
     connect( m_actionProcess,
              QOverload< int, QProcess::ExitStatus >::of( &QProcess::finished ),
@@ -63,8 +67,26 @@ NetworkPage::NetworkPage( QWidget* parent )
 
 NetworkPage::~NetworkPage()
 {
+    auto stopProcess = []( QProcess* proc ) {
+        if ( !proc )
+        {
+            return;
+        }
+        proc->disconnect();
+        if ( proc->state() != QProcess::NotRunning )
+        {
+            proc->terminate();
+            if ( !proc->waitForFinished( 500 ) )
+            {
+                proc->kill();
+                proc->waitForFinished( 500 );
+            }
+        }
+    };
+    stopProcess( m_actionProcess );
+    stopProcess( m_scanProcess );
     cancelInternetCheck();
-    clearPendingWifiPassword();
+    clearWifiPasswdFile();
 }
 
 void NetworkPage::setupUi()
@@ -485,9 +507,13 @@ void NetworkPage::updateStatusBanner()
         return;
     }
 
-    if ( isConnected() && m_internetStatus != InternetStatus::Unreachable )
+    if ( isConnected() && m_internetStatus == InternetStatus::Reachable )
     {
         m_statusBanner->setText( tr( "Status: Connected to the internet." ) );
+    }
+    else if ( isConnected() && ( m_internetStatus == InternetStatus::Checking || m_internetStatus == InternetStatus::Unknown ) )
+    {
+        m_statusBanner->setText( tr( "Connecting to network..." ) );
     }
     else
     {
@@ -532,7 +558,7 @@ bool NetworkPage::canProceed() const
     {
         return true;
     }
-    return isConnected();
+    return isConnected() && m_internetStatus != InternetStatus::Unreachable;
 }
 
 QString NetworkPage::summaryText() const
@@ -568,7 +594,8 @@ void NetworkPage::onConnectWired()
     {
         return;
     }
-    clearPendingWifiPassword();
+    clearWifiPasswdFile();
+    m_pendingWifiConnUuid.clear();
     m_lastError.clear();
     m_busy = true;
     updateUiState();
@@ -726,26 +753,128 @@ void NetworkPage::onConnectWifi()
     QString password = m_passwordEdit->text();
     password.remove( QLatin1Char( '\r' ) );
     password.remove( QLatin1Char( '\n' ) );
-    const bool sendPasswordViaStdin = isSecured && !password.isEmpty();
+    const bool usePasswdFile = isSecured && !password.isEmpty();
+
+    clearWifiPasswdFile();
+    m_pendingWifiConnUuid.clear();
 
     QStringList args;
-    if ( sendPasswordViaStdin )
+    if ( usePasswdFile )
     {
-        args << QStringLiteral( "--ask" );
-    }
-    args << QStringLiteral( "device" ) << QStringLiteral( "wifi" ) << QStringLiteral( "connect" ) << net.ssid;
-    if ( !m_wifiDevice.isEmpty() )
-    {
-        args << QStringLiteral( "ifname" ) << m_wifiDevice;
-    }
+        const bool hasWpa1Or2 = net.security.contains( QStringLiteral( "WPA1" ), Qt::CaseInsensitive )
+            || net.security.contains( QStringLiteral( "WPA2" ), Qt::CaseInsensitive );
+        const bool hasWpa3OrSae = net.security.contains( QStringLiteral( "SAE" ), Qt::CaseInsensitive )
+            || net.security.contains( QStringLiteral( "WPA3" ), Qt::CaseInsensitive );
+        const bool isWepOnly = net.security.contains( QStringLiteral( "WEP" ), Qt::CaseInsensitive )
+            && !net.security.contains( QStringLiteral( "WPA" ), Qt::CaseInsensitive ) && !hasWpa3OrSae;
 
-    clearPendingWifiPassword();
-    if ( sendPasswordViaStdin )
-    {
-        m_pendingWifiPassword = password.toUtf8();
-        m_pendingWifiPassword.append( '\n' );
+        QString keyMgmt = QStringLiteral( "wpa-psk" );
+        QString secretProp = QStringLiteral( "802-11-wireless-security.psk" );
+        if ( isWepOnly )
+        {
+            keyMgmt = QStringLiteral( "none" );
+            secretProp = QStringLiteral( "802-11-wireless-security.wep-key0" );
+        }
+        else if ( hasWpa3OrSae && !hasWpa1Or2 )
+        {
+            keyMgmt = QStringLiteral( "sae" );
+        }
+
+        // Write password into a 0600 temporary file (never pass secrets via argv or --ask pipe)
+        auto tmpFile = std::make_unique< QTemporaryFile >(
+            QDir::tempPath() + QStringLiteral( "/lsd-nm-passwd-XXXXXX" ) );
+        tmpFile->setAutoRemove( true );
+        if ( !tmpFile->open() )
+        {
+            password.fill( QLatin1Char( '\0' ) );
+            m_lastError = tmpFile->errorString();
+            cWarning() << "lsdnetwork: failed to create temporary passwd-file:" << m_lastError;
+            updateUiState();
+            emit statusChanged();
+            return;
+        }
+        tmpFile->setPermissions( QFileDevice::ReadOwner | QFileDevice::WriteOwner );
+
+        QByteArray payload = secretProp.toUtf8() + ':' + password.toUtf8() + '\n';
+        password.fill( QLatin1Char( '\0' ) );
+        const qint64 written = tmpFile->write( payload );
+        payload.fill( '\0' );
+        payload.clear();
+        if ( written < 0 || !tmpFile->flush() )
+        {
+            m_lastError = tmpFile->errorString();
+            cWarning() << "lsdnetwork: failed to write temporary passwd-file:" << m_lastError;
+            tmpFile->close();
+            updateUiState();
+            emit statusChanged();
+            return;
+        }
+
+        // Remove any stale profile with the same SSID name before creating a clean one
+        {
+            QProcess delProc;
+            delProc.setProcessEnvironment( nmcliEnvironment() );
+            delProc.start( QStringLiteral( "nmcli" ),
+                           { QStringLiteral( "connection" ),
+                             QStringLiteral( "delete" ),
+                             QStringLiteral( "id" ),
+                             net.ssid } );
+            delProc.waitForFinished( 3000 );
+        }
+
+        const QString connUuid = QUuid::createUuid().toString( QUuid::WithoutBraces );
+        QStringList addArgs = { QStringLiteral( "connection" ),
+                                QStringLiteral( "add" ),
+                                QStringLiteral( "type" ),
+                                QStringLiteral( "wifi" ),
+                                QStringLiteral( "con-name" ),
+                                net.ssid,
+                                QStringLiteral( "connection.uuid" ),
+                                connUuid,
+                                QStringLiteral( "ssid" ),
+                                net.ssid,
+                                QStringLiteral( "wifi-sec.key-mgmt" ),
+                                keyMgmt };
+        if ( !m_wifiDevice.isEmpty() )
+        {
+            addArgs << QStringLiteral( "ifname" ) << m_wifiDevice;
+        }
+
+        QProcess addProc;
+        addProc.setProcessEnvironment( nmcliEnvironment() );
+        addProc.start( QStringLiteral( "nmcli" ), addArgs );
+        if ( !addProc.waitForFinished( 4000 ) || addProc.exitStatus() != QProcess::NormalExit || addProc.exitCode() != 0 )
+        {
+            const QString err = QString::fromUtf8( addProc.readAllStandardError() ).trimmed();
+            m_lastError = err.isEmpty() ? addProc.errorString() : err;
+            cWarning() << "lsdnetwork: failed to create Wi-Fi connection profile:" << m_lastError;
+            m_wifiPasswdFile = std::move( tmpFile );
+            clearWifiPasswdFile();
+            updateUiState();
+            emit statusChanged();
+            return;
+        }
+
+        m_wifiPasswdFile = std::move( tmpFile );
+        m_pendingWifiConnUuid = connUuid;
+
+        args << QStringLiteral( "connection" ) << QStringLiteral( "up" )
+             << QStringLiteral( "uuid" ) << connUuid;
+        if ( !m_wifiDevice.isEmpty() )
+        {
+            args << QStringLiteral( "ifname" ) << m_wifiDevice;
+        }
+        args << QStringLiteral( "passwd-file" ) << m_wifiPasswdFile->fileName();
     }
-    password.fill( QLatin1Char( '\0' ) );
+    else
+    {
+        password.fill( QLatin1Char( '\0' ) );
+        args << QStringLiteral( "device" ) << QStringLiteral( "wifi" ) << QStringLiteral( "connect" ) << net.ssid;
+        if ( !m_wifiDevice.isEmpty() )
+        {
+            args << QStringLiteral( "ifname" ) << m_wifiDevice;
+        }
+    }
 
     m_lastError.clear();
     m_busy = true;
@@ -755,28 +884,48 @@ void NetworkPage::onConnectWifi()
     m_actionProcess->start( QStringLiteral( "nmcli" ), args );
 }
 
-void NetworkPage::clearPendingWifiPassword()
+void NetworkPage::clearWifiPasswdFile()
 {
-    if ( !m_pendingWifiPassword.isEmpty() )
+    if ( m_wifiPasswdFile )
     {
-        m_pendingWifiPassword.fill( '\0' );
-        m_pendingWifiPassword.clear();
+        if ( m_wifiPasswdFile->isOpen() )
+        {
+            const qint64 sz = m_wifiPasswdFile->size();
+            if ( sz > 0 && m_wifiPasswdFile->seek( 0 ) )
+            {
+                m_wifiPasswdFile->write( QByteArray( static_cast< int >( sz ), '\0' ) );
+                m_wifiPasswdFile->flush();
+            }
+            m_wifiPasswdFile->close();
+        }
+        m_wifiPasswdFile.reset();
     }
 }
 
-void NetworkPage::onActionProcessStarted()
+void NetworkPage::deleteConnectionByUuid( const QString& uuid )
 {
-    if ( !m_pendingWifiPassword.isEmpty() )
+    if ( uuid.isEmpty() )
     {
-        m_actionProcess->write( m_pendingWifiPassword );
-        clearPendingWifiPassword();
+        return;
     }
-    m_actionProcess->closeWriteChannel();
+    QProcess delProc;
+    delProc.setProcessEnvironment( nmcliEnvironment() );
+    delProc.start( QStringLiteral( "nmcli" ),
+                   { QStringLiteral( "connection" ),
+                     QStringLiteral( "delete" ),
+                     QStringLiteral( "uuid" ),
+                     uuid } );
+    delProc.waitForFinished( 3000 );
 }
 
 void NetworkPage::onActionProcessError( QProcess::ProcessError error )
 {
-    clearPendingWifiPassword();
+    clearWifiPasswdFile();
+    if ( !m_pendingWifiConnUuid.isEmpty() )
+    {
+        deleteConnectionByUuid( m_pendingWifiConnUuid );
+        m_pendingWifiConnUuid.clear();
+    }
     if ( error == QProcess::FailedToStart )
     {
         m_busy = false;
@@ -794,10 +943,14 @@ void NetworkPage::onShowPasswordToggled( bool checked )
 
 void NetworkPage::onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus )
 {
-    clearPendingWifiPassword();
+    clearWifiPasswdFile();
     m_busy = false;
     if ( exitStatus != QProcess::NormalExit || exitCode != 0 )
     {
+        if ( !m_pendingWifiConnUuid.isEmpty() )
+        {
+            deleteConnectionByUuid( m_pendingWifiConnUuid );
+        }
         const QString err = QString::fromUtf8( m_actionProcess->readAllStandardError() ).trimmed();
         m_lastError = err.isEmpty() ? QStringLiteral( "nmcli exited with code %1" ).arg( exitCode ) : err;
         cWarning() << "lsdnetwork: connection failed:" << m_lastError;
@@ -807,6 +960,7 @@ void NetworkPage::onActionProcessFinished( int exitCode, QProcess::ExitStatus ex
         m_lastError.clear();
         m_passwordEdit->clear();
     }
+    m_pendingWifiConnUuid.clear();
 
     detectNetworkDevices();
     if ( m_wiredConnected || m_wifiConnected )

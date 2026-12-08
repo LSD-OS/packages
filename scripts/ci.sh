@@ -57,6 +57,14 @@ require_cmd() {
     fi
 }
 
+validate_pkg_name() {
+    local pkg="$1"
+    if [[ ! "$pkg" =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || [[ "$pkg" == *".."* ]]; then
+        log_err "Nome de pacote inválido: ${pkg}"
+        return 1
+    fi
+}
+
 resolve_packages() {
     local -n _out="$1"
     shift
@@ -66,6 +74,7 @@ resolve_packages() {
         local pkg
         for pkg in "$@"; do
             pkg="${pkg%/}"
+            validate_pkg_name "$pkg"
             if [ ! -f "${REPO_ROOT}/${pkg}/PKGBUILD" ]; then
                 log_err "PKGBUILD não encontrado em: ${pkg}/PKGBUILD"
                 return 1
@@ -77,6 +86,7 @@ resolve_packages() {
         while IFS= read -r p; do
             dir="${p#"${REPO_ROOT}/"}"
             dir="${dir%/PKGBUILD}"
+            validate_pkg_name "$dir"
             _out+=("$dir")
         done < <(find "${REPO_ROOT}" -mindepth 2 -maxdepth 2 -name PKGBUILD | sort)
     fi
@@ -342,42 +352,6 @@ run_container_lint() {
         ' -- "${container_args[@]}"
 }
 
-detect_makepkg_flags() {
-    local pkg_dir="$1"
-    case "$BUILD_DEP_MODE" in
-        nodeps)
-            echo "-d"
-            return 0
-            ;;
-        syncdeps)
-            echo "-s"
-            return 0
-            ;;
-    esac
-
-    # Modo auto: pacotes arch=('any') que dependem da stack OpenRC/Artix usam -d
-    # porque o container Arch base usa systemd e conflita com pacotes openrc.
-    (
-        arch=()
-        depends=()
-        # shellcheck disable=SC1091
-        source "${pkg_dir}/PKGBUILD"
-
-        if [ "${#arch[@]}" -eq 1 ] && [ "${arch[0]}" = "any" ]; then
-            local dep
-            for dep in "${depends[@]}"; do
-                case "$dep" in
-                    openrc|*-openrc|lsd-*)
-                        echo "-d"
-                        exit 0
-                        ;;
-                esac
-            done
-        fi
-        echo "-s"
-    )
-}
-
 run_build() {
     require_cmd docker
     if [ "$#" -eq 0 ]; then
@@ -388,36 +362,120 @@ run_build() {
     local -a pkgs=()
     resolve_packages pkgs "$@"
 
-    local failed=0 pkg mpflags
+    local failed=0 pkg
     for pkg in "${pkgs[@]}"; do
-        mpflags="$(detect_makepkg_flags "${REPO_ROOT}/${pkg}")"
-        log_section "build em container limpo: ${pkg} (makepkg ${mpflags}, imagem ${DOCKER_IMAGE})"
+        log_section "build em container limpo: ${pkg} (modo deps: ${BUILD_DEP_MODE}, imagem ${DOCKER_IMAGE})"
 
         if docker run --rm \
             -e PKG="$pkg" \
-            -e MPFLAGS="$mpflags" \
+            -e BUILD_DEP_MODE="$BUILD_DEP_MODE" \
             -e STRICT="$STRICT" \
             -v "${REPO_ROOT}:/repo:ro" \
             "$DOCKER_IMAGE" \
             bash -euc '
-                pacman-key --init >/dev/null 2>&1 || true
-                pacman -Sy --noconfirm archlinux-keyring >/dev/null
-                printf "\n[system]\nServer = https://mirrors.dotsrc.org/artix-linux/repos/system/os/x86_64\nServer = https://mirror.pascalpuffke.de/artix-linux/system/os/x86_64\nSigLevel = Never\n" >> /etc/pacman.conf
-                printf "\n[world]\nServer = https://mirrors.dotsrc.org/artix-linux/repos/world/os/x86_64\nServer = https://mirror.pascalpuffke.de/artix-linux/world/os/x86_64\nSigLevel = Never\n" >> /etc/pacman.conf
-                printf "\n[galaxy]\nServer = https://mirrors.dotsrc.org/artix-linux/repos/galaxy/os/x86_64\nServer = https://mirror.pascalpuffke.de/artix-linux/galaxy/os/x86_64\nSigLevel = Never\n" >> /etc/pacman.conf
-                printf "\n[chaotic-aur]\nServer = https://cdn-mirror.chaotic.cx/chaotic-aur/x86_64\nServer = https://geo-mirror.chaotic.cx/chaotic-aur/x86_64\nSigLevel = Never\n" >> /etc/pacman.conf
-                printf "\n[cachyos]\nServer = https://cdn77.cachyos.org/repo/x86_64/cachyos\nServer = https://us.cachyos.org/repo/x86_64/cachyos\nSigLevel = Never\n" >> /etc/pacman.conf
+                if [[ ! "$PKG" =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || [[ "$PKG" == *".."* ]]; then
+                    echo "ERRO: nome de pacote inválido: ${PKG}" >&2
+                    exit 1
+                fi
 
-                pacman -Syyu --noconfirm base-devel sudo git namcap >/dev/null
+                pacman-key --init >/dev/null 2>&1 || true
+                pacman-key --populate archlinux >/dev/null 2>&1
+                pacman -Sy --noconfirm archlinux-keyring >/dev/null
+
+                # Importa e confia localmente apenas nos fingerprints fixos oficiais
+                # (Chaotic-AUR, Artix Buildbot, CachyOS) — nunca usar SigLevel = Never.
+                pacman-key --recv-keys \
+                    EF925EA60F33D0CB85C44AD13056513887B78AEB \
+                    0A3EB6BB142C56653300420C1247D995F165BBAC \
+                    882DCFE48E2051D48E2562ABF3B607488DB35A47 \
+                    --keyserver hkps://keyserver.ubuntu.com >/dev/null
+                pacman-key --lsign-key EF925EA60F33D0CB85C44AD13056513887B78AEB >/dev/null
+                pacman-key --lsign-key 0A3EB6BB142C56653300420C1247D995F165BBAC >/dev/null
+                pacman-key --lsign-key 882DCFE48E2051D48E2562ABF3B607488DB35A47 >/dev/null
+
+                cat >> /etc/pacman.conf << "PACMAN_EOF"
+
+[system]
+SigLevel = Required DatabaseOptional
+Server = https://mirrors.dotsrc.org/artix-linux/repos/system/os/x86_64
+Server = https://mirror.pascalpuffke.de/artix-linux/system/os/x86_64
+
+[world]
+SigLevel = Required DatabaseOptional
+Server = https://mirrors.dotsrc.org/artix-linux/repos/world/os/x86_64
+Server = https://mirror.pascalpuffke.de/artix-linux/world/os/x86_64
+
+[galaxy]
+SigLevel = Required DatabaseOptional
+Server = https://mirrors.dotsrc.org/artix-linux/repos/galaxy/os/x86_64
+Server = https://mirror.pascalpuffke.de/artix-linux/galaxy/os/x86_64
+
+[chaotic-aur]
+SigLevel = Required DatabaseOptional
+Server = https://cdn-mirror.chaotic.cx/chaotic-aur/x86_64
+Server = https://geo-mirror.chaotic.cx/chaotic-aur/x86_64
+
+[cachyos]
+SigLevel = Required DatabaseOptional
+Server = https://cdn77.cachyos.org/repo/x86_64/cachyos
+Server = https://us.cachyos.org/repo/x86_64/cachyos
+PACMAN_EOF
+
+                pacman -Sy --noconfirm artix-keyring chaotic-keyring cachyos-keyring >/dev/null
+                pacman-key --populate artix chaotic cachyos >/dev/null
+
+                pacman -Syu --noconfirm base-devel sudo git namcap >/dev/null
+                printf "\nOPTIONS+=(!debug)\n" >> /etc/makepkg.conf
+
                 useradd -m builder
                 echo "builder ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/builder
+                chmod 0440 /etc/sudoers.d/builder
 
                 mkdir -p /build
                 cp -a "/repo/${PKG}" "/build/${PKG}"
                 rm -rf "/build/${PKG}/src" "/build/${PKG}/pkg"
                 chown -R builder:builder "/build/${PKG}"
 
-                su builder -c "cd \"/build/${PKG}\" && makepkg -f ${MPFLAGS} --noconfirm --needed"
+                # Detecta flags de dependências e compila DENTRO do container como usuário builder
+                # (nunca executar source PKGBUILD no host do runner).
+                su builder -s /bin/bash -c '\''
+                    set -euo pipefail
+                    pkg="$1"
+                    mode="$2"
+                    cd "/build/${pkg}"
+                    case "$mode" in
+                        nodeps)
+                            mpflags="-d"
+                            ;;
+                        syncdeps)
+                            mpflags="-s"
+                            ;;
+                        auto)
+                            mpflags="$(
+                                arch=()
+                                depends=()
+                                source ./PKGBUILD
+                                if [ "${#arch[@]}" -eq 1 ] && [ "${arch[0]}" = "any" ]; then
+                                    for dep in "${depends[@]}"; do
+                                        case "$dep" in
+                                            openrc|*-openrc|lsd-*)
+                                                echo "-d"
+                                                exit 0
+                                                ;;
+                                        esac
+                                    done
+                                fi
+                                echo "-s"
+                            )"
+                            ;;
+                        *)
+                            echo "ERRO: BUILD_DEP_MODE inválido: ${mode}" >&2
+                            exit 1
+                            ;;
+                    esac
+                    echo "==> Executando makepkg -f ${mpflags} para ${pkg}..."
+                    makepkg -f "$mpflags" --noconfirm --needed
+                '\'' -- _ "$PKG" "$BUILD_DEP_MODE"
 
                 shopt -s nullglob
                 built_pkgs=("/build/${PKG}"/*.pkg.tar.zst)

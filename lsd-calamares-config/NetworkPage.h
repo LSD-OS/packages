@@ -7,13 +7,14 @@
 
 #include "network/Manager.h"
 
-#include <QByteArray>
 #include <QList>
 #include <QPointer>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QString>
 #include <QWidget>
+
+#include <memory>
 
 class QButtonGroup;
 class QCheckBox;
@@ -24,6 +25,7 @@ class QListWidget;
 class QNetworkReply;
 class QPushButton;
 class QRadioButton;
+class QTemporaryFile;
 
 struct WifiNetworkInfo
 {
@@ -77,14 +79,14 @@ private slots:
     void onWifiSelectionChanged();
     void onConnectWifi();
     void onShowPasswordToggled( bool checked );
-    void onActionProcessStarted();
     void onActionProcessError( QProcess::ProcessError error );
     void onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
     void onScanProcessError( QProcess::ProcessError error );
     void onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
 
 private:
-    void clearPendingWifiPassword();
+    void clearWifiPasswdFile();
+    void deleteConnectionByUuid( const QString& uuid );
     void setupUi();
     void updateUiState();
     void updateStatusBanner();
@@ -134,7 +136,8 @@ private:
     bool m_busy = false;
     bool m_initialSelectionDone = false;
     QString m_lastError;
-    QByteArray m_pendingWifiPassword;
+    std::unique_ptr< QTemporaryFile > m_wifiPasswdFile;
+    QString m_pendingWifiConnUuid;
     QList< WifiNetworkInfo > m_wifiNetworks;
 };
 

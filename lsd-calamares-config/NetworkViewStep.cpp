@@ -7,12 +7,14 @@
 #include "GlobalStorage.h"
 #include "JobQueue.h"
 #include "NetworkPage.h"
+#include "ViewManager.h"
 #include "network/Manager.h"
 #include "utils/Logger.h"
 #include "utils/Retranslator.h"
 
 #include <QCoreApplication>
 #include <QLocale>
+#include <QTimer>
 #include <QUrl>
 
 #ifndef LSDNETWORK_LANG_DIR
@@ -37,9 +39,20 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
 
     if ( auto* jq = Calamares::JobQueue::instance() )
     {
-        if ( auto* gs = jq->globalStorage(); gs && !gs->contains( QStringLiteral( "lsdInstallMode" ) ) )
+        if ( auto* gs = jq->globalStorage() )
         {
-            gs->insert( QStringLiteral( "lsdInstallMode" ), QStringLiteral( "offline" ) );
+            if ( !gs->contains( QStringLiteral( "lsdInstallMode" ) ) )
+            {
+                gs->insert( QStringLiteral( "lsdInstallMode" ), QStringLiteral( "offline" ) );
+            }
+            if ( !gs->contains( QStringLiteral( "lsdAutoLoginUser" ) ) )
+            {
+                gs->insert( QStringLiteral( "lsdAutoLoginUser" ), QString() );
+            }
+            connect( gs,
+                     &Calamares::GlobalStorage::changed,
+                     this,
+                     &NetworkViewStep::syncAutoLoginUserToGlobalStorage );
         }
     }
 }
@@ -133,6 +146,7 @@ bool NetworkViewStep::isAtEnd() const
 
 void NetworkViewStep::onActivate()
 {
+    ensureViewManagerConnected();
     if ( m_widget )
     {
         m_widget->refreshDevices();
@@ -142,7 +156,137 @@ void NetworkViewStep::onActivate()
 
 void NetworkViewStep::onLeave()
 {
+    ensureViewManagerConnected();
     applyNetworkStateToGlobalStorage();
+}
+
+void NetworkViewStep::ensureViewManagerConnected()
+{
+    if ( m_viewManagerConnected )
+    {
+        return;
+    }
+    if ( auto* vm = Calamares::ViewManager::instance() )
+    {
+        m_viewManagerConnected = true;
+        m_lastStepIndex = vm->currentStepIndex();
+        connect( vm,
+                 &Calamares::ViewManager::currentStepChanged,
+                 this,
+                 &NetworkViewStep::onViewStepChanged );
+    }
+}
+
+void NetworkViewStep::syncAutoLoginUserToGlobalStorage()
+{
+    if ( m_syncingAutoLogin )
+    {
+        return;
+    }
+    auto* jq = Calamares::JobQueue::instance();
+    if ( !jq )
+    {
+        return;
+    }
+    auto* gs = jq->globalStorage();
+    if ( !gs )
+    {
+        return;
+    }
+
+    const QString desired = gs->value( QStringLiteral( "autoLoginUser" ) ).toString().trimmed();
+    if ( gs->contains( QStringLiteral( "lsdAutoLoginUser" ) )
+         && gs->value( QStringLiteral( "lsdAutoLoginUser" ) ).toString() == desired )
+    {
+        return;
+    }
+
+    m_syncingAutoLogin = true;
+    gs->insert( QStringLiteral( "lsdAutoLoginUser" ), desired );
+    m_syncingAutoLogin = false;
+}
+
+void NetworkViewStep::syncNetInstallAvailability( bool online )
+{
+    auto* vm = Calamares::ViewManager::instance();
+    if ( !vm )
+    {
+        return;
+    }
+    for ( auto* step : vm->viewSteps() )
+    {
+        if ( step && step->moduleInstanceKey().module() == QStringLiteral( "netinstall" ) )
+        {
+            if ( QWidget* w = step->widget() )
+            {
+                w->setEnabled( online );
+            }
+        }
+    }
+}
+
+void NetworkViewStep::onViewStepChanged()
+{
+    syncAutoLoginUserToGlobalStorage();
+
+    auto* vm = Calamares::ViewManager::instance();
+    if ( !vm )
+    {
+        return;
+    }
+
+    const int curIdx = vm->currentStepIndex();
+    const int prevIdx = m_lastStepIndex;
+    m_lastStepIndex = curIdx;
+
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    const bool isOnline = gs
+        && gs->value( QStringLiteral( "lsdInstallMode" ) ).toString() == QStringLiteral( "online" )
+        && gs->value( QStringLiteral( "hasInternet" ) ).toBool();
+
+    if ( !isOnline && gs )
+    {
+        // Always ensure no netinstall packageOperations survive in Offline mode
+        // (including if netinstall::onLeave() runs while auto-skipping the step).
+        gs->remove( QStringLiteral( "packageOperations" ) );
+    }
+
+    auto* curStep = vm->currentStep();
+    if ( curStep && curStep->moduleInstanceKey().module() == QStringLiteral( "netinstall" ) )
+    {
+        if ( !isOnline )
+        {
+            if ( QWidget* w = curStep->widget() )
+            {
+                w->setEnabled( false );
+            }
+            const bool goingBack = ( prevIdx > curIdx );
+            cDebug() << "lsdnetwork: offline mode active — skipping netinstall step (goingBack =" << goingBack << ")";
+            QTimer::singleShot( 0, vm, [vm, goingBack]() {
+                auto* active = vm->currentStep();
+                if ( !active || active->moduleInstanceKey().module() != QStringLiteral( "netinstall" ) )
+                {
+                    return;
+                }
+                if ( goingBack && vm->backEnabled() )
+                {
+                    vm->back();
+                }
+                else if ( vm->nextEnabled() )
+                {
+                    vm->next();
+                }
+            } );
+        }
+        else
+        {
+            if ( QWidget* w = curStep->widget() )
+            {
+                w->setEnabled( true );
+            }
+        }
+    }
 }
 
 Calamares::JobList NetworkViewStep::jobs() const
@@ -200,6 +344,8 @@ void NetworkViewStep::applyNetworkStateToGlobalStorage()
     gs->insert( QStringLiteral( "hasInternet" ), online );
     gs->insert( QStringLiteral( "lsdInstallMode" ),
                 online ? QStringLiteral( "online" ) : QStringLiteral( "offline" ) );
+
+    syncNetInstallAvailability( online );
 
     if ( !online )
     {

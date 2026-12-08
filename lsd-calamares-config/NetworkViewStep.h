@@ -43,15 +43,22 @@ public:
 private slots:
     void onPageStatusChanged();
     void onLanguageChanged();
+    void onViewStepChanged();
+    void syncAutoLoginUserToGlobalStorage();
 
 private:
     void loadModuleTranslator();
+    void ensureViewManagerConnected();
+    void syncNetInstallAvailability( bool online );
     void applyNetworkStateToGlobalStorage();
 
     QPointer< NetworkPage > m_widget;
     QTranslator m_translator;
     QString m_loadedLocale;
     bool m_translatorInstalled = false;
+    bool m_viewManagerConnected = false;
+    bool m_syncingAutoLogin = false;
+    int m_lastStepIndex = -1;
 };
 
 CALAMARES_PLUGIN_FACTORY_DECLARATION( NetworkViewStepFactory )

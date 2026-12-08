@@ -1,12 +1,12 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=56
+pkgrel=57
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
 license=('GPL-3.0-or-later')
-depends=('calamares' 'qt6-wayland' 'xcb-util-cursor')
+depends=('calamares' 'qt6-wayland' 'xcb-util-cursor' 'efibootmgr' 'networkmanager' 'limine' 'booster')
 makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons')
 backup=('etc/calamares/settings.conf')
 source=(
@@ -63,10 +63,10 @@ source=(
 )
 sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             'bb76cdd4b0d439399ada4697e0b694873a154a2b58db494d8fb41579a9561390'
-            '37bad02f01a12d753aed2ec5225de24c106b8d9247f765f5628dfb1b9fd0fe48'
-            '2eb4746d74fceb0c47fe1e4b6ae1b86cdf2f38b6f17fca2ac98b40ddb42658b9'
-            'a99e6bf0fff9a9262f12969d07ee456993da4cdd64dce530921c33fad3ee328e'
-            '045786ff55886af5dc41bfa136365924a6c3243ba33ff4d059661e56d4a4d512'
+            'c09fb9773887e402d70fa9870a321096bb8ee075d5aa8fb2de2ea1c1f22d5011'
+            '6d8fca093e39505dbfea001e5950e90e082ac6cabcc7a314b0e9a87d7f4b1cd0'
+            'c605acd1109edf0f54167ac187dd27137e4414b9af79de4a9d6faa69215e9ae8'
+            '67d81545471a9ea9ef02dcd6da836246872092e6a1bb729091c6c5844be30a7a'
             '5fdae20d6cd29026a8f4ee5f4c1267bd35891ed9e92ea4e44a5e41ce2621ba4d'
             'b3f1b5f1e2601bff4a853c9a637dbf2b0bb110b56058aa007aeb5066284a5f16'
             'e0839f2de31a71ddb3dc488bcaf747d67c87a0e6809ded9fae808619dbde0fc5'
@@ -79,7 +79,7 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             'afcd888bf8a0bb1ded774ee8878d06a5a4dc2bfa2d00a9a4b9280e8197929066'
             '36e8b9ecac2e10ef8944b139458d519538fde70e389a6193f04b0ffc471fead8'
             'ba556306eedd4d4dacf2b2ec68bd3f3810cde73ef264cfae3c7db31ddac5c0f7'
-            '0a50cf1472da77db7c3aca0f2ed77f37c186eed65cef21ddc03e97698a477e0c'
+            '8100725d650777748b801db816091ee78e7e331203bba5d392119064b53d8ccb'
             '8b14caa99b1e36a0b5a232a3db2641dae90ab3d19a8f0baf73d3a1c24522fb18'
             '27d96b81945b936b3e59a31074921e44786046fbd0caa1fbd915a5918689f0d1'
             'ffd598cf667a789dfbe5f0e79cbeef0cbc4a186bc508f27f0df5a8c4c9bc3517'
@@ -91,9 +91,9 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             '695b2c06f03f05e7f2174d6453e47195b3466ec89e813c44fa120f2465ca2e39'
             '65787c4c34e144f96b9c9ca5d63072a11f698a149c53a5283e013d1922b5c8e8'
             'cc51bcbb387c1df6113c689e4d5a42f841b9c4ff58b5770adc579acae644a659'
-            'aec3635502b4f79f91600e74d66703e405e17c9757f63561bb902d2d14f2837f'
-            '286465fa3d74e7f9654fad6712edaf19e18cb5f08ca4b69f646a1ea203a96b82'
-            '86908aeecf8cc1b126811a8f7ca81349f59c47f76f38b18dfbec337048021286'
+            'ad395ac318f22ba7d5af8331176c0eb01786aaf159150ccebc9d1f85c8922f49'
+            '512b5bef5c6714a5897f0d3c002444ef9c907d2feccee242c540001d4e7d576e'
+            '1037dfe764e37f263b51dac30f7658e2f63e247d8e22e081dd3cd3928e9eb5ad'
             '31297d07416a2e974c410182348ce8784869e4c0355c45f6cb4683a722727ba8'
             '71ac6f3188a8cc1881add246b6c2d31e721a7dbef0295d64da54b46effe7b2d8'
             '1cc83605a2832767cd279c5b25117061f5b2143643749f9094ce7ac3138b40ab'
@@ -102,7 +102,7 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             'b4be0ae54e85a99fba5d17c14fae83a4089d57ad413143958c2e908b663c5d1f'
             '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
             'a5fbc2495b0f1047b91b20cd912a52dcff9a97041802c956e1d47037194d7c03'
-            '1f38259afa9c50094c5cc989ba85515db84a9f040d16fa2d3fa61e87baf12b93'
+            '450647dff4bca8b3b10003e30a833532c0ee5d354f8e4c0d33862bfd8dd23227'
             'eae274f1a8de11f8c9955942828015840a371b6da4b3123dd30bbb63c9e57218'
             '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
 
