@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=55
+pkgrel=56
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
@@ -55,16 +55,9 @@ source=(
     'settings.conf'
     'calamares.sudoers'
     # Helper scripts
-    'lsd-apply-package-selection'
     'lsd-calamares'
-    'lsd-configure-de'
-    'lsd-detect-hardware'
-    'lsd-finalize-install'
-    'lsd-install-limine'
-    'lsd-set-live-keyboard'
-    'lsd-set-live-locale'
-    'lsd-set-live-timezone'
-    'lsd-sync-autologin'
+    'lsd-install-helper'
+    'lsd-live-env'
     # Desktop launcher
     'lsd-calamares.desktop'
 )
@@ -98,26 +91,19 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             '695b2c06f03f05e7f2174d6453e47195b3466ec89e813c44fa120f2465ca2e39'
             '65787c4c34e144f96b9c9ca5d63072a11f698a149c53a5283e013d1922b5c8e8'
             'cc51bcbb387c1df6113c689e4d5a42f841b9c4ff58b5770adc579acae644a659'
-            '3e3f93f1fe7ab54ec0ecb351618ccd4b9b66962d639bceeb16f20e24c609c50f'
-            '7e8c4276aef4e45150051a26a58bae5e2abdbf32a60e247fd69f9516f1c8dbc4'
-            '8326c70f6576c2bef790da20c50ac1cb1b2a2fb672e1125eb36f6f1c26ad0097'
-            'd0a7b76151e337ff085aff215622fdf8717c91f017faf7fd60d016847058e240'
+            'aec3635502b4f79f91600e74d66703e405e17c9757f63561bb902d2d14f2837f'
+            '286465fa3d74e7f9654fad6712edaf19e18cb5f08ca4b69f646a1ea203a96b82'
+            '86908aeecf8cc1b126811a8f7ca81349f59c47f76f38b18dfbec337048021286'
+            '31297d07416a2e974c410182348ce8784869e4c0355c45f6cb4683a722727ba8'
             '71ac6f3188a8cc1881add246b6c2d31e721a7dbef0295d64da54b46effe7b2d8'
-            '8eb3672b9311357b35e91899ab7846351dfae2ac1ddcea2d28a123b548b9465d'
+            '1cc83605a2832767cd279c5b25117061f5b2143643749f9094ce7ac3138b40ab'
             '35ef7b39fa0a6fde0d560e34cc19bf5a00309e83b58a536f7bf1ae95d8597f03'
             '605cfc49bce0c3ae32e063b586ec23664fa5b5b03c4a59d85b780050ae3a9d82'
-            'bf5be2f9c28cfed216e5613aa3a290c48190783e93adaf3b51a6ccf63b76e2c6'
+            'b4be0ae54e85a99fba5d17c14fae83a4089d57ad413143958c2e908b663c5d1f'
             '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
-            '2a69651647779018041cd45b9a5e6b9a8df22bec0b5f56b412d819b4eb9b195f'
             'a5fbc2495b0f1047b91b20cd912a52dcff9a97041802c956e1d47037194d7c03'
-            '912c8387422427213576f6920f887e810369e1a320c180cb009aca3892be5f3f'
-            'c914c2335ed84ab8caaeb0ece881f01f8d21135bfe3c62bf078e6ea97ac48b17'
-            'c832729a3a93b6680294f2e0c41f462811eb6daa3feb98070ce885a3f485fce0'
-            '7f3093a32757a10878a99fd4c72c9449f29991508fc3f5e4db959141d5817264'
-            '6eba26ee6bcc993dda7943769855c2a7365a996538f0eeb146efb4ca82e4ba27'
-            '8053d37e9c37a2cac472ebce597c2f265e3099eb79e3b1a203066536b7f70bd4'
-            '8ecd2032849ed53c774a6632c85d4949ee0a66dc20cd5110e03ddb885d15cd48'
-            '8dbccf67a5cebb94a95181bcedcfd5f0e3c558788b74c85b1c5d20a8ce7f89c5'
+            'abe5be802049f317ff29e9998847fc5da5a14b810edf70d35bba4ad9faa84c8a'
+            '01cfcb00c2b3932faf677455820356b2e62e0d23b028f43f2403eb3788447230'
             '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
 
 prepare() {
@@ -169,11 +155,7 @@ package() {
         install -m 644 "${srcdir}/${f}" "${pkgdir}/etc/calamares/modules/${f}"
     done
 
-    for f in \
-        lsd-apply-package-selection lsd-calamares lsd-configure-de \
-        lsd-detect-hardware lsd-finalize-install lsd-install-limine \
-        lsd-set-live-keyboard lsd-set-live-locale lsd-set-live-timezone \
-        lsd-sync-autologin; do
+    for f in lsd-calamares lsd-install-helper lsd-live-env; do
         install -m 755 "${srcdir}/${f}" "${pkgdir}/usr/bin/${f}"
     done
 
