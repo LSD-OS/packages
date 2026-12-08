@@ -1,11 +1,11 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-core
 pkgver=1.0.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Metapacote com os pacotes essenciais do sistema base da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=(
     # Core & Kernel
     'base'

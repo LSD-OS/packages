@@ -1,18 +1,140 @@
-# Maintainer: LSD_OS Team
+# Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=54
+pkgrel=55
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
-license=('GPL3')
-depends=('calamares' 'calamares-extensions' 'qt6-wayland' 'xcb-util-cursor' 'limine' 'networkmanager')
+url="https://github.com/LSD-OS/packages"
+license=('GPL-3.0-or-later')
+depends=('calamares' 'qt6-wayland' 'xcb-util-cursor')
 makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons' 'calamares')
 backup=('etc/calamares/settings.conf')
-source=()
+source=(
+    # C++ lsdnetwork module
+    'CMakeLists.txt'
+    'module.desc'
+    'NetworkPage.cpp'
+    'NetworkPage.h'
+    'NetworkViewStep.cpp'
+    'NetworkViewStep.h'
+    'lsdnetwork_de.ts'
+    'lsdnetwork_es.ts'
+    'lsdnetwork_fr.ts'
+    'lsdnetwork_it.ts'
+    'lsdnetwork_pt.ts'
+    'lsdnetwork_pt_BR.ts'
+    # Calamares branding
+    '1-welcometo.png'
+    'branding.desc'
+    'logo.png'
+    'logo-sidebar.png'
+    'show.qml'
+    'stylesheet.qss'
+    # Calamares modules config
+    'displaymanager.conf'
+    'finished.conf'
+    'fstab.conf'
+    'keyboard.conf'
+    'locale.conf'
+    'lsdnetwork.conf'
+    'machineid.conf'
+    'mount.conf'
+    'netinstall.conf'
+    'netinstall.yaml'
+    'packages.conf'
+    'partition.conf'
+    'services-openrc.conf'
+    'shellprocess-before.conf'
+    'shellprocess-final.conf'
+    'shellprocess-hardware.conf'
+    'umount.conf'
+    'unpackfs.conf'
+    'users.conf'
+    'welcome.conf'
+    # Calamares main config & sudoers
+    'settings.conf'
+    'calamares.sudoers'
+    # Helper scripts
+    'lsd-apply-package-selection'
+    'lsd-calamares'
+    'lsd-configure-de'
+    'lsd-detect-hardware'
+    'lsd-finalize-install'
+    'lsd-install-limine'
+    'lsd-set-live-keyboard'
+    'lsd-set-live-locale'
+    'lsd-set-live-timezone'
+    'lsd-sync-autologin'
+    # Desktop launcher
+    'lsd-calamares.desktop'
+)
+sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
+            'bb76cdd4b0d439399ada4697e0b694873a154a2b58db494d8fb41579a9561390'
+            '37bad02f01a12d753aed2ec5225de24c106b8d9247f765f5628dfb1b9fd0fe48'
+            '2eb4746d74fceb0c47fe1e4b6ae1b86cdf2f38b6f17fca2ac98b40ddb42658b9'
+            'a99e6bf0fff9a9262f12969d07ee456993da4cdd64dce530921c33fad3ee328e'
+            '045786ff55886af5dc41bfa136365924a6c3243ba33ff4d059661e56d4a4d512'
+            '5fdae20d6cd29026a8f4ee5f4c1267bd35891ed9e92ea4e44a5e41ce2621ba4d'
+            'b3f1b5f1e2601bff4a853c9a637dbf2b0bb110b56058aa007aeb5066284a5f16'
+            'e0839f2de31a71ddb3dc488bcaf747d67c87a0e6809ded9fae808619dbde0fc5'
+            '5717463dc790ce2b127c5a2488f869d0a7bd21f3a18411c6ca768a1a6d407dc6'
+            '4bb7e5d8e1d343447523208648f84b166a37908bfb18da65b12152a213ce46ea'
+            '2f1eeb10b0687ff38455352a5a8854897a63014c5bb37ccf70da881a54dc107c'
+            '9003726a6d3b70c70ac18756837dd696f03dced71691ad47d24f20e941d3a805'
+            '77ba916ee0ec6a273eae1a482a9ffab7b9d7a33e07a371998be18b7f3acd0680'
+            '43e5d7dba1ecb32d14568d5c967a58fd82b3ae4923e85cf5a173a18d5bb16d8e'
+            'afcd888bf8a0bb1ded774ee8878d06a5a4dc2bfa2d00a9a4b9280e8197929066'
+            '36e8b9ecac2e10ef8944b139458d519538fde70e389a6193f04b0ffc471fead8'
+            'ba556306eedd4d4dacf2b2ec68bd3f3810cde73ef264cfae3c7db31ddac5c0f7'
+            '0a50cf1472da77db7c3aca0f2ed77f37c186eed65cef21ddc03e97698a477e0c'
+            '8b14caa99b1e36a0b5a232a3db2641dae90ab3d19a8f0baf73d3a1c24522fb18'
+            '27d96b81945b936b3e59a31074921e44786046fbd0caa1fbd915a5918689f0d1'
+            'ffd598cf667a789dfbe5f0e79cbeef0cbc4a186bc508f27f0df5a8c4c9bc3517'
+            '959c9763c044abc67a30700022e528c49659ca74509e59441c09db03ffb6592a'
+            '699640341354b85e48f8fc50ecab4731ba39fe255e0b75b8ce166c2c6a89aa35'
+            '8b1bea7ef877d7268bab13c66ed762aca7d2cc922ecf719119256d7fe5a1047f'
+            '242f79b0e286c542ee68d595f6ee3ce7d4c6a91337a1f8220a009bc927637b09'
+            '0525a922ceee156ec9a9d8925bc6d1eab712592b42303737a2f31d41e7216945'
+            '695b2c06f03f05e7f2174d6453e47195b3466ec89e813c44fa120f2465ca2e39'
+            '65787c4c34e144f96b9c9ca5d63072a11f698a149c53a5283e013d1922b5c8e8'
+            'cc51bcbb387c1df6113c689e4d5a42f841b9c4ff58b5770adc579acae644a659'
+            '3e3f93f1fe7ab54ec0ecb351618ccd4b9b66962d639bceeb16f20e24c609c50f'
+            '7e8c4276aef4e45150051a26a58bae5e2abdbf32a60e247fd69f9516f1c8dbc4'
+            '8326c70f6576c2bef790da20c50ac1cb1b2a2fb672e1125eb36f6f1c26ad0097'
+            'd0a7b76151e337ff085aff215622fdf8717c91f017faf7fd60d016847058e240'
+            '71ac6f3188a8cc1881add246b6c2d31e721a7dbef0295d64da54b46effe7b2d8'
+            '8eb3672b9311357b35e91899ab7846351dfae2ac1ddcea2d28a123b548b9465d'
+            '35ef7b39fa0a6fde0d560e34cc19bf5a00309e83b58a536f7bf1ae95d8597f03'
+            '605cfc49bce0c3ae32e063b586ec23664fa5b5b03c4a59d85b780050ae3a9d82'
+            'bf5be2f9c28cfed216e5613aa3a290c48190783e93adaf3b51a6ccf63b76e2c6'
+            '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
+            '2a69651647779018041cd45b9a5e6b9a8df22bec0b5f56b412d819b4eb9b195f'
+            'a5fbc2495b0f1047b91b20cd912a52dcff9a97041802c956e1d47037194d7c03'
+            '912c8387422427213576f6920f887e810369e1a320c180cb009aca3892be5f3f'
+            'c914c2335ed84ab8caaeb0ece881f01f8d21135bfe3c62bf078e6ea97ac48b17'
+            'c832729a3a93b6680294f2e0c41f462811eb6daa3feb98070ce885a3f485fce0'
+            '7f3093a32757a10878a99fd4c72c9449f29991508fc3f5e4db959141d5817264'
+            '6eba26ee6bcc993dda7943769855c2a7365a996538f0eeb146efb4ca82e4ba27'
+            '8053d37e9c37a2cac472ebce597c2f265e3099eb79e3b1a203066536b7f70bd4'
+            '8ecd2032849ed53c774a6632c85d4949ee0a66dc20cd5110e03ddb885d15cd48'
+            '8dbccf67a5cebb94a95181bcedcfd5f0e3c558788b74c85b1c5d20a8ce7f89c5'
+            '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
+
+prepare() {
+    mkdir -p "${srcdir}/lsdnetwork"
+    local f
+    for f in \
+        CMakeLists.txt module.desc \
+        NetworkPage.cpp NetworkPage.h NetworkViewStep.cpp NetworkViewStep.h \
+        lsdnetwork_de.ts lsdnetwork_es.ts lsdnetwork_fr.ts \
+        lsdnetwork_it.ts lsdnetwork_pt.ts lsdnetwork_pt_BR.ts; do
+        ln -sf "${srcdir}/${f}" "${srcdir}/lsdnetwork/${f}"
+    done
+}
 
 build() {
     cmake -B "${srcdir}/build" \
-        -S "${startdir}/calamares-modules" \
+        -S "${srcdir}/lsdnetwork" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build "${srcdir}/build"
@@ -21,28 +143,39 @@ build() {
 package() {
     DESTDIR="${pkgdir}" cmake --install "${srcdir}/build"
 
-    install -d "${pkgdir}/etc"
-    cp -dr --no-preserve=ownership "${startdir}/etc/"* "${pkgdir}/etc/"
+    install -d -m 755 \
+        "${pkgdir}/etc/calamares" \
+        "${pkgdir}/etc/calamares/branding" \
+        "${pkgdir}/etc/calamares/branding/default" \
+        "${pkgdir}/etc/calamares/modules" \
+        "${pkgdir}/usr/bin" \
+        "${pkgdir}/usr/share/applications"
+    install -d -m 750 "${pkgdir}/etc/sudoers.d"
 
-    install -d "${pkgdir}/usr/bin"
-    install -m 755 "${startdir}/usr/bin/lsd-calamares" "${pkgdir}/usr/bin/lsd-calamares"
-    install -m 755 "${startdir}/usr/bin/lsd-set-live-locale" "${pkgdir}/usr/bin/lsd-set-live-locale"
-    install -m 755 "${startdir}/usr/bin/lsd-set-live-keyboard" "${pkgdir}/usr/bin/lsd-set-live-keyboard"
-    install -m 755 "${startdir}/usr/bin/lsd-set-live-timezone" "${pkgdir}/usr/bin/lsd-set-live-timezone"
-    install -m 755 "${startdir}/usr/bin/lsd-detect-hardware" "${pkgdir}/usr/bin/lsd-detect-hardware"
-    install -m 755 "${startdir}/usr/bin/lsd-configure-de" "${pkgdir}/usr/bin/lsd-configure-de"
-    install -m 755 "${startdir}/usr/bin/lsd-finalize-install" "${pkgdir}/usr/bin/lsd-finalize-install"
-    install -m 755 "${startdir}/usr/bin/lsd-install-limine" "${pkgdir}/usr/bin/lsd-install-limine"
-    install -m 755 "${startdir}/usr/bin/lsd-sync-autologin" "${pkgdir}/usr/bin/lsd-sync-autologin"
-    install -m 755 "${startdir}/usr/bin/lsd-apply-package-selection" "${pkgdir}/usr/bin/lsd-apply-package-selection"
+    install -m 644 "${srcdir}/settings.conf" "${pkgdir}/etc/calamares/settings.conf"
+    install -m 440 "${srcdir}/calamares.sudoers" "${pkgdir}/etc/sudoers.d/calamares"
 
-    install -d "${pkgdir}/usr/share/applications"
-    install -m 644 "${startdir}/usr/share/applications/lsd-calamares.desktop" "${pkgdir}/usr/share/applications/lsd-calamares.desktop"
+    local f
+    for f in 1-welcometo.png branding.desc logo.png logo-sidebar.png show.qml stylesheet.qss; do
+        install -m 644 "${srcdir}/${f}" "${pkgdir}/etc/calamares/branding/default/${f}"
+    done
 
-    chmod 755 "${pkgdir}/etc/calamares"
-    chmod 755 "${pkgdir}/etc/calamares/branding"
-    chmod 755 "${pkgdir}/etc/calamares/branding/default"
-    chmod 755 "${pkgdir}/etc/calamares/modules"
-    chmod 750 "${pkgdir}/etc/sudoers.d"
-    chmod 440 "${pkgdir}/etc/sudoers.d/calamares"
+    for f in \
+        displaymanager.conf finished.conf fstab.conf keyboard.conf locale.conf \
+        lsdnetwork.conf machineid.conf mount.conf netinstall.conf netinstall.yaml \
+        packages.conf partition.conf services-openrc.conf shellprocess-before.conf \
+        shellprocess-final.conf shellprocess-hardware.conf umount.conf unpackfs.conf \
+        users.conf welcome.conf; do
+        install -m 644 "${srcdir}/${f}" "${pkgdir}/etc/calamares/modules/${f}"
+    done
+
+    for f in \
+        lsd-apply-package-selection lsd-calamares lsd-configure-de \
+        lsd-detect-hardware lsd-finalize-install lsd-install-limine \
+        lsd-set-live-keyboard lsd-set-live-locale lsd-set-live-timezone \
+        lsd-sync-autologin; do
+        install -m 755 "${srcdir}/${f}" "${pkgdir}/usr/bin/${f}"
+    done
+
+    install -m 644 "${srcdir}/lsd-calamares.desktop" "${pkgdir}/usr/share/applications/lsd-calamares.desktop"
 }

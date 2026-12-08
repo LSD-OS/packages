@@ -1,3 +1,21 @@
+cmake_minimum_required(VERSION 3.16)
+project(lsd-calamares-modules LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+find_package(ECM REQUIRED NO_MODULE)
+set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${CMAKE_MODULE_PATH})
+
+include(GNUInstallDirs)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network LinguistTools)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons)
+find_package(Calamares REQUIRED)
+
 calamares_add_plugin(lsdnetwork
     TYPE viewmodule
     EXPORT_MACRO PLUGINDLLEXPORT_PRO
@@ -21,12 +39,12 @@ target_compile_definitions(${lsdnetwork_TARGET}
 )
 
 set(LSDNETWORK_TS_FILES
-    lang/lsdnetwork_de.ts
-    lang/lsdnetwork_es.ts
-    lang/lsdnetwork_fr.ts
-    lang/lsdnetwork_it.ts
-    lang/lsdnetwork_pt.ts
-    lang/lsdnetwork_pt_BR.ts
+    lsdnetwork_de.ts
+    lsdnetwork_es.ts
+    lsdnetwork_fr.ts
+    lsdnetwork_it.ts
+    lsdnetwork_pt.ts
+    lsdnetwork_pt_BR.ts
 )
 
 qt6_add_translation(LSDNETWORK_QM_FILES ${LSDNETWORK_TS_FILES})

@@ -3,7 +3,7 @@
 
 pkgname=scx-manager
 pkgver=1.17.1
-pkgrel=2
+pkgrel=3
 pkgdesc="Simple GUI for managing sched-ext schedulers via scx_loader"
 arch=('x86_64')
 url="https://github.com/cachyos/scx-manager"
@@ -13,7 +13,7 @@ makedepends=('cmake' 'ninja' 'git' 'qt6-tools' 'cargo' 'lld' 'clang' 'llvm')
 source=("scx-manager::git+$url.git#tag=v${pkgver}"
         "0001-replace-systemd-with-openrc.patch")
 sha256sums=('SKIP'
-            'SKIP')
+            '34c02657638912ee493dad0dddfb3b544ccc97cbf4b47b07d24d4afd9cf1ddfc')
 
 prepare() {
   cd "$srcdir/$pkgname"

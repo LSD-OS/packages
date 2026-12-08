@@ -1,11 +1,11 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-keyring
 pkgver=1.0.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Chaves GPG do repositório [lsd] da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/lsd-keyring"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 validpgpkeys=()
 source=(
     'lsd.key'

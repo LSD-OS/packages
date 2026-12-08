@@ -1,18 +1,16 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-mirrorlist
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Mirrorlist do repositório [lsd] da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
-license=('GPL3')
+license=('GPL-3.0-or-later')
 backup=('etc/pacman.d/lsd-mirrorlist')
 source=(
     'lsd-mirrorlist'
 )
-sha256sums=(
-    'SKIP'
-)
+sha256sums=('6a7892bed306f68cdaa2567a1d7c8667c426ee94c11877caa856ba953eddabba')
 
 package() {
     install -d -m 0755 "${pkgdir}/etc/pacman.d"
