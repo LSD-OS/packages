@@ -159,7 +159,7 @@ cmd_locale() {
     # Gera o locale na LiveISO se ausente (já serializado pelo flock global)
     local locale_gen="${SYSROOT}/etc/locale.gen"
     if [ -z "$SYSROOT" ] && command -v locale >/dev/null 2>&1; then
-        if ! locale -a 2>/dev/null | grep -qiE "^(${target_locale}|${target_norm})$"; then
+        if ! grep -qiE "^(${target_locale}|${target_norm})$" < <(locale -a 2>/dev/null); then
             if [ -f "$locale_gen" ] && command -v locale-gen >/dev/null 2>&1; then
                 if grep -qE "^#[[:space:]]*${target_locale}[[:space:]]+UTF-8" "$locale_gen" 2>/dev/null; then
                     sed -i -E "s/^#[[:space:]]*(${target_locale}[[:space:]]+UTF-8)/\1/" "$locale_gen"

@@ -7,7 +7,7 @@ arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
 license=('GPL-3.0-or-later')
 depends=('calamares' 'qt6-wayland' 'xcb-util-cursor')
-makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons' 'calamares')
+makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons')
 backup=('etc/calamares/settings.conf')
 source=(
     # C++ lsdnetwork module
@@ -102,8 +102,8 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             'b4be0ae54e85a99fba5d17c14fae83a4089d57ad413143958c2e908b663c5d1f'
             '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
             'a5fbc2495b0f1047b91b20cd912a52dcff9a97041802c956e1d47037194d7c03'
-            'abe5be802049f317ff29e9998847fc5da5a14b810edf70d35bba4ad9faa84c8a'
-            '01cfcb00c2b3932faf677455820356b2e62e0d23b028f43f2403eb3788447230'
+            '1f38259afa9c50094c5cc989ba85515db84a9f040d16fa2d3fa61e87baf12b93'
+            'eae274f1a8de11f8c9955942828015840a371b6da4b3123dd30bbb63c9e57218'
             '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
 
 prepare() {

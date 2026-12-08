@@ -123,13 +123,13 @@ cmd_hardware() {
         if lspci_out=$(lspci -nn 2>/dev/null); then
             gpu_detected_ok=true
             gpu_lines=$(printf '%s\n' "$lspci_out" | grep -E '\[(0300|0302|0380)\]' || true)
-            if printf '%s\n' "$gpu_lines" | grep -qi '\[8086:'; then
+            if grep -qi '\[8086:' <<< "$gpu_lines"; then
                 has_intel_gpu=true
             fi
-            if printf '%s\n' "$gpu_lines" | grep -qi '\[1002:'; then
+            if grep -qi '\[1002:' <<< "$gpu_lines"; then
                 has_amd_gpu=true
             fi
-            if printf '%s\n' "$gpu_lines" | grep -qi '\[10de:'; then
+            if grep -qi '\[10de:' <<< "$gpu_lines"; then
                 has_nvidia_gpu=true
             fi
         fi
@@ -213,7 +213,6 @@ cmd_configure_de() {
     local DE_NAME=""
     local DE_DISPLAY_MANAGER=""
     local DE_SESSION_COMMAND=""
-    local DE_SESSION_NAME=""
 
     if [ -f "$profile_conf" ]; then
         # shellcheck disable=SC1090

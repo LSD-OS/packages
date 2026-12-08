@@ -1,0 +1,133 @@
+name: CI de Pacotes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Pacote(s) para compilar (separados por vírgula; vazio = apenas lint ou auto-detecção)"
+        type: string
+        required: false
+        default: ""
+      run_build:
+        description: "Executar build em container limpo para os pacotes alterados/informados"
+        type: boolean
+        default: true
+      strict:
+        description: "Falhar também em warnings (W:) do namcap"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (namcap + shellcheck + checksums)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Executar lint em container limpo (archlinux:latest)
+        run: |
+          if [ "${{ inputs.strict }}" = "true" ]; then
+            ./scripts/ci.sh --strict container-lint
+          else
+            ./scripts/ci.sh container-lint
+          fi
+
+  detect-changes:
+    name: Detectar pacotes alterados
+    needs: lint
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.changes.outputs.packages }}
+      has_packages: ${{ steps.changes.outputs.has_packages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Listar pacotes a compilar
+        id: changes
+        run: |
+          declare -A pkg_set=()
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ -n "${{ inputs.packages }}" ]; then
+              IFS=',' read -ra requested <<< "${{ inputs.packages }}"
+              for raw in "${requested[@]}"; do
+                pkg="${raw//[[:space:]]/}"
+                pkg="${pkg%/}"
+                [ -n "$pkg" ] || continue
+                if [ ! -f "${pkg}/PKGBUILD" ]; then
+                  echo "::error::PKGBUILD não encontrado em ${pkg}/PKGBUILD"
+                  exit 1
+                fi
+                pkg_set["$pkg"]=1
+              done
+            fi
+          else
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            else
+              BASE_SHA="${{ github.event.before }}"
+            fi
+
+            if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              CHANGED_FILES="$(git diff-tree --no-commit-id --name-only -r HEAD)"
+            else
+              CHANGED_FILES="$(git diff --name-only "${BASE_SHA}" HEAD)"
+            fi
+
+            while IFS= read -r file; do
+              [ -n "$file" ] || continue
+              top="${file%%/*}"
+              if [ -f "${top}/PKGBUILD" ]; then
+                pkg_set["$top"]=1
+              fi
+            done <<< "$CHANGED_FILES"
+          fi
+
+          if [ "${#pkg_set[@]}" -eq 0 ]; then
+            echo "packages=[]" >> "$GITHUB_OUTPUT"
+            echo "has_packages=false" >> "$GITHUB_OUTPUT"
+            echo "Nenhum pacote alterado para compilar."
+          else
+            json="$(printf '%s\n' "${!pkg_set[@]}" | sort | jq -R . | jq -sc .)"
+            echo "packages=${json}" >> "$GITHUB_OUTPUT"
+            echo "has_packages=true" >> "$GITHUB_OUTPUT"
+            echo "Pacotes selecionados para build: ${json}"
+          fi
+
+  build:
+    name: Build (${{ matrix.package }})
+    needs: detect-changes
+    if: >-
+      needs.detect-changes.outputs.has_packages == 'true' &&
+      (github.event_name != 'workflow_dispatch' || inputs.run_build)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.detect-changes.outputs.packages) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compilar e validar ${{ matrix.package }} em container limpo
+        run: |
+          if [ "${{ inputs.strict }}" = "true" ]; then
+            ./scripts/ci.sh --strict build "${{ matrix.package }}"
+          else
+            ./scripts/ci.sh build "${{ matrix.package }}"
+          fi
