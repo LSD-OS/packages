@@ -31,5 +31,6 @@ start_post() {
     done
 
     eerror "Timed out waiting for D-Bus name ${dbus_name}"
+    supervise-daemon "${RC_SVCNAME}" --stop "${command}" >/dev/null 2>&1 || true
     return 1
 }

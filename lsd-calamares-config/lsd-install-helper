@@ -319,7 +319,11 @@ cmd_configure_de() {
         sed -i '/^AutomaticLogin=liveuser$/d' "${SYSROOT}/etc/gdm/custom.conf"
     fi
     if [ -f "${SYSROOT}/etc/lightdm/lightdm.conf" ]; then
-        sed -i '/^autologin-user=liveuser$/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
+        if grep -Eq '^autologin-user=liveuser[[:space:]]*$' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+            sed -i -E '/^autologin-(user=liveuser[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
+        elif ! grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+            sed -i -E '/^autologin-(user=[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
+        fi
     fi
 
     # 5. Configura autologin diretamente em cosmic-greeter.toml para o COSMIC

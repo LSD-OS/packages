@@ -4,6 +4,7 @@ description="COSMIC Greeter (greetd)"
 supervisor=supervise-daemon
 command="/usr/bin/greetd"
 command_args="--config /etc/greetd/cosmic-greeter.toml"
+respawn_delay=5
 
 depend() {
     need dbus elogind cosmic-greeter-daemon

@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=ananicy-cpp
 pkgver=1.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Ananicy Cpp is a full rewrite of Ananicy in C++, featuring lower CPU and RAM usage (without systemd)"
 arch=('x86_64')
 url="https://gitlab.com/ananicy-cpp/ananicy-cpp"
@@ -13,11 +13,11 @@ sha256sums=('SKIP')
 
 prepare() {
     cd "${pkgname}"
-    sed -i '4i #include <unistd.h>' src/platform/linux/process.cpp
-    sed -i '4i #include <unistd.h>' src/platform/linux/debug.cpp
-    sed -i '4i #include <cstdint>' src/platform/linux/backtrace.cpp
-    sed -i '4i #include <cstring>' src/platform/linux/singleton_process.cpp
-    sed -i '4i #include <cstring>' src/utility/argument_parsing/argument.cpp
+    grep -qF '#include <unistd.h>' src/platform/linux/process.cpp || sed -i '4i #include <unistd.h>' src/platform/linux/process.cpp
+    grep -qF '#include <unistd.h>' src/platform/linux/debug.cpp || sed -i '4i #include <unistd.h>' src/platform/linux/debug.cpp
+    grep -qF '#include <cstdint>' src/platform/linux/backtrace.cpp || sed -i '4i #include <cstdint>' src/platform/linux/backtrace.cpp
+    grep -qF '#include <cstring>' src/platform/linux/singleton_process.cpp || sed -i '4i #include <cstring>' src/platform/linux/singleton_process.cpp
+    grep -qF '#include <cstring>' src/utility/argument_parsing/argument.cpp || sed -i '4i #include <cstring>' src/utility/argument_parsing/argument.cpp
 }
 
 build() {
