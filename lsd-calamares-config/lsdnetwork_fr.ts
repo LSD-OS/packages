@@ -7,6 +7,18 @@
         <source>Internet</source>
         <translation>Internet</translation>
     </message>
+    <message>
+        <source>Update system packages</source>
+        <translation>Mettre à jour les paquets du système</translation>
+    </message>
+    <message>
+        <source>Updating system packages before installing selected applications...</source>
+        <translation>Mise à jour des paquets du système avant l&apos;installation des applications sélectionnées...</translation>
+    </message>
+    <message>
+        <source>Could not access target system environment.</source>
+        <translation>Impossible d&apos;accéder à l&apos;environnement du système cible.</translation>
+    </message>
 </context>
 <context>
     <name>NetworkPage</name>
@@ -121,6 +133,46 @@
     <message>
         <source>Offline installation (no internet connection).</source>
         <translation>Installation hors ligne (sans connexion Internet).</translation>
+    </message>
+    <message>
+        <source>Status: Checking internet connection...</source>
+        <translation>État : Vérification de la connexion Internet...</translation>
+    </message>
+    <message>
+        <source>Status: Connected to local network, but no internet access.</source>
+        <translation>État : Connecté au réseau local, mais sans accès à Internet.</translation>
+    </message>
+    <message>
+        <source>Failed to start NetworkManager CLI (nmcli).</source>
+        <translation>Impossible de démarrer l&apos;outil NetworkManager (nmcli).</translation>
+    </message>
+    <message>
+        <source>Failed to prepare temporary credentials file.</source>
+        <translation>Échec de la préparation du fichier temporaire d&apos;identifiants.</translation>
+    </message>
+    <message>
+        <source>Failed to create Wi-Fi connection profile.</source>
+        <translation>Échec de la création du profil de connexion Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>Authentication failed. Please check the Wi-Fi password.</source>
+        <translation>Échec de l&apos;authentification. Veuillez vérifier le mot de passe Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>The selected Wi-Fi network could not be found.</source>
+        <translation>Le réseau Wi-Fi sélectionné est introuvable.</translation>
+    </message>
+    <message>
+        <source>The connection attempt timed out.</source>
+        <translation>La tentative de connexion a expiré.</translation>
+    </message>
+    <message>
+        <source>The network device is unavailable.</source>
+        <translation>Le périphérique réseau n&apos;est pas disponible.</translation>
+    </message>
+    <message>
+        <source>Network manager exited with code %1.</source>
+        <translation>Le gestionnaire de réseau s&apos;est terminé avec le code %1.</translation>
     </message>
 </context>
 </TS>

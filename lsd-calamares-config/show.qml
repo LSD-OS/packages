@@ -53,7 +53,7 @@ Presentation
             width: parent.width - 32
             color: "#e6e6ee"
             font.pixelSize: 18
-            text: "Welcome to LSD_OS"
+            text: qsTr("Welcome to LSD_OS")
             wrapMode: Text.WordWrap
             horizontalAlignment: Text.AlignHCenter
         }

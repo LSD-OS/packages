@@ -12,6 +12,7 @@
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QString>
+#include <QStringList>
 #include <QWidget>
 
 #include <memory>
@@ -26,6 +27,7 @@ class QNetworkReply;
 class QPushButton;
 class QRadioButton;
 class QTemporaryFile;
+class QTimer;
 
 struct WifiNetworkInfo
 {
@@ -79,21 +81,54 @@ private slots:
     void onWifiSelectionChanged();
     void onConnectWifi();
     void onShowPasswordToggled( bool checked );
+    void onDetectProcessError( QProcess::ProcessError error );
+    void onDetectProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
+    void onDetectTimeout();
     void onActionProcessError( QProcess::ProcessError error );
     void onActionProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
     void onScanProcessError( QProcess::ProcessError error );
     void onScanProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
 
 private:
+    enum class ActionStage
+    {
+        None,
+        ConnectWired,
+        WifiDeleteStale,
+        WifiAddProfile,
+        WifiUp,
+        WifiConnectOpen,
+        WifiEnableAutoconnect,
+        WifiCleanupUuid
+    };
+
+    enum class ConnectionError
+    {
+        None,
+        NmcliStartFailed,
+        PasswdFileFailed,
+        ProfileCreateFailed,
+        InvalidPassword,
+        NetworkNotFound,
+        ConnectionTimeout,
+        DeviceUnavailable,
+        GenericExitCode
+    };
+
     void clearWifiPasswdFile();
-    void deleteConnectionByUuid( const QString& uuid );
+    void detachDeleteConnectionByUuid( const QString& uuid );
     void setupUi();
     void updateUiState();
     void updateStatusBanner();
-    void detectNetworkDevices();
+    void detectNetworkDevices( bool checkInternet );
+    void parseNetworkDevicesOutput( const QString& output );
+    void finishDetectNetworkDevices();
     void startInternetCheck();
     void cancelInternetCheck();
     void populateWifiList( const QString& nmcliOutput );
+    void rebuildWifiListWidget();
+    void setNmcliError( const QString& stderrText, int exitCode );
+    QString formatConnectionError() const;
     static QStringList splitNmcliEscaped( const QString& line );
 
     QLabel* m_titleLabel = nullptr;
@@ -118,6 +153,8 @@ private:
     QRadioButton* m_offlineRadio = nullptr;
     QLabel* m_offlineInfoLabel = nullptr;
 
+    QProcess* m_detectProcess = nullptr;
+    QTimer* m_detectTimeout = nullptr;
     QProcess* m_actionProcess = nullptr;
     QProcess* m_scanProcess = nullptr;
     Calamares::Network::Manager m_netManager;
@@ -135,9 +172,19 @@ private:
 
     bool m_busy = false;
     bool m_initialSelectionDone = false;
-    QString m_lastError;
+    bool m_checkInternetAfterDetect = false;
+    bool m_detectPending = false;
+    bool m_detectPendingCheckInternet = false;
+
+    ActionStage m_actionStage = ActionStage::None;
+    ConnectionError m_lastError = ConnectionError::None;
+    int m_lastErrorCode = 0;
+
     std::unique_ptr< QTemporaryFile > m_wifiPasswdFile;
     QString m_pendingWifiConnUuid;
+    bool m_pendingWifiConnSucceeded = false;
+    QStringList m_pendingWifiAddArgs;
+    QStringList m_pendingWifiUpArgs;
     QList< WifiNetworkInfo > m_wifiNetworks;
 };
 

@@ -734,7 +734,91 @@ else
 fi
 
 TMP_CONF=$(mktemp)
-trap 'rm -f "$TMP_CONF"' EXIT
+ACTIVE_TMP_MNT=""
+cleanup_sync() {
+    if [ -n "${ACTIVE_TMP_MNT:-}" ]; then
+        umount "$ACTIVE_TMP_MNT" 2>/dev/null || true
+        rmdir "$ACTIVE_TMP_MNT" 2>/dev/null || true
+        ACTIVE_TMP_MNT=""
+    fi
+    rm -f "${TMP_CONF:-}"
+}
+trap cleanup_sync EXIT
+
+declare -A SEEN_EFI_TITLES=()
+
+emit_efi_entry() {
+    local base_title="$1"
+    local uri="$2"
+    local disk_tag="${3:-}"
+    local title="$base_title"
+
+    if [ -n "${SEEN_EFI_TITLES[$title]+x}" ]; then
+        if [ -n "$disk_tag" ] && [ -z "${SEEN_EFI_TITLES["${base_title} (${disk_tag})"]+x}" ]; then
+            title="${base_title} (${disk_tag})"
+        else
+            local idx=2
+            while [ -n "${SEEN_EFI_TITLES["${base_title} (${idx})"]+x}" ]; do
+                idx=$((idx + 1))
+            done
+            title="${base_title} (${idx})"
+        fi
+    fi
+
+    SEEN_EFI_TITLES["$title"]=1
+    echo "/${title}"
+    echo "    protocol: efi"
+    echo "    path: ${uri}"
+    echo ""
+}
+
+scan_esp_efi_dir() {
+    local esp_root="$1"
+    local uri_prefix="$2"
+    local disk_tag="${3:-}"
+    local efi_root="${esp_root}/EFI"
+    [ -d "$efi_root" ] || return 0
+
+    local win_efi win_rel
+    win_efi=$(find "$efi_root" -maxdepth 3 -type f -iname 'bootmgfw.efi' 2>/dev/null | head -n 1 || true)
+    if [ -n "$win_efi" ]; then
+        win_rel="${win_efi#"${esp_root}"}"
+        emit_efi_entry "Windows Boot Manager" "${uri_prefix}${win_rel}" "$disk_tag"
+    fi
+
+    shopt -s nullglob
+    local vendor_dir vendor vendor_lc efi_bin candidate found efi_rel
+    for vendor_dir in "$efi_root"/*; do
+        [ -d "$vendor_dir" ] || continue
+        vendor=$(basename "$vendor_dir")
+        vendor_lc="${vendor,,}"
+        case "$vendor_lc" in
+            lsd_os|boot|microsoft)
+                continue
+                ;;
+        esac
+
+        efi_bin=""
+        for candidate in shimx64.efi grubx64.efi systemd-bootx64.efi refind_x64.efi bootx64.efi; do
+            found=$(find "$vendor_dir" -maxdepth 2 -type f -iname "$candidate" 2>/dev/null | head -n 1 || true)
+            if [ -n "$found" ]; then
+                efi_bin="$found"
+                break
+            fi
+        done
+        if [ -z "$efi_bin" ]; then
+            efi_bin=$(find "$vendor_dir" -maxdepth 2 -type f -iname '*.efi' \
+                ! -iname 'mmx64.efi' ! -iname 'fbx64.efi' ! -iname 'mokmanager*.efi' \
+                2>/dev/null | LC_ALL=C sort | head -n 1 || true)
+        fi
+
+        if [ -n "$efi_bin" ]; then
+            efi_rel="${efi_bin#"${esp_root}"}"
+            emit_efi_entry "$vendor" "${uri_prefix}${efi_rel}" "$disk_tag"
+        fi
+    done
+    shopt -u nullglob
+}
 
 {
     echo "timeout: 5"
@@ -758,55 +842,62 @@ trap 'rm -f "$TMP_CONF"' EXIT
         echo ""
     done
 
-    if [ "$FIRMWARE_MODE" = "uefi" ] && [ -d "${SYSROOT}${ESP_DIR}/EFI" ]; then
-        WIN_EFI=$(find "${SYSROOT}${ESP_DIR}/EFI" -maxdepth 3 -type f -iname 'bootmgfw.efi' 2>/dev/null | head -n 1 || true)
-        if [ -n "$WIN_EFI" ]; then
-            WIN_REL="${WIN_EFI#"${SYSROOT}${ESP_DIR}"}"
-            echo "/Windows Boot Manager"
-            echo "    protocol: efi"
-            echo "    path: boot():${WIN_REL}"
-            echo ""
+    if [ "$FIRMWARE_MODE" = "uefi" ]; then
+        # 1. Escaneia a ESP local (mesmo disco/partição do Limine)
+        scan_esp_efi_dir "${SYSROOT}${ESP_DIR}" "boot():" ""
+
+        # 2. Escaneia outras ESPs GPT em discos/partições adicionais (dual-boot multi-disco)
+        LOCAL_ESP_DEV=$(findmnt -n -o SOURCE "${SYSROOT}${ESP_DIR}" 2>/dev/null | sed 's/\[.*\]//' || true)
+        LOCAL_ESP_REAL=""
+        LOCAL_ESP_PARTUUID=""
+        if [ -n "$LOCAL_ESP_DEV" ]; then
+            LOCAL_ESP_REAL=$(readlink -f "$LOCAL_ESP_DEV" 2>/dev/null || printf '%s' "$LOCAL_ESP_DEV")
+            LOCAL_ESP_PARTUUID=$(lsblk -ndo PARTUUID "$LOCAL_ESP_DEV" 2>/dev/null | head -n 1 || true)
         fi
 
-        shopt -s nullglob
-        for vendor_dir in "${SYSROOT}${ESP_DIR}/EFI"/*; do
-            [ -d "$vendor_dir" ] || continue
-            vendor=$(basename "$vendor_dir")
-            vendor_lc="${vendor,,}"
-            case "$vendor_lc" in
-                lsd_os|boot|microsoft)
-                    continue
-                    ;;
+        while read -r dev dev_type; do
+            [ "$dev_type" = "part" ] || continue
+            [ -b "$dev" ] || continue
+            dev_real=$(readlink -f "$dev" 2>/dev/null || printf '%s' "$dev")
+            if [ -n "$LOCAL_ESP_REAL" ] && [ "$dev_real" = "$LOCAL_ESP_REAL" ]; then
+                continue
+            fi
+
+            parttype=$(lsblk -ndo PARTTYPE "$dev" 2>/dev/null | head -n 1 | tr '[:upper:]' '[:lower:]' || true)
+            [ "$parttype" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] || continue
+
+            partuuid=$(lsblk -ndo PARTUUID "$dev" 2>/dev/null | head -n 1 || true)
+            [ -n "$partuuid" ] || continue
+            if [ -n "$LOCAL_ESP_PARTUUID" ] && [ "${partuuid,,}" = "${LOCAL_ESP_PARTUUID,,}" ]; then
+                continue
+            fi
+
+            fstype=$(lsblk -ndo FSTYPE "$dev" 2>/dev/null | head -n 1 | tr '[:upper:]' '[:lower:]' || true)
+            case "$fstype" in
+                vfat|fat32|fat16|fat12) ;;
+                *) continue ;;
             esac
 
-            EFI_BIN=""
-            for candidate in shimx64.efi grubx64.efi systemd-bootx64.efi refind_x64.efi bootx64.efi; do
-                found=$(find "$vendor_dir" -maxdepth 2 -type f -iname "$candidate" 2>/dev/null | head -n 1 || true)
-                if [ -n "$found" ]; then
-                    EFI_BIN="$found"
-                    break
+            disk_tag=$(basename "$dev_real")
+            existing_mnt=$(findmnt -n -o TARGET "$dev" 2>/dev/null | head -n 1 || true)
+            if [ -n "$existing_mnt" ] && [ -d "$existing_mnt" ]; then
+                scan_esp_efi_dir "$existing_mnt" "guid(${partuuid}):" "$disk_tag"
+            else
+                ACTIVE_TMP_MNT=$(mktemp -d)
+                if mount -o ro,nosuid,nodev,noexec "$dev" "$ACTIVE_TMP_MNT" 2>/dev/null; then
+                    scan_esp_efi_dir "$ACTIVE_TMP_MNT" "guid(${partuuid}):" "$disk_tag"
+                    umount "$ACTIVE_TMP_MNT" 2>/dev/null || true
                 fi
-            done
-            if [ -z "$EFI_BIN" ]; then
-                EFI_BIN=$(find "$vendor_dir" -maxdepth 2 -type f -iname '*.efi' \
-                    ! -iname 'mmx64.efi' ! -iname 'fbx64.efi' ! -iname 'mokmanager*.efi' \
-                    2>/dev/null | LC_ALL=C sort | head -n 1 || true)
+                rmdir "$ACTIVE_TMP_MNT" 2>/dev/null || true
+                ACTIVE_TMP_MNT=""
             fi
-
-            if [ -n "$EFI_BIN" ]; then
-                EFI_REL="${EFI_BIN#"${SYSROOT}${ESP_DIR}"}"
-                echo "/${vendor}"
-                echo "    protocol: efi"
-                echo "    path: boot():${EFI_REL}"
-                echo ""
-            fi
-        done
-        shopt -u nullglob
+        done < <(lsblk -nrpo NAME,TYPE 2>/dev/null || true)
     fi
 } > "$TMP_CONF"
 
 mv -f "$TMP_CONF" "${SYSROOT}${LIMINE_CONF_PATH}"
 chmod 644 "${SYSROOT}${LIMINE_CONF_PATH}" 2>/dev/null || true
+cleanup_sync
 trap - EXIT
 
 echo "==> Configuração única do Limine atualizada em ${LIMINE_CONF_PATH} (${#KERNELS[@]} kernel(s))."
