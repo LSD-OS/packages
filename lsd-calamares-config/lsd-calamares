@@ -30,9 +30,27 @@ if [ "$(id -u)" -ne 0 ]; then
         done
     fi
 
-    # Concede acesso ao servidor X11 apenas para root local
+    # Concede acesso ao servidor X11 apenas para root local e revoga ao encerrar
+    XHOST_GRANTED=0
     if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
-        xhost +SI:localuser:root >/dev/null 2>&1 || true
+        if xhost +SI:localuser:root >/dev/null 2>&1; then
+            XHOST_GRANTED=1
+        fi
+    fi
+
+    if [ "${XHOST_GRANTED}" -eq 1 ]; then
+        revoke_xhost() {
+            if ! pgrep -x calamares >/dev/null 2>&1; then
+                xhost -SI:localuser:root >/dev/null 2>&1 || true
+            fi
+        }
+        trap revoke_xhost EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        rc=0
+        /usr/bin/sudo -- /usr/bin/lsd-calamares "$@" || rc=$?
+        exit "$rc"
     fi
 
     exec /usr/bin/sudo -- /usr/bin/lsd-calamares "$@"
@@ -80,7 +98,10 @@ if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
             export LSD_LIVE_USER="${LIVE_USER}"
             export LSD_LIVE_UID="${LIVE_UID}"
             export LSD_LIVE_RUNTIME_DIR="${USER_RUNTIME}"
-            if [ -S "${USER_RUNTIME}/bus" ] && [ ! -L "${USER_RUNTIME}/bus" ]; then
+            if [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ] && \
+               [ "$(stat -c '%u' -- "${USER_RUNTIME}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ] && \
+               [ -S "${USER_RUNTIME}/bus" ] && [ ! -L "${USER_RUNTIME}/bus" ] && \
+               [ "$(stat -c '%u' -- "${USER_RUNTIME}/bus" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
                 export DBUS_SESSION_BUS_ADDRESS="unix:path=${USER_RUNTIME}/bus"
             fi
         fi
@@ -95,14 +116,19 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
 fi
 
 # Suporte ao Wayland para processo root:
-# Cria /run/user/0 com link para o socket Wayland do liveuser, contornando a validação
-# da libwayland/Qt6 que exige diretório pertencente ao UID do processo atual (0).
-WAYLAND_LINK=""
-if [ -n "${USER_RUNTIME}" ] && [ "${USER_RUNTIME}" != "/run/user/0" ] && [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ]; then
+# Cria diretório privado em /run/user/0 e faz bind-mount do socket Wayland do liveuser
+# com verificação pós-mount de tipo e dono (elimina TOCTOU de symlink em USER_RUNTIME),
+# contornando a validação da libwayland/Qt6 que exige XDG_RUNTIME_DIR do UID atual (0).
+CALAMARES_RUNTIME=""
+WAYLAND_TARGET=""
+if [ -n "${USER_RUNTIME}" ] && [ "${USER_RUNTIME}" != "/run/user/0" ] && \
+   [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ] && \
+   [ "$(stat -c '%u' -- "${USER_RUNTIME}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
     if [ -z "${WAYLAND_DISPLAY:-}" ] || [ ! -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] || [ -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
         unset WAYLAND_DISPLAY
         for sock in "${USER_RUNTIME}"/wayland-*; do
-            if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+            if [ -S "$sock" ] && [ ! -L "$sock" ] && \
+               [ "$(stat -c '%u' -- "$sock" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
                 WAYLAND_DISPLAY="${sock##*/}"
                 break
             fi
@@ -111,10 +137,28 @@ if [ -n "${USER_RUNTIME}" ] && [ "${USER_RUNTIME}" != "/run/user/0" ] && [ -d "$
 
     if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] && [ ! -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
         install -d -m 700 -o 0 -g 0 /run/user/0
-        WAYLAND_LINK="/run/user/0/${WAYLAND_DISPLAY}"
-        ln -snf "${USER_RUNTIME}/${WAYLAND_DISPLAY}" "${WAYLAND_LINK}"
-        export WAYLAND_DISPLAY
-        export XDG_RUNTIME_DIR="/run/user/0"
+        CALAMARES_RUNTIME="$(mktemp -d /run/user/0/calamares.XXXXXX)"
+        chmod 700 -- "${CALAMARES_RUNTIME}"
+        WAYLAND_TARGET="${CALAMARES_RUNTIME}/${WAYLAND_DISPLAY}"
+        install -m 600 -o 0 -g 0 /dev/null "${WAYLAND_TARGET}"
+        if mount --bind -- "${USER_RUNTIME}/${WAYLAND_DISPLAY}" "${WAYLAND_TARGET}" 2>/dev/null; then
+            if [ -S "${WAYLAND_TARGET}" ] && [ ! -L "${WAYLAND_TARGET}" ] && \
+               [ "$(stat -c '%u' -- "${WAYLAND_TARGET}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
+                export WAYLAND_DISPLAY
+                export XDG_RUNTIME_DIR="${CALAMARES_RUNTIME}"
+            else
+                umount -- "${WAYLAND_TARGET}" 2>/dev/null || umount -l -- "${WAYLAND_TARGET}" 2>/dev/null || true
+                rm -rf -- "${CALAMARES_RUNTIME}"
+                CALAMARES_RUNTIME=""
+                WAYLAND_TARGET=""
+                unset WAYLAND_DISPLAY
+            fi
+        else
+            rm -rf -- "${CALAMARES_RUNTIME}"
+            CALAMARES_RUNTIME=""
+            WAYLAND_TARGET=""
+            unset WAYLAND_DISPLAY
+        fi
     else
         unset WAYLAND_DISPLAY
     fi
@@ -144,10 +188,13 @@ export DISPLAY
 export QT_QPA_PLATFORM="wayland;xcb"
 export QT_AUTO_SCREEN_SCALE_FACTOR=1
 
-if [ -n "${WAYLAND_LINK}" ]; then
+if [ -n "${CALAMARES_RUNTIME}" ]; then
     cleanup() {
-        if [ -L "${WAYLAND_LINK}" ] && ! pgrep -x calamares >/dev/null 2>&1; then
-            rm -f -- "${WAYLAND_LINK}"
+        if [ -n "${WAYLAND_TARGET}" ]; then
+            umount -- "${WAYLAND_TARGET}" 2>/dev/null || umount -l -- "${WAYLAND_TARGET}" 2>/dev/null || true
+        fi
+        if [ -n "${CALAMARES_RUNTIME}" ] && [ -d "${CALAMARES_RUNTIME}" ]; then
+            rm -rf -- "${CALAMARES_RUNTIME}"
         fi
     }
     trap cleanup EXIT

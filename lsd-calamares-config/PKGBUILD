@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=58
+pkgrel=59
 pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
 arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
@@ -101,7 +101,7 @@ sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
             '605cfc49bce0c3ae32e063b586ec23664fa5b5b03c4a59d85b780050ae3a9d82'
             'decd7d12c641b9883b4ad42ac2ec75cd2d648f30149a9553fbfc7685c315a085'
             '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
-            'a5fbc2495b0f1047b91b20cd912a52dcff9a97041802c956e1d47037194d7c03'
+            '3ec58fd5676e0ff1c72f84d6cb687ee00fbbbe92c99537d934efcd14f43dd14c'
             '450647dff4bca8b3b10003e30a833532c0ee5d354f8e4c0d33862bfd8dd23227'
             'aeea9cb6cd371a999e3ec17c93ccd23d31d8b3d110780d7d02505d486c4531c9'
             '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
