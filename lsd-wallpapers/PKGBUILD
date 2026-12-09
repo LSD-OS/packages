@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-wallpapers
-_commit=dd4350e66bb498ba2d95fd4384f7f5b3160e37a2
-pkgver=1.0.1.r1.gdd4350e
+_commit=9456fd2cc9755f55af1dc54e6c0c8d851a464b62
+pkgver=1.0.2.r1.g9456fd2
 pkgrel=1
 pkgdesc="Official wallpaper collection for LSD_OS"
 arch=('any')
@@ -13,7 +13,7 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "${srcdir}/${pkgname}"
-    printf '1.0.1.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+    printf '1.0.2.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
 }
 
 package() {
@@ -26,4 +26,7 @@ package() {
         rel="${img#./}"
         install -D -m 0644 "${img}" "${pkgdir}/usr/share/backgrounds/lsd-wallpapers/${rel}"
     done
+
+    install -Dm 0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm 0644 CREDITS.md "${pkgdir}/usr/share/doc/${pkgname}/CREDITS.md"
 }
