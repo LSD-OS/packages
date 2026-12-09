@@ -5,6 +5,7 @@
 set -euo pipefail
 
 SYSROOT="${LSD_SYSROOT:-}"
+SYSROOT="${SYSROOT%/}"
 
 usage() {
     cat >&2 << 'EOF'
@@ -47,12 +48,28 @@ detect_online_mode() {
     esac
 }
 
+run_pacman() {
+    if [ -n "$SYSROOT" ]; then
+        pacman --root "$SYSROOT" "$@"
+    else
+        pacman "$@"
+    fi
+}
+
+run_in_target() {
+    if [ -n "$SYSROOT" ]; then
+        chroot "$SYSROOT" "$@"
+    else
+        "$@"
+    fi
+}
+
 remove_pkgs_if_installed() {
     local pkg
     for pkg in "$@"; do
-        if pacman -Q "$pkg" >/dev/null 2>&1; then
+        if run_pacman -Q "$pkg" >/dev/null 2>&1; then
             echo "  -> Removendo pacote: $pkg"
-            pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1 || pacman -R --noconfirm "$pkg" >/dev/null 2>&1 || true
+            run_pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1 || run_pacman -R --noconfirm "$pkg" >/dev/null 2>&1 || true
         fi
     done
 }
@@ -64,6 +81,32 @@ user_exists_in_target() {
         [ -r "${SYSROOT}/etc/passwd" ] && grep -q "^${uname}:" "${SYSROOT}/etc/passwd"
     else
         id "$uname" >/dev/null 2>&1
+    fi
+}
+
+target_user_uid_gid() {
+    local uname="$1"
+    [ -n "$uname" ] || return 1
+    if [ -n "$SYSROOT" ]; then
+        [ -r "${SYSROOT}/etc/passwd" ] || return 1
+        awk -F: -v u="$uname" '$1 == u {print $3 ":" $4; exit}' "${SYSROOT}/etc/passwd"
+    else
+        local uid gid
+        uid=$(id -u "$uname" 2>/dev/null || true)
+        gid=$(id -g "$uname" 2>/dev/null || true)
+        if [ -n "$uid" ] && [ -n "$gid" ]; then
+            printf '%s:%s\n' "$uid" "$gid"
+        fi
+    fi
+}
+
+target_group_exists() {
+    local gname="$1"
+    [ -n "$gname" ] || return 1
+    if [ -n "$SYSROOT" ]; then
+        [ -r "${SYSROOT}/etc/group" ] && grep -q "^${gname}:" "${SYSROOT}/etc/group"
+    else
+        getent group "$gname" >/dev/null 2>&1
     fi
 }
 
@@ -111,23 +154,23 @@ cmd_hardware() {
         GenuineIntel)
             echo "  -> Configurando microcode Intel (intel-ucode)..."
             remove_pkgs_if_installed amd-ucode
-            rm -f /boot/amd-ucode.img
-            if [ ! -f /boot/intel-ucode.img ] && [ "$ONLINE" = true ]; then
-                pacman -S --noconfirm --needed intel-ucode || true
+            rm -f "${SYSROOT}/boot/amd-ucode.img"
+            if [ ! -f "${SYSROOT}/boot/intel-ucode.img" ] && [ "$ONLINE" = true ]; then
+                run_pacman -S --noconfirm --needed intel-ucode || true
             fi
             ;;
         AuthenticAMD)
             echo "  -> Configurando microcode AMD (amd-ucode)..."
             remove_pkgs_if_installed intel-ucode
-            rm -f /boot/intel-ucode.img
-            if [ ! -f /boot/amd-ucode.img ] && [ "$ONLINE" = true ]; then
-                pacman -S --noconfirm --needed amd-ucode || true
+            rm -f "${SYSROOT}/boot/intel-ucode.img"
+            if [ ! -f "${SYSROOT}/boot/amd-ucode.img" ] && [ "$ONLINE" = true ]; then
+                run_pacman -S --noconfirm --needed amd-ucode || true
             fi
             ;;
         *)
             echo "  -> CPU sem microcode específico (removendo intel-ucode e amd-ucode)..."
             remove_pkgs_if_installed intel-ucode amd-ucode
-            rm -f /boot/intel-ucode.img /boot/amd-ucode.img
+            rm -f "${SYSROOT}/boot/intel-ucode.img" "${SYSROOT}/boot/amd-ucode.img"
             ;;
     esac
 
@@ -157,24 +200,24 @@ cmd_hardware() {
     echo "==> GPUs detectadas: Intel=${has_intel_gpu}, AMD=${has_amd_gpu}, NVIDIA=${has_nvidia_gpu}"
 
     # Remove pacotes específicos de fabricantes de GPU ausentes na máquina.
-    # NUNCA remover linux-firmware-intel aqui: ele contém firmwares de Intel Wi-Fi
-    # (iwlwifi), Bluetooth (ibt) e áudio SOF usados em máquinas AMD/NVIDIA.
+    # NUNCA remover subpacotes de linux-firmware-* aqui: o meta-pacote linux-firmware
+    # depende explicitamente deles (e linux-firmware-intel contém Wi-Fi/BT/SOF).
     if [ "$gpu_detected_ok" = true ]; then
         if [ "$has_intel_gpu" = false ]; then
             remove_pkgs_if_installed vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver
         fi
         if [ "$has_amd_gpu" = false ]; then
-            remove_pkgs_if_installed vulkan-radeon lib32-vulkan-radeon linux-firmware-amdgpu
+            remove_pkgs_if_installed vulkan-radeon lib32-vulkan-radeon
         fi
         if [ "$has_nvidia_gpu" = false ]; then
-            remove_pkgs_if_installed nouveau-fw vulkan-nouveau linux-firmware-nvidia
+            remove_pkgs_if_installed nouveau-fw vulkan-nouveau lib32-vulkan-nouveau
         fi
     fi
 
-    if command -v chwd >/dev/null 2>&1; then
+    if { [ -n "$SYSROOT" ] && [ -x "${SYSROOT}/usr/bin/chwd" ]; } || { [ -z "$SYSROOT" ] && command -v chwd >/dev/null 2>&1; }; then
         if [ "$ONLINE" = true ]; then
             echo "==> Executando chwd --autoconfigure (modo online)..."
-            chwd --autoconfigure || echo "Aviso: chwd retornou erro não fatal; mantendo drivers base instalados."
+            run_in_target chwd --autoconfigure || echo "Aviso: chwd retornou erro não fatal; mantendo drivers base instalados."
         else
             echo "==> Modo offline detectado: mantendo drivers open-source pré-instalados para a GPU detectada."
         fi
@@ -263,7 +306,7 @@ cmd_configure_de() {
         if [ "${#online_pkgs[@]}" -gt 0 ]; then
             if [ "$ONLINE" = true ]; then
                 echo "==> Modo online detectado: instalando/atualizando pacotes da DE (${#online_pkgs[@]} pacote(s))..."
-                pacman -S --noconfirm --needed "${online_pkgs[@]}"
+                run_pacman -S --noconfirm --needed "${online_pkgs[@]}"
             else
                 echo "==> Modo offline detectado: mantendo pacotes da DE já presentes na LiveISO."
             fi
@@ -290,8 +333,10 @@ cmd_configure_de() {
                 uname=$(basename "$udir")
                 if [ "$uname" != "liveuser" ] && user_exists_in_target "$uname"; then
                     write_cosmic_xkb_file "${udir}/.config/cosmic/com.system76.CosmicComp/v1/xkb_config" "$xkb_model" "$xkb_layout" "$xkb_variant"
-                    if [ -z "$SYSROOT" ]; then
-                        chown -R "${uname}:${uname}" "${udir}/.config/cosmic" 2>/dev/null || true
+                    local uid_gid
+                    uid_gid=$(target_user_uid_gid "$uname" || true)
+                    if [ -n "$uid_gid" ]; then
+                        chown -R "$uid_gid" "${udir}/.config/cosmic" 2>/dev/null || true
                     fi
                 fi
             done
@@ -510,6 +555,7 @@ EOF
 set -euo pipefail
 
 SYSROOT="${LSD_SYSROOT:-}"
+SYSROOT="${SYSROOT%/}"
 CONF_DEFAULTS="${SYSROOT}/etc/default/limine-lsd"
 
 FIRMWARE_MODE=""
@@ -971,90 +1017,98 @@ cmd_finalize() {
 
     # 2. Se docker foi selecionado no netinstall, adiciona usuários normais ao grupo docker
     # (o serviço OpenRC docker já é habilitado pelo módulo services-openrc do Calamares)
-    if getent group docker >/dev/null 2>&1; then
+    if target_group_exists docker; then
         shopt -s nullglob
-        for udir in /home/*; do
+        for udir in "${SYSROOT}"/home/*; do
             [ -d "$udir" ] || continue
             local uname
             uname=$(basename "$udir")
-            if [ "$uname" != "liveuser" ] && id "$uname" >/dev/null 2>&1; then
-                usermod -aG docker "$uname" 2>/dev/null || true
+            if [ "$uname" != "liveuser" ] && user_exists_in_target "$uname"; then
+                if [ -n "$SYSROOT" ]; then
+                    usermod -R "$SYSROOT" -aG docker "$uname" 2>/dev/null || true
+                else
+                    usermod -aG docker "$uname" 2>/dev/null || true
+                fi
             fi
         done
         shopt -u nullglob
     fi
 
     # 3. Garante montagem de /tmp em tmpfs no /etc/fstab (inclusive em discos não-SSD/VMs)
-    if [ -f /etc/fstab ] && ! grep -qE '^[[:space:]]*tmpfs[[:space:]]+/tmp[[:space:]]' /etc/fstab; then
-        printf 'tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0\n' >> /etc/fstab
+    if [ -f "${SYSROOT}/etc/fstab" ] && ! grep -qE '^[[:space:]]*tmpfs[[:space:]]+/tmp[[:space:]]' "${SYSROOT}/etc/fstab"; then
+        printf 'tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0\n' >> "${SYSROOT}/etc/fstab"
     fi
 
     # 4. Remove usuário liveuser e arquivos exclusivos do ambiente Live
-    userdel -r liveuser 2>/dev/null || true
-    if [ -f /etc/sudoers ] && grep -q 'liveuser' /etc/sudoers; then
+    if [ -n "$SYSROOT" ]; then
+        userdel -R "$SYSROOT" -r liveuser 2>/dev/null || true
+    else
+        userdel -r liveuser 2>/dev/null || true
+    fi
+    if [ -f "${SYSROOT}/etc/sudoers" ] && grep -q 'liveuser' "${SYSROOT}/etc/sudoers"; then
         local _tmp_sudoers
-        _tmp_sudoers=$(mktemp /etc/sudoers.tmp.XXXXXX)
-        sed '/liveuser/d' /etc/sudoers > "$_tmp_sudoers"
+        _tmp_sudoers=$(mktemp "${SYSROOT}/etc/sudoers.tmp.XXXXXX")
+        sed '/liveuser/d' "${SYSROOT}/etc/sudoers" > "$_tmp_sudoers"
         chmod 0440 "$_tmp_sudoers"
         if visudo -cf "$_tmp_sudoers" >/dev/null 2>&1; then
-            mv -f "$_tmp_sudoers" /etc/sudoers
+            mv -f "$_tmp_sudoers" "${SYSROOT}/etc/sudoers"
         else
             rm -f "$_tmp_sudoers"
             echo "AVISO: falha na validação de /etc/sudoers via visudo; arquivo preservado." >&2
         fi
     fi
-    rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/10-liveuser
-    rm -f /etc/ssh/sshd_config.d/10-archiso.conf
-    rm -f /etc/xdg/autostart/calamares.desktop \
-          /etc/skel/.config/autostart/calamares.desktop \
-          /home/*/.config/autostart/calamares.desktop
-    rm -f /usr/share/applications/lsd-calamares.desktop \
-          /usr/share/applications/calamares.desktop \
-          /usr/share/applications/calamares-config-switcher.desktop
+    rm -f "${SYSROOT}/etc/sudoers.d/liveuser" "${SYSROOT}/etc/sudoers.d/10-liveuser"
+    rm -f "${SYSROOT}/etc/ssh/sshd_config.d/10-archiso.conf"
+    rm -f "${SYSROOT}/etc/xdg/autostart/calamares.desktop" \
+          "${SYSROOT}/etc/skel/.config/autostart/calamares.desktop" \
+          "${SYSROOT}"/home/*/.config/autostart/calamares.desktop
+    rm -f "${SYSROOT}/usr/share/applications/lsd-calamares.desktop" \
+          "${SYSROOT}/usr/share/applications/calamares.desktop" \
+          "${SYSROOT}/usr/share/applications/calamares-config-switcher.desktop"
 
     # Garante identidade LSD_OS no os-release (evita os-prober/Calamares detectar Artix Linux)
-    if [ -f /etc/os-release ]; then
-        cp -f /etc/os-release /usr/lib/os-release 2>/dev/null || true
+    if [ -f "${SYSROOT}/etc/os-release" ]; then
+        cp -f "${SYSROOT}/etc/os-release" "${SYSROOT}/usr/lib/os-release" 2>/dev/null || true
     fi
-    rm -f /etc/artix-release
+    rm -f "${SYSROOT}/etc/artix-release"
 
     # 5. Remove scripts init exclusivos da LiveISO (runlevels já gerenciados pelo services-openrc)
     # e garante keyring único do pacman
-    rm -f /etc/runlevels/default/artix-live /etc/runlevels/boot/artix-live /etc/init.d/artix-live \
-          /etc/runlevels/default/pacman-init /etc/runlevels/boot/pacman-init /etc/init.d/pacman-init \
-          /etc/runlevels/default/lsd-pacman-init /etc/runlevels/boot/lsd-pacman-init /etc/init.d/lsd-pacman-init \
-          /etc/runlevels/default/gnupg-mount /etc/runlevels/boot/gnupg-mount /etc/init.d/gnupg-mount \
-          /etc/runlevels/boot/agetty.tty1
-    if [ ! -f /etc/pacman.d/gnupg/.lsd-populated ] || [ ! -s /etc/pacman.d/gnupg/trustdb.gpg ]; then
+    rm -f "${SYSROOT}/etc/runlevels/default/artix-live" "${SYSROOT}/etc/runlevels/boot/artix-live" "${SYSROOT}/etc/init.d/artix-live" \
+          "${SYSROOT}/etc/runlevels/default/pacman-init" "${SYSROOT}/etc/runlevels/boot/pacman-init" "${SYSROOT}/etc/init.d/pacman-init" \
+          "${SYSROOT}/etc/runlevels/default/lsd-pacman-init" "${SYSROOT}/etc/runlevels/boot/lsd-pacman-init" "${SYSROOT}/etc/init.d/lsd-pacman-init" \
+          "${SYSROOT}/etc/runlevels/default/gnupg-mount" "${SYSROOT}/etc/runlevels/boot/gnupg-mount" "${SYSROOT}/etc/init.d/gnupg-mount" \
+          "${SYSROOT}/etc/runlevels/boot/agetty.tty1"
+    if [ ! -f "${SYSROOT}/etc/pacman.d/gnupg/.lsd-populated" ] || [ ! -s "${SYSROOT}/etc/pacman.d/gnupg/trustdb.gpg" ]; then
         echo "==> Inicializando keyring único do pacman no sistema instalado..."
-        rm -rf /etc/pacman.d/gnupg
-        pacman-key --init
-        pacman-key --populate lsd archlinux artix chaotic
-        touch /etc/pacman.d/gnupg/.lsd-populated
+        rm -rf "${SYSROOT}/etc/pacman.d/gnupg"
+        run_in_target pacman-key --init
+        run_in_target pacman-key --populate lsd archlinux artix chaotic
+        touch "${SYSROOT}/etc/pacman.d/gnupg/.lsd-populated"
     fi
-    gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
+    gpgconf --homedir "${SYSROOT}/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1 || true
 
     # 6. Configura booster (/etc/booster.yaml) e gera imagens ANTES de remover mkinitcpio ou /boot/initramfs-*.img
     echo "==> Verificando booster e gerando initramfs..."
-    if ! command -v booster >/dev/null 2>&1; then
+    if ! { { [ -n "$SYSROOT" ] && [ -x "${SYSROOT}/usr/bin/booster" ]; } || { [ -z "$SYSROOT" ] && command -v booster >/dev/null 2>&1; }; }; then
         echo "ERRO: booster não encontrado no sistema alvo; abortando antes de remover initramfs existentes." >&2
         exit 1
     fi
 
-    if [ ! -f /etc/vconsole.conf ]; then
-        printf 'KEYMAP=us\n' > /etc/vconsole.conf
+    if [ ! -f "${SYSROOT}/etc/vconsole.conf" ]; then
+        printf 'KEYMAP=us\n' > "${SYSROOT}/etc/vconsole.conf"
     fi
 
     local root_src
     root_src=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
     if find_luks_crypt_dev "$root_src" >/dev/null; then
-        cat << 'BOOSTER_EOF' > /etc/booster.yaml
+        cat << 'BOOSTER_EOF' > "${SYSROOT}/etc/booster.yaml"
 compression: zstd
 vconsole: true
 modules_force_load: dm_crypt
 BOOSTER_EOF
     else
-        cat << 'BOOSTER_EOF' > /etc/booster.yaml
+        cat << 'BOOSTER_EOF' > "${SYSROOT}/etc/booster.yaml"
 compression: zstd
 vconsole: true
 BOOSTER_EOF
@@ -1063,17 +1117,17 @@ BOOSTER_EOF
     local built_booster_imgs=0
     local pkgbase_file kver pkgbase
     shopt -s nullglob
-    for pkgbase_file in /usr/lib/modules/*/pkgbase; do
+    for pkgbase_file in "${SYSROOT}"/usr/lib/modules/*/pkgbase; do
         [ -f "$pkgbase_file" ] || continue
         kver=$(basename "$(dirname "$pkgbase_file")")
         pkgbase=$(cat "$pkgbase_file")
-        if [ ! -f "/boot/vmlinuz-${pkgbase}" ] && [ -f "/usr/lib/modules/${kver}/vmlinuz" ]; then
-            cp -f "/usr/lib/modules/${kver}/vmlinuz" "/boot/vmlinuz-${pkgbase}"
+        if [ ! -f "${SYSROOT}/boot/vmlinuz-${pkgbase}" ] && [ -f "${SYSROOT}/usr/lib/modules/${kver}/vmlinuz" ]; then
+            cp -f "${SYSROOT}/usr/lib/modules/${kver}/vmlinuz" "${SYSROOT}/boot/vmlinuz-${pkgbase}"
         fi
         echo "  -> booster build: kernel=${kver} -> /boot/booster-${pkgbase}.img"
-        booster build --force --kernel-version "$kver" "/boot/booster-${pkgbase}.img"
-        if [ ! -s "/boot/booster-${pkgbase}.img" ]; then
-            echo "ERRO: booster não gerou imagem válida em /boot/booster-${pkgbase}.img" >&2
+        run_in_target booster build --force --kernel-version "$kver" "/boot/booster-${pkgbase}.img"
+        if [ ! -s "${SYSROOT}/boot/booster-${pkgbase}.img" ]; then
+            echo "ERRO: booster não gerou imagem válida em ${SYSROOT}/boot/booster-${pkgbase}.img" >&2
             exit 1
         fi
         built_booster_imgs=$((built_booster_imgs + 1))
@@ -1081,7 +1135,7 @@ BOOSTER_EOF
     shopt -u nullglob
 
     if [ "$built_booster_imgs" -eq 0 ]; then
-        echo "ERRO: Nenhuma imagem initramfs do booster foi gerada (nenhum kernel encontrado em /usr/lib/modules/*/pkgbase)." >&2
+        echo "ERRO: Nenhuma imagem initramfs do booster foi gerada (nenhum kernel encontrado em ${SYSROOT}/usr/lib/modules/*/pkgbase)." >&2
         exit 1
     fi
 
@@ -1094,10 +1148,10 @@ BOOSTER_EOF
         mkinitcpio \
         squashfs-tools
 
-    rm -rf /etc/mkinitcpio.conf.d/archiso.conf \
-           /etc/initcpio/hooks/iso_loop_find \
-           /etc/initcpio/install/iso_loop_find
-    rm -f /boot/initramfs-*.img /crypto_keyfile.bin
+    rm -rf "${SYSROOT}/etc/mkinitcpio.conf.d/archiso.conf" \
+           "${SYSROOT}/etc/initcpio/hooks/iso_loop_find" \
+           "${SYSROOT}/etc/initcpio/install/iso_loop_find"
+    rm -f "${SYSROOT}"/boot/initramfs-*.img "${SYSROOT}/crypto_keyfile.bin"
 
     # 8. Instala e configura bootloader Limine (UEFI ou Legacy BIOS)
     cmd_install_limine
@@ -1105,13 +1159,13 @@ BOOSTER_EOF
     # 9. Remove metadados temporários e os pacotes do instalador no último passo
     # (lsd-calamares-config primeiro para satisfazer reverse-deps de calamares;
     # seguro porque main() já foi completamente carregada em memória pelo bash)
-    rm -rf /etc/lsd-de
+    rm -rf "${SYSROOT}/etc/lsd-de"
     remove_pkgs_if_installed \
         lsd-calamares-config \
         calamares-extensions \
         calamares
-    rm -rf /etc/calamares /etc/sudoers.d/calamares
-    gpgconf --homedir /etc/pacman.d/gnupg --kill all >/dev/null 2>&1 || true
+    rm -rf "${SYSROOT}/etc/calamares" "${SYSROOT}/etc/sudoers.d/calamares"
+    gpgconf --homedir "${SYSROOT}/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1 || true
 
     echo "==> Finalização do LSD_OS concluída com sucesso."
 }

@@ -4,7 +4,7 @@
 
 pkgname=chwd
 pkgver=1.25.0
-pkgrel=3
+pkgrel=4
 pkgdesc="CachyOS Hardware Detection Tool"
 arch=(x86_64)
 url="https://github.com/cachyos/chwd"
@@ -21,7 +21,7 @@ source=(
 )
 sha256sums=(
     'SKIP'
-    '41f14284f1801e8fbb76779b0b4a8e78ae7f63d9762c5443789ce5283d435e55'
+    'ca9a6c12e3de03dd778b255ac8dbf2a31ef6e5c3b6113520c9ecc53e3c345632'
     'b940101f69c3c53175e9af0292585c596c51a8f8aec99c8c6775a3b045862f2a'
 )
 
