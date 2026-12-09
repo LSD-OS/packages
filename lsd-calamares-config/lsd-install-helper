@@ -994,7 +994,7 @@ cmd_finalize() {
     if [ -f /etc/sudoers ] && grep -q 'liveuser' /etc/sudoers; then
         local _tmp_sudoers
         _tmp_sudoers=$(mktemp /etc/sudoers.tmp.XXXXXX)
-        grep -v 'liveuser' /etc/sudoers > "$_tmp_sudoers"
+        sed '/liveuser/d' /etc/sudoers > "$_tmp_sudoers"
         chmod 0440 "$_tmp_sudoers"
         if visudo -cf "$_tmp_sudoers" >/dev/null 2>&1; then
             mv -f "$_tmp_sudoers" /etc/sudoers
