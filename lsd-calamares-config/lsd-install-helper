@@ -991,7 +991,18 @@ cmd_finalize() {
 
     # 4. Remove usuário liveuser e arquivos exclusivos do ambiente Live
     userdel -r liveuser 2>/dev/null || true
-    sed -i '/liveuser/d' /etc/sudoers 2>/dev/null || true
+    if [ -f /etc/sudoers ] && grep -q 'liveuser' /etc/sudoers; then
+        local _tmp_sudoers
+        _tmp_sudoers=$(mktemp /etc/sudoers.tmp.XXXXXX)
+        grep -v 'liveuser' /etc/sudoers > "$_tmp_sudoers"
+        chmod 0440 "$_tmp_sudoers"
+        if visudo -cf "$_tmp_sudoers" >/dev/null 2>&1; then
+            mv -f "$_tmp_sudoers" /etc/sudoers
+        else
+            rm -f "$_tmp_sudoers"
+            echo "AVISO: falha na validação de /etc/sudoers via visudo; arquivo preservado." >&2
+        fi
+    fi
     rm -f /etc/sudoers.d/liveuser /etc/sudoers.d/10-liveuser
     rm -f /etc/ssh/sshd_config.d/10-archiso.conf
     rm -f /etc/xdg/autostart/calamares.desktop \
