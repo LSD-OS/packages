@@ -19,17 +19,29 @@ emit() {
     fi
 }
 
-match_vendor_or_product() {
+match_product_strict() {
     case "$1" in
         *VMware*|*VMWare*|*vmware*) printf 'vmware\n'; return 0 ;;
-        *innotek*|*VirtualBox*|*VBOX*|*Oracle*) printf 'oracle\n'; return 0 ;;
+        *VirtualBox*|*VBOX*) printf 'oracle\n'; return 0 ;;
         *QEMU*|*KVM*|*kvm*|*Proxmox*) printf 'kvm\n'; return 0 ;;
         *Parallels*) printf 'parallels\n'; return 0 ;;
-        *Xen*) printf 'xen\n'; return 0 ;;
-        *Hyper-V*|*hyperv*|*Microsoft*) printf 'microsoft\n'; return 0 ;;
-        *Amazon*|*EC2*) printf 'amazon\n'; return 0 ;;
+        *Hyper-V*|*hyperv*) printf 'microsoft\n'; return 0 ;;
+        *EC2*) printf 'amazon\n'; return 0 ;;
         *BHYVE*|*bhyve*) printf 'bhyve\n'; return 0 ;;
         *Bochs*) printf 'bochs\n'; return 0 ;;
+    esac
+    return 1
+}
+
+match_vendor_or_product() {
+    if match_product_strict "$1"; then
+        return 0
+    fi
+    case "$1" in
+        *innotek*|*Oracle*) printf 'oracle\n'; return 0 ;;
+        *Xen*) printf 'xen\n'; return 0 ;;
+        *Microsoft*) printf 'microsoft\n'; return 0 ;;
+        *Amazon*) printf 'amazon\n'; return 0 ;;
     esac
     return 1
 }
@@ -40,17 +52,19 @@ detect_vm() {
         has_hypervisor=1
     fi
 
-    # 1. Check DMI product_name
+    # 1. Check DMI product_name with unambiguous VM patterns (safe on bare metal)
     if [ -r /sys/class/dmi/id/product_name ]; then
         product=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
-        if match_vendor_or_product "$product"; then
+        if match_product_strict "$product"; then
             return 0
         fi
     fi
 
-    # 2. Check DMI sys_vendor and bios_vendor when hypervisor CPU flag is present
+    # 2. Check DMI product_name, sys_vendor and bios_vendor with broader vendor patterns
+    #    only when the CPU hypervisor flag is present (avoids bare-metal false positives
+    #    such as Microsoft Surface or Oracle physical servers).
     if [ "$has_hypervisor" -eq 1 ]; then
-        for dmi_field in /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/bios_vendor; do
+        for dmi_field in /sys/class/dmi/id/product_name /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/bios_vendor; do
             if [ -r "$dmi_field" ]; then
                 val=$(cat "$dmi_field" 2>/dev/null)
                 if match_vendor_or_product "$val"; then

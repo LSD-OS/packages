@@ -497,6 +497,7 @@ PACMAN_EOF
                             ;;
                         auto)
                             mpflags="$(
+                                CARCH="x86_64"
                                 arch=()
                                 depends=()
                                 source ./PKGBUILD

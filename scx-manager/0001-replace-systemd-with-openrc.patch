@@ -92,7 +92,7 @@ index 7e3035d..deeb384 100644
          Ok(())
      }
  
-@@ -381,32 +364,56 @@ fn convert_from_raw_mode(raw_mode: u32) -> Result<SchedMode> {
+@@ -381,32 +364,57 @@ fn convert_from_raw_mode(raw_mode: u32) -> Result<SchedMode> {
      }
  }
  
@@ -130,11 +130,11 @@ index 7e3035d..deeb384 100644
 +        .spawn()
 +        .context("Failed to spawn /usr/bin/pkexec")?;
 +
-+    if let Some(mut stdin) = child.stdin.take() {
-+        stdin
-+            .write_all(toml_content.as_bytes())
-+            .context("Failed to write config to /usr/bin/pkexec stdin")?;
-+    }
++    let write_res = if let Some(mut stdin) = child.stdin.take() {
++        stdin.write_all(toml_content.as_bytes())
++    } else {
++        Ok(())
++    };
  
 +    let status = child.wait().context("Failed to wait for /usr/bin/pkexec")?;
      if !status.success() {
@@ -142,6 +142,7 @@ index 7e3035d..deeb384 100644
 +        anyhow::bail!("Privileged helper failed with exit status: {status}");
      }
 -}
++    write_res.context("Failed to write config to /usr/bin/pkexec stdin")?;
  
 -fn is_scx_loader_service_enabled() -> bool {
 -    return utils::exec("systemctl is-enabled scx_loader") == "enabled";
