@@ -473,7 +473,7 @@ PACMAN_EOF
                 fi
                 pacman -Syuu --noconfirm --disable-download-timeout \
                     system/base system/pacman system/pam system/pambase \
-                    system/libassuan system/gpgme \
+                    system/libgpg-error system/libassuan system/gnupg system/gpgme \
                     system/util-linux system/util-linux-libs system/procps-ng \
                     system/dbus system/device-mapper system/libusb system/pciutils \
                     openrc udev libudev elogind libelogind elogind-openrc dbus-openrc \
