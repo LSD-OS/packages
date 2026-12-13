@@ -4,7 +4,7 @@
 
 pkgname=chwd
 pkgver=1.25.0
-pkgrel=5
+pkgrel=6
 pkgdesc="CachyOS Hardware Detection Tool"
 arch=(x86_64)
 url="https://github.com/cachyos/chwd"
@@ -18,11 +18,13 @@ source=(
     "chwd::git+$url.git#tag=${pkgver}"
     "openrc-compat.patch"
     "chwd-detect-virt"
+    "chwd-rebuild-initramfs"
 )
 sha256sums=(
     'SKIP'
-    'ca9a6c12e3de03dd778b255ac8dbf2a31ef6e5c3b6113520c9ecc53e3c345632'
+    'b2ffa37618bb9fb0f62f33f8c9f0b0aa2000c82adf8d2f9d2836ffe6e0233d93'
     'dbaeffa4572d1bc8991d9e83f53fbdcac4d5b5bea01028912a2f9a9bfd822133'
+    'c3409dc16af03c0a9d78a56e9a940e0c224ec17bba139d297433f75905d290b2'
 )
 
 prepare() {
@@ -80,8 +82,9 @@ package() {
   cp -r profiles/pci "$pkgdir"/var/lib/chwd/db/
   cp -r profiles/usb "$pkgdir"/var/lib/chwd/db/
 
-  # Install private VM detector for chwd (avoids shadowing /usr/bin/systemd-detect-virt)
+  # Install private helpers for chwd (VM detection and mkinitcpio/Booster+Limine initramfs rebuild)
   install -Dm755 "$srcdir/chwd-detect-virt" "$pkgdir/usr/lib/chwd/detect-virt"
+  install -Dm755 "$srcdir/chwd-rebuild-initramfs" "$pkgdir/usr/lib/chwd/rebuild-initramfs"
 
   cd scripts/chwd-kernel
   install -Dm755 "target/release/chwd-kernel" "$pkgdir/usr/bin/chwd-kernel"

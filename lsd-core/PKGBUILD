@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-core
 pkgver=1.0.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Metapacote com os pacotes essenciais do sistema base da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -21,8 +21,6 @@ depends=(
     'chwd'
     'linux-cachyos-lts'
     'linux-firmware'
-    'intel-ucode'
-    'amd-ucode'
 
     # Filesystems & Bootloader (Booster + Limine)
     'booster'
@@ -73,6 +71,10 @@ depends=(
     'networkmanager-openrc'
     'bluez-openrc'
     'power-profiles-daemon-openrc'
+)
+optdepends=(
+    'intel-ucode: microcode updates for Intel CPUs'
+    'amd-ucode: microcode updates for AMD CPUs'
 )
 
 package() {

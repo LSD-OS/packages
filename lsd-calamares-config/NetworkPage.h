@@ -112,6 +112,7 @@ private:
         NetworkNotFound,
         ConnectionTimeout,
         DeviceUnavailable,
+        EnterpriseNotSupported,
         GenericExitCode
     };
 
@@ -129,6 +130,7 @@ private:
     void rebuildWifiListWidget();
     void setNmcliError( const QString& stderrText, int exitCode );
     QString formatConnectionError() const;
+    static bool isEnterpriseSecurity( const QString& security );
     static QStringList splitNmcliEscaped( const QString& line );
 
     QLabel* m_titleLabel = nullptr;

@@ -171,6 +171,10 @@
         <translation>Das Netzwerkgerät ist nicht verfügbar.</translation>
     </message>
     <message>
+        <source>Enterprise Wi-Fi (802.1X) is not supported here. Please connect using the desktop network manager.</source>
+        <translation>Enterprise-WLAN (802.1X) wird hier nicht unterstützt. Bitte verbinden Sie sich über den Netzwerkmanager der Arbeitsfläche.</translation>
+    </message>
+    <message>
         <source>Network manager exited with code %1.</source>
         <translation>Der Netzwerkmanager wurde mit Code %1 beendet.</translation>
     </message>

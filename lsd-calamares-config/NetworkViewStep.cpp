@@ -15,8 +15,10 @@
 #include "utils/System.h"
 
 #include <QCoreApplication>
+#include <QFileInfo>
 #include <QLocale>
 #include <QMetaType>
+#include <QRegularExpression>
 #include <QStringList>
 #include <QTimer>
 #include <QUrl>
@@ -33,7 +35,17 @@ CALAMARES_PLUGIN_FACTORY_DEFINITION( NetworkViewStepFactory, registerPlugin< Net
 
 NetworkViewStep::NetworkViewStep( QObject* parent )
     : Calamares::ViewStep( parent )
+    , m_liveEnvProcess( new QProcess( this ) )
 {
+    connect( m_liveEnvProcess,
+             &QProcess::errorOccurred,
+             this,
+             &NetworkViewStep::onLiveEnvProcessError );
+    connect( m_liveEnvProcess,
+             QOverload< int, QProcess::ExitStatus >::of( &QProcess::finished ),
+             this,
+             &NetworkViewStep::onLiveEnvProcessFinished );
+
     // Load module translations before creating NetworkPage so initial
     // retranslate() and subsequent languageChanged() updates use the new locale.
     loadModuleTranslator();
@@ -60,13 +72,27 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
             connect( gs,
                      &Calamares::GlobalStorage::changed,
                      this,
-                     &NetworkViewStep::syncAutoLoginUserToGlobalStorage );
+                     &NetworkViewStep::onGlobalStorageChanged );
         }
     }
 }
 
 NetworkViewStep::~NetworkViewStep()
 {
+    m_liveEnvQueue.clear();
+    if ( m_liveEnvProcess )
+    {
+        m_liveEnvProcess->disconnect();
+        if ( m_liveEnvProcess->state() != QProcess::NotRunning )
+        {
+            m_liveEnvProcess->terminate();
+            if ( !m_liveEnvProcess->waitForFinished( 500 ) )
+            {
+                m_liveEnvProcess->kill();
+                m_liveEnvProcess->waitForFinished( 500 );
+            }
+        }
+    }
     if ( m_translatorInstalled && qApp )
     {
         qApp->removeTranslator( &m_translator );
@@ -115,6 +141,7 @@ void NetworkViewStep::loadModuleTranslator()
 void NetworkViewStep::onLanguageChanged()
 {
     loadModuleTranslator();
+    syncLiveLocale( Calamares::translatorLocaleName().name );
 }
 
 QString NetworkViewStep::prettyName() const
@@ -185,6 +212,149 @@ void NetworkViewStep::ensureViewManagerConnected()
     }
 }
 
+void NetworkViewStep::onGlobalStorageChanged()
+{
+    syncAutoLoginUserToGlobalStorage();
+    syncLiveEnvironmentFromGlobalStorage();
+}
+
+void NetworkViewStep::syncLiveLocale( const QString& rawLocale )
+{
+    QString base = rawLocale.trimmed();
+    const int dotIdx = base.indexOf( QLatin1Char( '.' ) );
+    if ( dotIdx >= 0 )
+    {
+        base.truncate( dotIdx );
+    }
+    const int atIdx = base.indexOf( QLatin1Char( '@' ) );
+    if ( atIdx >= 0 )
+    {
+        base.truncate( atIdx );
+    }
+    base.replace( QLatin1Char( '-' ), QLatin1Char( '_' ) );
+
+    static const QRegularExpression validLocaleRe( QStringLiteral( "^[A-Za-z0-9_]+$" ) );
+    if ( base.isEmpty() || !validLocaleRe.match( base ).hasMatch() || base == m_lastLiveLocale )
+    {
+        return;
+    }
+    m_lastLiveLocale = base;
+    enqueueLiveEnvCommand( { QStringLiteral( "locale" ), base } );
+}
+
+void NetworkViewStep::syncLiveEnvironmentFromGlobalStorage()
+{
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
+    if ( !gs )
+    {
+        return;
+    }
+
+    // 1. Live locale (deduplicated with Retranslator::languageChanged via normalized base locale)
+    if ( gs->contains( QStringLiteral( "localeConf" ) ) )
+    {
+        const QVariantMap localeConf = gs->value( QStringLiteral( "localeConf" ) ).toMap();
+        const QString lang = localeConf.value( QStringLiteral( "LANG" ) ).toString().trimmed();
+        if ( !lang.isEmpty() )
+        {
+            syncLiveLocale( lang );
+        }
+    }
+
+    // 2. Live keyboard layout
+    const QString kbdLayout = gs->value( QStringLiteral( "keyboardLayout" ) ).toString().trimmed();
+    if ( !kbdLayout.isEmpty() )
+    {
+        QString kbdModel = gs->value( QStringLiteral( "keyboardModel" ) ).toString().trimmed();
+        if ( kbdModel.isEmpty() )
+        {
+            kbdModel = QStringLiteral( "pc105" );
+        }
+        const QString kbdVariant = gs->value( QStringLiteral( "keyboardVariant" ) ).toString().trimmed();
+        const QString key = kbdModel + QLatin1Char( '|' ) + kbdLayout + QLatin1Char( '|' ) + kbdVariant;
+        if ( key != m_lastLiveKeyboard )
+        {
+            m_lastLiveKeyboard = key;
+            enqueueLiveEnvCommand( { QStringLiteral( "keyboard" ), kbdModel, kbdLayout, kbdVariant } );
+        }
+    }
+
+    // 3. Live timezone
+    const QString region = gs->value( QStringLiteral( "locationRegion" ) ).toString().trimmed();
+    const QString zone = gs->value( QStringLiteral( "locationZone" ) ).toString().trimmed();
+    if ( !region.isEmpty() && !zone.isEmpty() )
+    {
+        const QString tzKey = region + QLatin1Char( '/' ) + zone;
+        if ( tzKey != m_lastLiveTimezone )
+        {
+            m_lastLiveTimezone = tzKey;
+            enqueueLiveEnvCommand( { QStringLiteral( "timezone" ), region, zone } );
+        }
+    }
+}
+
+void NetworkViewStep::enqueueLiveEnvCommand( const QStringList& args )
+{
+    if ( args.isEmpty() || !m_liveEnvProcess )
+    {
+        return;
+    }
+
+    static const QString helperPath = QStringLiteral( "/usr/bin/lsd-live-env" );
+    const QFileInfo fi( helperPath );
+    if ( !fi.exists() || !fi.isExecutable() )
+    {
+        return;
+    }
+
+    // Coalesce queued commands of the same subcommand (locale/keyboard/timezone)
+    // so rapid user clicks only apply the latest selection.
+    const QString& subcmd = args.first();
+    for ( QStringList& queued : m_liveEnvQueue )
+    {
+        if ( !queued.isEmpty() && queued.first() == subcmd )
+        {
+            queued = args;
+            startNextLiveEnvCommand();
+            return;
+        }
+    }
+
+    m_liveEnvQueue.append( args );
+    startNextLiveEnvCommand();
+}
+
+void NetworkViewStep::startNextLiveEnvCommand()
+{
+    if ( !m_liveEnvProcess || m_liveEnvProcess->state() != QProcess::NotRunning || m_liveEnvQueue.isEmpty() )
+    {
+        return;
+    }
+
+    const QStringList args = m_liveEnvQueue.takeFirst();
+    m_liveEnvProcess->start( QStringLiteral( "/usr/bin/lsd-live-env" ), args );
+}
+
+void NetworkViewStep::onLiveEnvProcessError( QProcess::ProcessError error )
+{
+    if ( error == QProcess::FailedToStart )
+    {
+        cWarning() << "lsdnetwork: failed to start /usr/bin/lsd-live-env:" << m_liveEnvProcess->errorString();
+        startNextLiveEnvCommand();
+    }
+}
+
+void NetworkViewStep::onLiveEnvProcessFinished( int exitCode, QProcess::ExitStatus exitStatus )
+{
+    if ( exitStatus != QProcess::NormalExit || exitCode != 0 )
+    {
+        cWarning() << "lsdnetwork: /usr/bin/lsd-live-env exited with code" << exitCode
+                   << QString::fromUtf8( m_liveEnvProcess->readAllStandardError() ).trimmed();
+    }
+    startNextLiveEnvCommand();
+}
+
 void NetworkViewStep::syncAutoLoginUserToGlobalStorage()
 {
     if ( m_syncingAutoLogin )
@@ -236,6 +406,7 @@ void NetworkViewStep::syncNetInstallAvailability( bool online )
 void NetworkViewStep::onViewStepChanged()
 {
     syncAutoLoginUserToGlobalStorage();
+    syncLiveEnvironmentFromGlobalStorage();
 
     auto* vm = Calamares::ViewManager::instance();
     if ( !vm )
@@ -300,46 +471,6 @@ void NetworkViewStep::onViewStepChanged()
 namespace
 {
 
-bool hasPendingPackageInstalls( const Calamares::GlobalStorage* gs )
-{
-    if ( !gs || !gs->contains( QStringLiteral( "packageOperations" ) ) )
-    {
-        return false;
-    }
-
-    const QVariantList ops = gs->value( QStringLiteral( "packageOperations" ) ).toList();
-    static const QStringList installKeys = {
-        QStringLiteral( "install" ),
-        QStringLiteral( "try_install" ),
-        QStringLiteral( "localInstall" ),
-    };
-
-    for ( const QVariant& opVar : ops )
-    {
-        const QVariantMap opMap = opVar.toMap();
-        for ( const QString& key : installKeys )
-        {
-            if ( !opMap.contains( key ) )
-            {
-                continue;
-            }
-            const QVariant val = opMap.value( key );
-            if ( val.metaType().id() == QMetaType::QStringList )
-            {
-                if ( !val.toStringList().isEmpty() )
-                {
-                    return true;
-                }
-            }
-            else if ( !val.toList().isEmpty() )
-            {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 class ConditionalSystemUpdateJob : public Calamares::Job
 {
 public:
@@ -366,9 +497,9 @@ public:
             && gs->value( QStringLiteral( "lsdInstallMode" ) ).toString() == QStringLiteral( "online" )
             && gs->value( QStringLiteral( "hasInternet" ) ).toBool();
 
-        if ( !isOnline || !hasPendingPackageInstalls( gs ) )
+        if ( !isOnline )
         {
-            cDebug() << "lsdnetwork: skipping pacman -Syu (offline or 0 optional packages selected).";
+            cDebug() << "lsdnetwork: offline mode active; skipping pacman sync/update.";
             return Calamares::JobResult::ok();
         }
 
@@ -379,13 +510,16 @@ public:
                 NetworkViewStep::tr( "Could not access target system environment." ) );
         }
 
+        // Always run a full system update (-Syu) in online mode before packages/chwd:
+        // running -Sy without -u before chwd --autoconfigure would cause a partial upgrade
+        // (e.g., kernel-headers version mismatch breaking NVIDIA DKMS or library ABI skew).
         const QStringList cmd = {
             QStringLiteral( "pacman" ),
             QStringLiteral( "-Syu" ),
             QStringLiteral( "--noconfirm" ),
             QStringLiteral( "--noprogressbar" ),
         };
-        cDebug() << "lsdnetwork: optional packages selected in online mode; running" << cmd.join( QLatin1Char( ' ' ) );
+        cDebug() << "lsdnetwork: online mode active; running" << cmd.join( QLatin1Char( ' ' ) );
         const auto result = sys->targetEnvCommand( cmd );
         if ( result.getExitCode() != 0 )
         {
@@ -427,7 +561,8 @@ void NetworkViewStep::onPageStatusChanged()
 
 void NetworkViewStep::applyNetworkStateToGlobalStorage()
 {
-    auto* gs = Calamares::JobQueue::instance()->globalStorage();
+    auto* jq = Calamares::JobQueue::instance();
+    auto* gs = jq ? jq->globalStorage() : nullptr;
     if ( !gs || !m_widget )
     {
         return;

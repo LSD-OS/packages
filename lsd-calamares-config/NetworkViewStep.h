@@ -9,8 +9,11 @@
 #include "utils/PluginFactory.h"
 #include "viewpages/ViewStep.h"
 
+#include <QList>
 #include <QPointer>
+#include <QProcess>
 #include <QString>
+#include <QStringList>
 #include <QTranslator>
 #include <QVariantMap>
 
@@ -44,15 +47,27 @@ private slots:
     void onPageStatusChanged();
     void onLanguageChanged();
     void onViewStepChanged();
-    void syncAutoLoginUserToGlobalStorage();
+    void onGlobalStorageChanged();
+    void onLiveEnvProcessFinished( int exitCode, QProcess::ExitStatus exitStatus );
+    void onLiveEnvProcessError( QProcess::ProcessError error );
 
 private:
     void loadModuleTranslator();
     void ensureViewManagerConnected();
+    void syncAutoLoginUserToGlobalStorage();
+    void syncLiveLocale( const QString& rawLocale );
+    void syncLiveEnvironmentFromGlobalStorage();
+    void enqueueLiveEnvCommand( const QStringList& args );
+    void startNextLiveEnvCommand();
     void syncNetInstallAvailability( bool online );
     void applyNetworkStateToGlobalStorage();
 
     QPointer< NetworkPage > m_widget;
+    QProcess* m_liveEnvProcess = nullptr;
+    QList< QStringList > m_liveEnvQueue;
+    QString m_lastLiveLocale;
+    QString m_lastLiveKeyboard;
+    QString m_lastLiveTimezone;
     QTranslator m_translator;
     QString m_loadedLocale;
     bool m_translatorInstalled = false;

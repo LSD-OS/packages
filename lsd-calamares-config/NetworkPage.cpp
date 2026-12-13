@@ -232,6 +232,12 @@ void NetworkPage::setupUi()
     connect( m_showPasswordCheck, &QCheckBox::toggled, this, &NetworkPage::onShowPasswordToggled );
 }
 
+bool NetworkPage::isEnterpriseSecurity( const QString& security )
+{
+    return security.contains( QStringLiteral( "802.1X" ), Qt::CaseInsensitive )
+        || security.contains( QStringLiteral( "EAP" ), Qt::CaseInsensitive );
+}
+
 QStringList NetworkPage::splitNmcliEscaped( const QString& line )
 {
     QStringList fields;
@@ -581,6 +587,8 @@ QString NetworkPage::formatConnectionError() const
         return tr( "The connection attempt timed out." );
     case ConnectionError::DeviceUnavailable:
         return tr( "The network device is unavailable." );
+    case ConnectionError::EnterpriseNotSupported:
+        return tr( "Enterprise Wi-Fi (802.1X) is not supported here. Please connect using the desktop network manager." );
     case ConnectionError::GenericExitCode:
         return tr( "Network manager exited with code %1." ).arg( m_lastErrorCode );
     }
@@ -852,11 +860,7 @@ void NetworkPage::rebuildWifiListWidget()
     QString selectedSsid;
     if ( auto* cur = m_wifiList->currentItem() )
     {
-        const int curIdx = cur->data( Qt::UserRole ).toInt();
-        if ( curIdx >= 0 && curIdx < m_wifiNetworks.size() )
-        {
-            selectedSsid = m_wifiNetworks.at( curIdx ).ssid;
-        }
+        selectedSsid = cur->data( Qt::UserRole + 1 ).toString();
     }
 
     const QSignalBlocker blocker( m_wifiList );
@@ -874,6 +878,7 @@ void NetworkPage::rebuildWifiListWidget()
         }
         auto* item = new QListWidgetItem( label, m_wifiList );
         item->setData( Qt::UserRole, i );
+        item->setData( Qt::UserRole + 1, net.ssid );
         if ( !selectedSsid.isEmpty() && net.ssid == selectedSsid )
         {
             itemToSelect = item;
@@ -908,10 +913,17 @@ void NetworkPage::onWifiSelectionChanged()
     }
 
     const auto& net = m_wifiNetworks.at( idx );
+    const bool isEnterprise = isEnterpriseSecurity( net.security );
     const bool isSecured = !net.security.isEmpty() && net.security != QStringLiteral( "--" );
-    m_passwordEdit->setEnabled( isSecured && !m_busy );
-    m_showPasswordCheck->setEnabled( isSecured && !m_busy );
+    m_passwordEdit->setEnabled( isSecured && !isEnterprise && !m_busy );
+    m_showPasswordCheck->setEnabled( isSecured && !isEnterprise && !m_busy );
     m_wifiConnectBtn->setEnabled( !m_busy );
+    if ( !isEnterprise && m_lastError == ConnectionError::EnterpriseNotSupported )
+    {
+        m_lastError = ConnectionError::None;
+        m_lastErrorCode = 0;
+        updateStatusBanner();
+    }
 }
 
 void NetworkPage::onConnectWifi()
@@ -933,6 +945,15 @@ void NetworkPage::onConnectWifi()
 
     const auto& net = m_wifiNetworks.at( idx );
     const bool isSecured = !net.security.isEmpty() && net.security != QStringLiteral( "--" );
+
+    if ( isEnterpriseSecurity( net.security ) )
+    {
+        m_lastError = ConnectionError::EnterpriseNotSupported;
+        m_lastErrorCode = 0;
+        updateUiState();
+        emit statusChanged();
+        return;
+    }
 
     QString password = m_passwordEdit->text();
     password.remove( QLatin1Char( '\r' ) );

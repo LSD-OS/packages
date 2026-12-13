@@ -154,7 +154,9 @@ cmd_hardware() {
         GenuineIntel)
             echo "  -> Configurando microcode Intel (intel-ucode)..."
             remove_pkgs_if_installed amd-ucode
-            rm -f "${SYSROOT}/boot/amd-ucode.img"
+            if ! run_pacman -Q amd-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/amd-ucode.img"
+            fi
             if [ ! -f "${SYSROOT}/boot/intel-ucode.img" ] && [ "$ONLINE" = true ]; then
                 run_pacman -S --noconfirm --needed intel-ucode || true
             fi
@@ -162,7 +164,9 @@ cmd_hardware() {
         AuthenticAMD)
             echo "  -> Configurando microcode AMD (amd-ucode)..."
             remove_pkgs_if_installed intel-ucode
-            rm -f "${SYSROOT}/boot/intel-ucode.img"
+            if ! run_pacman -Q intel-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/intel-ucode.img"
+            fi
             if [ ! -f "${SYSROOT}/boot/amd-ucode.img" ] && [ "$ONLINE" = true ]; then
                 run_pacman -S --noconfirm --needed amd-ucode || true
             fi
@@ -170,7 +174,12 @@ cmd_hardware() {
         *)
             echo "  -> CPU sem microcode específico (removendo intel-ucode e amd-ucode)..."
             remove_pkgs_if_installed intel-ucode amd-ucode
-            rm -f "${SYSROOT}/boot/intel-ucode.img" "${SYSROOT}/boot/amd-ucode.img"
+            if ! run_pacman -Q intel-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/intel-ucode.img"
+            fi
+            if ! run_pacman -Q amd-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/amd-ucode.img"
+            fi
             ;;
     esac
 
@@ -731,13 +740,27 @@ if [ "${#KERNELS[@]}" -eq 0 ]; then
     exit 1
 fi
 
-# Detecta microcode presente em /boot
+# Detecta microcode compatível com o fabricante da CPU em /boot
 UCODE_FILE=""
-if [ -f "${SYSROOT}/boot/intel-ucode.img" ]; then
-    UCODE_FILE="intel-ucode.img"
-elif [ -f "${SYSROOT}/boot/amd-ucode.img" ]; then
-    UCODE_FILE="amd-ucode.img"
+CPU_VENDOR=""
+if [ -r /proc/cpuinfo ]; then
+    CPU_VENDOR=$(awk -F: '/^vendor_id[[:space:]]*:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo || true)
 fi
+case "$CPU_VENDOR" in
+    GenuineIntel)
+        [ -f "${SYSROOT}/boot/intel-ucode.img" ] && UCODE_FILE="intel-ucode.img"
+        ;;
+    AuthenticAMD)
+        [ -f "${SYSROOT}/boot/amd-ucode.img" ] && UCODE_FILE="amd-ucode.img"
+        ;;
+    *)
+        if [ -f "${SYSROOT}/boot/intel-ucode.img" ]; then
+            UCODE_FILE="intel-ucode.img"
+        elif [ -f "${SYSROOT}/boot/amd-ucode.img" ]; then
+            UCODE_FILE="amd-ucode.img"
+        fi
+        ;;
+esac
 
 # Sincroniza kernels, initramfs e microcode para o subdiretório dedicado na ESP
 if [ "$FIRMWARE_MODE" = "uefi" ] && [ "$ESP_DIR" != "/boot" ]; then

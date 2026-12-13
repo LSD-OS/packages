@@ -1,0 +1,38 @@
+#!/bin/sh
+# Regenerates initramfs images after chwd profile install/remove.
+# Supports mkinitcpio (LiveISO / pre-finalize) and Booster + Limine ESP sync (installed LSD_OS).
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+
+if command -v mkinitcpio >/dev/null 2>&1; then
+    mkinitcpio -P || true
+    exit 0
+fi
+
+rebuilt=0
+if [ -x /usr/lib/booster/regenerate_images ]; then
+    if /usr/lib/booster/regenerate_images; then
+        rebuilt=1
+    fi
+elif command -v booster >/dev/null 2>&1; then
+    for pkgbase_file in /usr/lib/modules/*/pkgbase; do
+        [ -f "$pkgbase_file" ] || continue
+        kver=$(basename "$(dirname "$pkgbase_file")")
+        pkgbase=$(tr -d '[:space:]' < "$pkgbase_file")
+        [ -n "$pkgbase" ] || continue
+        tmp_img="/boot/.booster-${pkgbase}.img.tmp.$$"
+        if booster build --force --kernel-version "$kver" "$tmp_img" && [ -s "$tmp_img" ]; then
+            mv -f -- "$tmp_img" "/boot/booster-${pkgbase}.img"
+            rebuilt=1
+        else
+            rm -f -- "$tmp_img"
+        fi
+    done
+fi
+
+if [ "$rebuilt" -eq 1 ] && [ -x /usr/local/bin/lsd-limine-sync ]; then
+    /usr/local/bin/lsd-limine-sync || true
+fi
+
+exit 0

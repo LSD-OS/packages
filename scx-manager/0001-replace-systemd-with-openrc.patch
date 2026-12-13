@@ -105,7 +105,7 @@ index 7e3035d..deeb384 100644
 +) -> Result<()> {
 +    let script = "\
 +set -e
-+if [ \"$2\" = \"1\" ] && [ -x /sbin/rc-update ]; then
++if [ \"$2\" = \"1\" ] && [ -x /sbin/rc-update ] && [ -x /etc/init.d/scx_loader ]; then
 +    /sbin/rc-update add scx_loader default
 +fi
 +dir=$(/usr/bin/dirname -- \"$1\")

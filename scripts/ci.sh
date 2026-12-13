@@ -461,9 +461,16 @@ PACMAN_EOF
                 pacman -Sy --noconfirm --disable-download-timeout artix-keyring chaotic-keyring cachyos-keyring >/dev/null
                 pacman-key --populate artix chaotic cachyos >/dev/null
 
-                # Converte o container base Arch para Artix OpenRC (remove systemd/systemd-libs)
+                # Converte o container base Arch para Artix OpenRC (remove apenas pacotes
+                # systemd efetivamente instalados, evitando falha atômica do pacman -Rdd)
                 # e reinstala os pacotes do [system] que linkam contra libelogind/libudev.
-                pacman -Rdd --noconfirm systemd systemd-libs systemd-sysvcompat dbus-broker dbus-broker-units >/dev/null 2>&1 || true
+                to_remove=()
+                for p in systemd systemd-libs systemd-sysvcompat dbus-broker dbus-broker-units; do
+                    pacman -Qq "$p" >/dev/null 2>&1 && to_remove+=("$p")
+                done
+                if ((${#to_remove[@]} > 0)); then
+                    pacman -Rdd --noconfirm "${to_remove[@]}" >/dev/null
+                fi
                 pacman -Syu --noconfirm --disable-download-timeout \
                     system/base system/pacman system/pam system/pambase \
                     system/util-linux system/util-linux-libs system/procps-ng \

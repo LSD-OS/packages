@@ -4,7 +4,11 @@
 # and safely propagate environment updates on OpenRC / non-systemd live sessions.
 set -euo pipefail
 
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+umask 022
+
 SYSROOT="${LSD_SYSROOT:-}"
+SYSROOT="${SYSROOT%/}"
 LOCK_FILE="${LSD_LIVE_ENV_LOCK:-/run/lock/lsd-live-env.lock}"
 
 usage() {
@@ -128,14 +132,14 @@ resolve_locale() {
     local locale_gen="${SYSROOT}/etc/locale.gen"
     if [ -f "$locale_gen" ]; then
         local match
-        match=$(grep -E "^#?[[:space:]]*${code}\.UTF-8[[:space:]]+UTF-8" "$locale_gen" 2>/dev/null \
+        match=$(grep -E "^#?[[:space:]]*${code}(\.UTF-8)?[[:space:]]+UTF-8" "$locale_gen" 2>/dev/null \
             | head -n 1 | sed 's/^#[[:space:]]*//' | awk '{print $1}' || true)
         if [ -n "$match" ]; then
             echo "$match"
             return 0
         fi
         local lang_prefix="${code%%_*}"
-        match=$(grep -E "^#?[[:space:]]*${lang_prefix}_[A-Z]{2}\.UTF-8[[:space:]]+UTF-8" "$locale_gen" 2>/dev/null \
+        match=$(grep -E "^#?[[:space:]]*${lang_prefix}_[A-Z]{2}(\.UTF-8)?[[:space:]]+UTF-8" "$locale_gen" 2>/dev/null \
             | head -n 1 | sed 's/^#[[:space:]]*//' | awk '{print $1}' || true)
         if [ -n "$match" ]; then
             echo "$match"
@@ -154,6 +158,7 @@ cmd_locale() {
 
     local base_locale="${raw_locale%%.*}"
     base_locale="${base_locale%%@*}"
+    base_locale="${base_locale//-/_}"
     if [[ ! "$base_locale" =~ ^[A-Za-z0-9_]+$ ]]; then
         return 1
     fi
@@ -199,10 +204,14 @@ write_cosmic_xkb_config() {
     target_dir="$(dirname "$target_file")"
     mkdir -p "$target_dir"
     tmp_file="$(mktemp "${target_dir}/.xkb_config.XXXXXX")"
+    _ACTIVE_TMP_FILE="$tmp_file"
+    trap 'rm -f -- "${_ACTIVE_TMP_FILE:-}"' EXIT
     printf '(\n    rules: "",\n    model: "%s",\n    layout: "%s",\n    variant: "%s",\n    options: None,\n    repeat_delay: 600,\n    repeat_rate: 25,\n)\n' \
         "$model" "$layout" "$variant" > "$tmp_file"
     chmod 0644 "$tmp_file"
     mv -f -- "$tmp_file" "$target_file"
+    _ACTIVE_TMP_FILE=""
+    trap - EXIT
 }
 
 write_user_cosmic_xkb_config() {
@@ -257,7 +266,8 @@ cmd_keyboard() {
     fi
 
     if [ -z "$SYSROOT" ] && resolve_live_user; then
-        if [ -n "$LIVE_HOME" ] && [ -d "$LIVE_HOME" ] && [ ! -L "$LIVE_HOME" ]; then
+        if [ -n "$LIVE_HOME" ] && [ -d "$LIVE_HOME" ] && [ ! -L "$LIVE_HOME" ] \
+            && { [ -d "/usr/share/cosmic" ] || [ -d "${LIVE_HOME}/.config/cosmic" ]; }; then
             write_user_cosmic_xkb_config "$LIVE_USER" "$LIVE_HOME" "$model" "$layout" "$variant"
         fi
     fi

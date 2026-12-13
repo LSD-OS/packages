@@ -171,6 +171,10 @@
         <translation>Le périphérique réseau n&apos;est pas disponible.</translation>
     </message>
     <message>
+        <source>Enterprise Wi-Fi (802.1X) is not supported here. Please connect using the desktop network manager.</source>
+        <translation>Le Wi-Fi d'entreprise (802.1X) n'est pas pris en charge ici. Veuillez vous connecter via le gestionnaire de réseau du bureau.</translation>
+    </message>
+    <message>
         <source>Network manager exited with code %1.</source>
         <translation>Le gestionnaire de réseau s&apos;est terminé avec le code %1.</translation>
     </message>

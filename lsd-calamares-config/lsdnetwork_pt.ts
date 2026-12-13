@@ -171,6 +171,10 @@
         <translation>O dispositivo de rede está indisponível.</translation>
     </message>
     <message>
+        <source>Enterprise Wi-Fi (802.1X) is not supported here. Please connect using the desktop network manager.</source>
+        <translation>Wi-Fi empresarial (802.1X) não é suportado aqui. Ligue-se através do gestor de rede do ambiente gráfico.</translation>
+    </message>
+    <message>
         <source>Network manager exited with code %1.</source>
         <translation>O gestor de rede terminou com o código %1.</translation>
     </message>
