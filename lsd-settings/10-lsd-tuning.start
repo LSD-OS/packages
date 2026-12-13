@@ -1,0 +1,31 @@
+#!/bin/sh
+# LSD_OS OpenRC boot-time runtime tuning (THP/mTHP + low-RAM VM adaptation)
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+
+# 1. Transparent Hugepages & Multi-size THP (madvise avoids memory bloat and allocation stalls)
+THP_DIR="/sys/kernel/mm/transparent_hugepage"
+[ -w "${THP_DIR}/enabled" ] && printf 'madvise\n' > "${THP_DIR}/enabled" 2>/dev/null || true
+[ -w "${THP_DIR}/defrag" ] && printf 'defer+madvise\n' > "${THP_DIR}/defrag" 2>/dev/null || true
+[ -w "${THP_DIR}/hugepages-64kB/enabled" ] && printf 'madvise\n' > "${THP_DIR}/hugepages-64kB/enabled" 2>/dev/null || true
+[ -w "${THP_DIR}/hugepages-16kB/enabled" ] && printf 'madvise\n' > "${THP_DIR}/hugepages-16kB/enabled" 2>/dev/null || true
+
+# 2. Automatic VM adaptation for low-RAM systems (MemTotal <= 2.5 GiB = 2621440 KiB)
+if [ -r /proc/meminfo ] && command -v sysctl >/dev/null 2>&1; then
+    mem_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)
+    case "$mem_kb" in
+        ''|*[!0-9]*) ;;
+        *)
+            if [ "$mem_kb" -gt 0 ] && [ "$mem_kb" -le 2621440 ]; then
+                sysctl -q -w \
+                    vm.watermark_scale_factor=50 \
+                    vm.vfs_cache_pressure=100 \
+                    vm.dirty_background_bytes=33554432 \
+                    vm.dirty_bytes=134217728 2>/dev/null || true
+            fi
+            ;;
+    esac
+fi
+
+exit 0

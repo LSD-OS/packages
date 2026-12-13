@@ -1,0 +1,20 @@
+# LSD_OS adaptive ZRAM configuration (/etc/init.d/lsd-zram)
+# Leave variables commented/empty for automatic hardware-based selection:
+#   RAM <= 4 GiB, <= 2 threads -> lzo-rle (100% RAM) + zstd idle recompression
+#   RAM <= 4 GiB, >= 4 threads -> lz4     (100% RAM) + zstd idle recompression
+#   RAM >= 8 GiB               -> lz4     (50% RAM, max 8 GiB) + zstd idle recompression
+
+# Set to 1 to disable ZRAM (e.g., when using Zswap + disk swap for hibernation)
+# LSD_ZRAM_DISABLE="0"
+
+# Override primary compression algorithm (e.g., lz4, lzo-rle, zstd)
+# LSD_ZRAM_ALGO=""
+
+# Override secondary idle-page recompression algorithm (set "none" to disable)
+# LSD_ZRAM_RECOMP_ALGO=""
+
+# Override ZRAM size in MiB
+# LSD_ZRAM_SIZE_MIB=""
+
+# Swap priority (higher than disk swap)
+LSD_ZRAM_PRIORITY="100"

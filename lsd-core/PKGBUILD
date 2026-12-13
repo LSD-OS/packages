@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-core
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc="Metapacote com os pacotes essenciais do sistema base da LSD_OS!"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -32,7 +32,6 @@ depends=(
     'xfsprogs'
 
     # System Daemons, Power, Audio & Network
-    'zramen'
     'earlyoom'
     'pacman-contrib'
     'cronie'
@@ -63,7 +62,6 @@ depends=(
     # Core OpenRC Services
     'dbus-openrc'
     'elogind-openrc'
-    'zramen-openrc'
     'earlyoom-openrc'
     'cronie-openrc'
     'metalog-openrc'

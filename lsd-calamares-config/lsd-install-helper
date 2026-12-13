@@ -110,6 +110,11 @@ target_group_exists() {
     fi
 }
 
+is_laptop() {
+    compgen -G "/sys/class/power_supply/BAT*" >/dev/null \
+        || { [ -n "$SYSROOT" ] && compgen -G "${SYSROOT}/sys/class/power_supply/BAT*" >/dev/null; }
+}
+
 # Imprime o dispositivo dm-crypt subjacente (/dev/mapper/...) se o bloco for LUKS
 # (direto ou LVM-sobre-LUKS). Retorna 1 para partições comuns ou LVM puro sem LUKS.
 find_luks_crypt_dev() {
@@ -182,6 +187,22 @@ cmd_hardware() {
             fi
             ;;
     esac
+
+    # 1.5. Controle térmico Intel em notebooks (thermald — disponível também no modo offline)
+    if [ "$cpu_vendor" = "GenuineIntel" ] && is_laptop; then
+        echo "  -> Notebook Intel detectado: configurando thermald..."
+        if [ ! -x "${SYSROOT}/etc/init.d/thermald" ] && [ "$ONLINE" = true ]; then
+            run_pacman -S --noconfirm --needed thermald thermald-openrc || true
+        fi
+        if [ -x "${SYSROOT}/etc/init.d/thermald" ]; then
+            mkdir -p "${SYSROOT}/etc/runlevels/default"
+            run_in_target rc-update add thermald default >/dev/null 2>&1 \
+                || ln -sf /etc/init.d/thermald "${SYSROOT}/etc/runlevels/default/thermald"
+        fi
+    else
+        rm -f "${SYSROOT}/etc/runlevels/default/thermald" "${SYSROOT}/etc/runlevels/boot/thermald"
+        remove_pkgs_if_installed thermald-openrc thermald
+    fi
 
     # 2. Detecção de GPU via lspci + chwd
     local gpu_detected_ok=false
@@ -545,6 +566,10 @@ cmd_install_limine() {
     fi
 
     # Persiste configuração do Limine para futuras sincronizações pelo hook do pacman
+    local kernel_cmdline_extra="rw quiet loglevel=3 nowatchdog audit=0 zswap.enabled=0 libahci.ignore_sss=1"
+    if is_laptop; then
+        kernel_cmdline_extra="${kernel_cmdline_extra} rcutree.enable_rcu_lazy=1"
+    fi
     mkdir -p "${SYSROOT}/etc/default" "${SYSROOT}/usr/local/bin" "${SYSROOT}/etc/pacman.d/hooks"
     cat << EOF > "${SYSROOT}/etc/default/limine-lsd"
 # Configuração gerenciada pelo LSD_OS para o sincronizador do Limine (/usr/local/bin/lsd-limine-sync)
@@ -552,7 +577,7 @@ FIRMWARE_MODE="${firmware_mode}"
 ESP_DIR="${esp_dir}"
 BOOT_PREFIX="${boot_prefix}"
 LIMINE_CONF_PATH="${limine_conf_path}"
-KERNEL_CMDLINE_EXTRA="rw nowatchdog nmi_watchdog=0 split_lock_mitigate=0 quiet loglevel=3"
+KERNEL_CMDLINE_EXTRA="${kernel_cmdline_extra}"
 EOF
 
     # Instala o script sincronizador dinâmico (usado na instalação e no hook do pacman)
@@ -571,7 +596,7 @@ FIRMWARE_MODE=""
 ESP_DIR=""
 BOOT_PREFIX=""
 LIMINE_CONF_PATH=""
-KERNEL_CMDLINE_EXTRA="rw nowatchdog nmi_watchdog=0 split_lock_mitigate=0 quiet loglevel=3"
+KERNEL_CMDLINE_EXTRA="rw quiet loglevel=3 nowatchdog audit=0 zswap.enabled=0 libahci.ignore_sss=1"
 
 if [ -f "$CONF_DEFAULTS" ]; then
     # shellcheck disable=SC1090

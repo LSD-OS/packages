@@ -1,0 +1,76 @@
+#!/bin/sh
+# Manages snd_hda_intel power_save based on AC/battery state (OpenRC + eudev safe)
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+umask 022
+
+PARAM="/sys/module/snd_hda_intel/parameters/power_save"
+STATE_DIR="/run/udev"
+STATE_FILE="${STATE_DIR}/snd-hda-intel-powersave"
+
+[ -w "$PARAM" ] || exit 0
+
+is_on_ac() {
+    found_mains=0
+    for type_file in /sys/class/power_supply/*/type; do
+        [ -r "$type_file" ] || continue
+        if [ "$(cat "$type_file" 2>/dev/null)" = "Mains" ]; then
+            found_mains=1
+            online_file="${type_file%/type}/online"
+            if [ -r "$online_file" ] && [ "$(cat "$online_file" 2>/dev/null)" = "1" ]; then
+                return 0
+            fi
+        fi
+    done
+    # Desktops without Mains/battery power_supply entries are always on AC
+    if [ "$found_mains" -eq 0 ]; then
+        return 0
+    fi
+    return 1
+}
+
+save_and_disable() {
+    cur=$(cat "$PARAM" 2>/dev/null || echo 0)
+    case "$cur" in
+        ''|*[!0-9]*) cur=0 ;;
+    esac
+    if [ "$cur" -gt 0 ] && [ ! -L "$STATE_FILE" ]; then
+        mkdir -p "$STATE_DIR"
+        printf '%s\n' "$cur" > "$STATE_FILE" 2>/dev/null || true
+    fi
+    printf '0\n' > "$PARAM" 2>/dev/null || true
+}
+
+restore_battery() {
+    val=10
+    if [ -f "$STATE_FILE" ] && [ ! -L "$STATE_FILE" ]; then
+        saved=$(cat "$STATE_FILE" 2>/dev/null || true)
+        case "$saved" in
+            ''|*[!0-9]*) ;;
+            *)
+                if [ "$saved" -gt 0 ]; then
+                    val="$saved"
+                fi
+                ;;
+        esac
+    fi
+    printf '%s\n' "$val" > "$PARAM" 2>/dev/null || true
+}
+
+case "${1:-}" in
+    init)
+        if is_on_ac; then
+            save_and_disable
+        fi
+        ;;
+    ac)
+        save_and_disable
+        ;;
+    battery)
+        restore_battery
+        ;;
+    *)
+        exit 1
+        ;;
+esac

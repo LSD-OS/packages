@@ -1,0 +1,10 @@
+# Per-device writeback limits to prevent UI stalls when writing large files to slow media
+# HDD (rotational) and SD/eMMC: 64 MiB cap
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="67108864"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="mmcblk[0-9]*", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="67108864"
+
+# Non-removable USB storage (external HDD/SSD): 64 MiB cap
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{removable}=="0", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="67108864"
+
+# Removable USB storage (flash drives): 16 MiB cap
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", ENV{ID_BUS}=="usb", ATTR{removable}=="1", ATTR{bdi/strict_limit}="1", ATTR{bdi/max_bytes}="16777216"

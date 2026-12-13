@@ -1,0 +1,30 @@
+#!/bin/sh
+# Hourly two-phase idle-page ZRAM recompression (CONFIG_ZRAM_MULTI_COMP)
+# Phase 1 (hour N): mark current pages as idle.
+# Phase 2 (hour N+1): recompress only pages that remained untouched for >= 1 hour, then re-mark.
+
+PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export PATH
+umask 022
+
+ZRAM_SYS="/sys/block/zram0"
+MARKER="/run/lsd-zram-idle-marked"
+
+# Only run if /dev/zram0 is active swap and kernel supports idle + recompress
+grep -qE '^/dev/zram0[[:space:]]' /proc/swaps 2>/dev/null || exit 0
+[ -w "${ZRAM_SYS}/idle" ] && [ -w "${ZRAM_SYS}/recompress" ] && [ -r "${ZRAM_SYS}/recomp_algorithm" ] || exit 0
+
+# Ensure a priority=1 secondary compressor is configured (kernel prints "#1: <algo>")
+grep -qE '(^#1:|priority=1)' "${ZRAM_SYS}/recomp_algorithm" 2>/dev/null || exit 0
+
+# Guard against unexpected symlink
+[ ! -L "$MARKER" ] || exit 0
+
+if [ -f "$MARKER" ]; then
+    printf 'type=idle priority=1\n' > "${ZRAM_SYS}/recompress" 2>/dev/null || true
+fi
+
+printf 'all\n' > "${ZRAM_SYS}/idle" 2>/dev/null || true
+: > "$MARKER" 2>/dev/null || true
+
+exit 0
