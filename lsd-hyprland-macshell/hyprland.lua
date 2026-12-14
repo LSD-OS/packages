@@ -36,26 +36,26 @@ hl.layer_rule({ name = "macbarbg", match = { namespace = "macbarbg" }, blur = tr
 hl.layer_rule({ name = "macshot",  match = { namespace = "macshot"  }, no_anim = true })
 
 -- Core window and session bindings
-hl.bind("SUPER + Return",       hl.dsp.exec_cmd("kitty"))
-hl.bind("SUPER + Q",            hl.dsp.killactive())
-hl.bind("SUPER + F",            hl.dsp.fullscreen(0))
-hl.bind("SUPER + Shift + Space", hl.dsp.togglefloating())
+hl.bind("SUPER + Return",        hl.dsp.exec_cmd("kitty"))
+hl.bind("SUPER + Q",             hl.dsp.window.close())
+hl.bind("SUPER + F",             hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind("SUPER + SHIFT + Space", hl.dsp.window.float({ action = "toggle" }))
 
 -- Focus movement
-hl.bind("SUPER + Left",         hl.dsp.movefocus("l"))
-hl.bind("SUPER + Right",        hl.dsp.movefocus("r"))
-hl.bind("SUPER + Up",           hl.dsp.movefocus("u"))
-hl.bind("SUPER + Down",         hl.dsp.movefocus("d"))
+hl.bind("SUPER + left",          hl.dsp.focus({ direction = "left" }))
+hl.bind("SUPER + right",         hl.dsp.focus({ direction = "right" }))
+hl.bind("SUPER + up",            hl.dsp.focus({ direction = "up" }))
+hl.bind("SUPER + down",          hl.dsp.focus({ direction = "down" }))
 
 -- Workspaces 1..9
 for i = 1, 9 do
-    hl.bind("SUPER + " .. i,           hl.dsp.workspace(i))
-    hl.bind("SUPER + Shift + " .. i,   hl.dsp.movetoworkspace(i))
+    hl.bind("SUPER + " .. i,          hl.dsp.focus({ workspace = i }))
+    hl.bind("SUPER + SHIFT + " .. i,  hl.dsp.window.move({ workspace = i }))
 end
 
 -- Mouse move/resize
-hl.bindm("SUPER + mouse:272",   hl.dsp.movewindow())
-hl.bindm("SUPER + mouse:273",   hl.dsp.resizewindow())
+hl.bind("SUPER + mouse:272",     hl.dsp.window.drag(),   { mouse = true })
+hl.bind("SUPER + mouse:273",     hl.dsp.window.resize(), { mouse = true })
 
 -- Load MacShell (autostart, keybinds, hardware keys, MacLock)
 require("macshell")
