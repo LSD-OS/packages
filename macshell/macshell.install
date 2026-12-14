@@ -1,0 +1,21 @@
+post_install() {
+    cat <<'EOF'
+==> MacShell foi instalado em /usr/share/macshell.
+==> Para configurar o tema no seu usuário (Hyprland >= 0.55 com hyprland.lua + Quickshell):
+    macshell-setup -y
+
+==> Outras opções úteis:
+    macshell-setup --doctor      (diagnostica o ambiente Hyprland/Quickshell)
+    macshell-setup --low-power   (modo leve sem shader Liquid Glass em tempo real)
+    macshell-setup --no-lock     (instala apenas a barra/dock, sem MacLock)
+    macshell-setup --uninstall   (remove MacShell e MacLock do seu usuário)
+EOF
+}
+
+post_upgrade() {
+    cat <<'EOF'
+==> MacShell foi atualizado em /usr/share/macshell.
+==> Para atualizar os arquivos do seu usuário (suas configurações são preservadas):
+    macshell-setup -y
+EOF
+}

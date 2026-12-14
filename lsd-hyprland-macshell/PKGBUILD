@@ -1,0 +1,65 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=lsd-hyprland-macshell
+pkgver=0.5.3
+pkgrel=1
+pkgdesc="Default Hyprland + MacShell /etc/skel profile configuration for LSD_OS"
+arch=('any')
+url="https://github.com/0-ss/MacShell"
+license=('MIT')
+depends=(
+    'macshell'
+    'kitty'
+    'python'
+)
+source=(
+    "macshell-${pkgver}.tar.gz::https://github.com/0-ss/MacShell/archive/refs/tags/${pkgver}.tar.gz"
+    'hyprland.lua'
+)
+sha256sums=(
+    'ec9e74123d44b87af702944c5ac14b9be6db96f09104f05995251f3e90f722d6'
+    '1de58716c2096e75c35c9601c24fe99fcdc592bcee667c4c21a555b83ea0be2b'
+)
+
+package() {
+    local skel="${pkgdir}/etc/skel"
+    install -d -m 0755 "${skel}"
+
+    HOME="${skel}" \
+    XDG_CONFIG_HOME="${skel}/.config" \
+    XDG_DATA_HOME="${skel}/.local/share" \
+    bash "${srcdir}/MacShell-${pkgver}/install.sh" \
+        --from-dir "${srcdir}/MacShell-${pkgver}" \
+        --local \
+        --no-deps \
+        --no-services \
+        -y
+
+    # Clean up build-time artifacts and caches
+    find "${skel}" -type d -name '__pycache__' -exec rm -rf {} +
+    find "${skel}" -type f -name '.gitkeep' -delete
+    rm -rf "${skel}/.local/share/macshell/backups" "${skel}/.local/share/macshell/state.env"
+
+    # Replace absolute symlinks pointing into $pkgdir with relative symlinks
+    local link target rel
+    for link in "${skel}/.local/bin"/*; do
+        if [ -L "$link" ]; then
+            target="$(readlink "$link")"
+            if [[ "$target" == "${skel}/.local/"* ]]; then
+                rel="../${target#"${skel}/.local/"}"
+                ln -snf "$rel" "$link"
+            fi
+        fi
+    done
+
+    # Remove any hardcoded $pkgdir references in generated files
+    find "${skel}" -type f -exec grep -lF "${pkgdir}" {} + | while IFS= read -r f; do
+        sed -i "s|${skel}|\$HOME|g" "$f"
+    done
+
+    # Install default LSD_OS Hyprland Lua config loading MacShell
+    install -Dm 0644 "${srcdir}/hyprland.lua" "${skel}/.config/hypr/hyprland.lua"
+
+    # Install MIT license
+    install -Dm 0644 "${srcdir}/MacShell-${pkgver}/LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}

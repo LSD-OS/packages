@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MACSHELL_SHARE="/usr/share/macshell"
+INSTALLER="${MACSHELL_SHARE}/install.sh"
+
+if [ "$(id -u)" -eq 0 ]; then
+    echo "macshell-setup: execute este comando como usuário comum (não use sudo/root)." >&2
+    exit 1
+fi
+
+if [ ! -f "$INSTALLER" ]; then
+    echo "macshell-setup: instalador não encontrado em ${INSTALLER}" >&2
+    exit 1
+fi
+
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help|--uninstall|--doctor|--check)
+            exec bash "$INSTALLER" "$@"
+            ;;
+    esac
+done
+
+exec bash "$INSTALLER" \
+    --from-dir "$MACSHELL_SHARE" \
+    --local \
+    --no-deps \
+    --no-services \
+    "$@"

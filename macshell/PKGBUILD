@@ -1,0 +1,86 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=macshell
+pkgver=0.5.3
+pkgrel=1
+pkgdesc="macOS Tahoe-style menu bar, Dock, and lock screen (MacLock) for Hyprland built on Quickshell"
+arch=('any')
+url="https://github.com/0-ss/MacShell"
+license=('MIT')
+depends=(
+    'bash'
+    'python'
+    'hyprland'
+    'quickshell'
+    'hyprlock'
+    'qt6-base'
+    'qt6-declarative'
+    'qt6-wayland'
+    'qt6-shadertools'
+    'qt6-svg'
+    'xdg-utils'
+    'curl'
+    'tar'
+    'inter-font'
+    'awww'
+    'grim'
+    'slurp'
+    'wl-clipboard'
+    'cliphist'
+    'libnotify'
+    'inotify-tools'
+    'noto-fonts-emoji'
+)
+optdepends=(
+    'wf-recorder: screen recording'
+    'hyprpicker: color picker'
+    'hyprsunset: Night Shift color temperature'
+    'brightnessctl: screen brightness control'
+    'networkmanager: Wi-Fi, VPN and Ethernet controls in Control Center'
+    'bluez-utils: Bluetooth controls in Control Center'
+    'wireplumber: audio device routing'
+    'pipewire: privacy indicators and audio'
+    'zenity: folder and image pickers in Settings'
+    'fastfetch: About This Linux dialog'
+    'mpvpaper: animated video wallpapers'
+    'ffmpeg: thumbnails and previews for video wallpapers'
+    'kitty: default terminal emulator'
+    'rsync: faster file sync during setup'
+    'greetd: required if enabling the MacGreeter login screen'
+)
+install=macshell.install
+source=(
+    "${pkgname}-${pkgver}.tar.gz::https://github.com/0-ss/MacShell/archive/refs/tags/${pkgver}.tar.gz"
+    'macshell-setup'
+)
+sha256sums=(
+    'ec9e74123d44b87af702944c5ac14b9be6db96f09104f05995251f3e90f722d6'
+    '3bd6e487c6907adc83baa6f08548a937503cef1058374756b7a4dd523a76724e'
+)
+
+package() {
+    cd "${srcdir}/MacShell-${pkgver}"
+
+    install -d -m 0755 "${pkgdir}/usr/share/macshell"
+
+    local dir
+    for dir in MacShell MacLock hypr-macshell MacGreeter MacInstaller; do
+        if [ -d "$dir" ]; then
+            cp -a "$dir" "${pkgdir}/usr/share/macshell/"
+        fi
+    done
+
+    # Remove Python bytecode caches and git placeholders from upstream archive
+    find "${pkgdir}/usr/share/macshell" -type d -name '__pycache__' -exec rm -rf {} +
+    find "${pkgdir}/usr/share/macshell" -type f -name '.gitkeep' -delete
+
+    install -Dm 0755 install.sh "${pkgdir}/usr/share/macshell/install.sh"
+    install -Dm 0644 README.md "${pkgdir}/usr/share/macshell/README.md"
+
+    if [ -f hypr-macshell/75-apple-emoji.conf ]; then
+        install -Dm 0644 hypr-macshell/75-apple-emoji.conf \
+            "${pkgdir}/usr/share/fontconfig/conf.avail/75-apple-emoji.conf"
+    fi
+
+    install -Dm 0755 "${srcdir}/macshell-setup" "${pkgdir}/usr/bin/macshell-setup"
+    install -Dm 0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
