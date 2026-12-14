@@ -70,7 +70,8 @@ lsd_zram_pick_algo() {
 }
 
 start() {
-    local PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    # Preserve OpenRC's PATH (which includes /usr/lib/openrc/bin for ebegin/eend/einfo)
+    PATH="${PATH}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     export PATH
 
     if [ "${LSD_ZRAM_DISABLE:-0}" = "1" ]; then
@@ -178,7 +179,7 @@ start() {
 }
 
 stop() {
-    local PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    PATH="${PATH}:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
     export PATH
 
     ebegin "Stopping adaptive ZRAM swap"
