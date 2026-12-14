@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=macshell
 pkgver=0.5.3
-pkgrel=1
+pkgrel=2
 pkgdesc="macOS Tahoe-style menu bar, Dock, and lock screen (MacLock) for Hyprland built on Quickshell"
 arch=('any')
 url="https://github.com/0-ss/MacShell"
@@ -51,11 +51,18 @@ install=macshell.install
 source=(
     "${pkgname}-${pkgver}.tar.gz::https://github.com/0-ss/MacShell/archive/refs/tags/${pkgver}.tar.gz"
     'macshell-setup'
+    'openrc-elogind.patch'
 )
 sha256sums=(
     'ec9e74123d44b87af702944c5ac14b9be6db96f09104f05995251f3e90f722d6'
     '3bd6e487c6907adc83baa6f08548a937503cef1058374756b7a4dd523a76724e'
+    '6d370ccbbf08d5a350ce3a430f7ff7f8706632a47ea9d8c6424325292010a51c'
 )
+
+prepare() {
+    cd "${srcdir}/MacShell-${pkgver}"
+    patch -Np1 -i "${srcdir}/openrc-elogind.patch"
+}
 
 package() {
     cd "${srcdir}/MacShell-${pkgver}"

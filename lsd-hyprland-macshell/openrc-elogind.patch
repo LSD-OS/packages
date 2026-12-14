@@ -1,0 +1,119 @@
+diff -ruN orig/install.sh patched/install.sh
+--- a/install.sh	2026-12-14 12:54:16.282186394 -0300
++++ b/install.sh	2026-12-14 12:54:16.438797283 -0300
+@@ -1505,7 +1505,11 @@
+ fi
+ # portals and services started later by D-Bus / systemd need to know the session too
+ if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+-    dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP >/dev/null 2>&1
++    if [ -d /run/systemd/system ]; then
++        dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP >/dev/null 2>&1
++    else
++        dbus-update-activation-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP >/dev/null 2>&1
++    fi
+ fi
+ 
+ # ── wallpaper: awww forgets it at every reboot. If awww was used before (and no other wallpaper tool runs), bring it back
+diff -ruN orig/MacGreeter/shell.qml patched/MacGreeter/shell.qml
+--- a/MacGreeter/shell.qml	2026-12-14 12:54:16.268283173 -0300
++++ b/MacGreeter/shell.qml	2026-12-14 12:54:16.438019872 -0300
+@@ -262,9 +262,9 @@
+                 Row {
+                     anchors { right: parent.right; bottom: parent.bottom; rightMargin: 32 * win.u; bottomMargin: 30 * win.u }
+                     spacing: 10 * win.u
+-                    Chip { u: win.u; label: "Sleep";     onClicked: { if (!root.preview) Quickshell.execDetached(["systemctl", "suspend"]); } }
+-                    Chip { u: win.u; label: "Restart";   onClicked: { if (!root.preview) Quickshell.execDetached(["systemctl", "reboot"]); } }
+-                    Chip { u: win.u; label: "Shut Down"; onClicked: { if (!root.preview) Quickshell.execDetached(["systemctl", "poweroff"]); } }
++                    Chip { u: win.u; label: "Sleep";     onClicked: { if (!root.preview) Quickshell.execDetached(["loginctl", "suspend"]); } }
++                    Chip { u: win.u; label: "Restart";   onClicked: { if (!root.preview) Quickshell.execDetached(["loginctl", "reboot"]); } }
++                    Chip { u: win.u; label: "Shut Down"; onClicked: { if (!root.preview) Quickshell.execDetached(["loginctl", "poweroff"]); } }
+                 }
+             }
+         }
+diff -ruN orig/MacInstaller/shell.qml patched/MacInstaller/shell.qml
+--- a/MacInstaller/shell.qml	2026-12-14 12:54:16.274092832 -0300
++++ b/MacInstaller/shell.qml	2026-12-14 12:54:16.438376977 -0300
+@@ -1105,7 +1105,7 @@
+                     SRow {
+                         title: "Greetd service"
+                         subtitle: "Restarting greetd may interrupt your current session. The command runs in a terminal so sudo can prompt for your password."
+-                        SButton { text: "Restart Greetd"; onClicked: root.openTerminal("sudo systemctl restart greetd") }
++                        SButton { text: "Restart Greetd"; onClicked: root.openTerminal("if command -v rc-service >/dev/null 2>&1; then sudo rc-service greetd restart; else sudo systemctl restart greetd; fi") }
+                     }
+                 }
+                 SLabel { text: "Set Up opens a terminal (it needs your sudo password): it installs greetd, replaces your current login screen (SDDM, GDM, ...) and takes effect at the next boot." }
+diff -ruN orig/MacShell/assets/about-info.sh patched/MacShell/assets/about-info.sh
+--- a/MacShell/assets/about-info.sh	2026-12-14 12:54:16.262114928 -0300
++++ b/MacShell/assets/about-info.sh	2026-12-14 12:54:16.407765477 -0300
+@@ -36,7 +36,15 @@
+     11) kind="Handheld" ;;
+ esac
+ if [ "$kind" = Computer ] && ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then kind="Laptop"; fi
+-virt=$(systemd-detect-virt 2>/dev/null)
++virt=$(systemd-detect-virt 2>/dev/null || true)
++if [ -z "$virt" ]; then
++    virt=$(lscpu 2>/dev/null | sed -n 's/^Hypervisor vendor: *//p' | head -n1)
++fi
++if [ -z "$virt" ]; then
++    case "$(printf '%s %s' "$vendor" "$pname" | tr 'A-Z' 'a-z')" in
++        *qemu*|*kvm*|*virtualbox*|*vmware*|*bochs*|*xen*|*"microsoft corporation"*virtual*) virt="vm" ;;
++    esac
++fi
+ case "$virt" in ""|none) ;; *) kind="Virtual Machine" ;; esac
+ printf 'model=%s\n' "$model"
+ printf 'sub=%s\n' "$kind${vend:+ · $vend}"
+diff -ruN orig/MacShell/MacBar.qml patched/MacShell/MacBar.qml
+--- a/MacShell/MacBar.qml	2026-12-14 12:54:16.248328804 -0300
++++ b/MacShell/MacBar.qml	2026-12-14 12:54:16.404330818 -0300
+@@ -640,7 +640,7 @@
+         sh('sh ~/.config/quickshell/MacLock/lock-via-ipc.sh');
+     }
+     function sleepMachine() {
+-        sh('sh ~/.config/quickshell/MacLock/lock-via-ipc.sh; sleep 0.5; systemctl suspend');
++        sh('sh ~/.config/quickshell/MacLock/lock-via-ipc.sh; sleep 0.5; loginctl suspend');
+     }
+     function logOut() {
+         sh('if command -v uwsm >/dev/null 2>&1 && uwsm check is-active >/dev/null 2>&1; then uwsm stop; '
+@@ -3048,7 +3048,7 @@
+     property bool keepAwake: false
+     Process {
+         id: awakeProc
+-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=macbar", "--why=Keep Awake", "sleep", "infinity"]
++        command: ["sh", "-c", "exec $(command -v elogind-inhibit || command -v systemd-inhibit) --what=idle:sleep --who=macbar --why='Keep Awake' sleep infinity"]
+         running: root.keepAwake
+     }
+ 
+@@ -3570,8 +3570,8 @@
+             { title: I18n.tr("Sleep"), glyph: "moon", run: function () { root.sleepMachine(); } },
+             { title: I18n.tr("System Settings\u2026"), glyph: "gear", run: function () { openSettings(); } },
+             { title: I18n.tr("Log Out"), glyph: "logout", confirm: true, run: function () { root.logOut(); } },
+-            { title: I18n.tr("Restart"), glyph: "restart", confirm: true, run: function () { sh("systemctl reboot"); } },
+-            { title: I18n.tr("Shut Down"), glyph: "power", confirm: true, run: function () { sh("systemctl poweroff"); } }
++            { title: I18n.tr("Restart"), glyph: "restart", confirm: true, run: function () { sh("loginctl reboot"); } },
++            { title: I18n.tr("Shut Down"), glyph: "power", confirm: true, run: function () { sh("loginctl poweroff"); } }
+         ];
+         var s = (q || "").trim().toLowerCase(), out = [];
+         for (var i = 0; i < all.length; i++) {
+@@ -3661,8 +3661,8 @@
+             m.push(ico(mi("System Settings\u2026", "", function () { root.openSettings(); }), "gear"));
+             m.push(msep());
+             m.push(ico(mi("Sleep", "", function () { root.sleepMachine(); }), "moon"));
+-            m.push(ico(mc("Restart\u2026", function () { sh("systemctl reboot"); }), "m_restart"));
+-            m.push(ico(mc("Shut Down\u2026", function () { sh("systemctl poweroff"); }), "m_power"));
++            m.push(ico(mc("Restart\u2026", function () { sh("loginctl reboot"); }), "m_restart"));
++            m.push(ico(mc("Shut Down\u2026", function () { sh("loginctl poweroff"); }), "m_power"));
+             m.push(msep());
+             m.push(ico(mi("Lock Screen", "", function () { root.lockScreen(); }), "m_lock"));
+             m.push(ico(mc("Log Out\u2026", function () { root.logOut(); }), "m_logout"));
+diff -ruN orig/MacShell/MacDock.qml patched/MacShell/MacDock.qml
+--- a/MacShell/MacDock.qml	2026-12-14 12:54:16.255696570 -0300
++++ b/MacShell/MacDock.qml	2026-12-14 12:54:16.407234230 -0300
+@@ -3405,7 +3405,7 @@
+                         SButton {
+                             t: pal
+                             text: I18n.tr("Restart Greetd")
+-                            onClicked: root.openTerminalCommand("sudo systemctl restart greetd")
++                            onClicked: root.openTerminalCommand("if command -v rc-service >/dev/null 2>&1; then sudo rc-service greetd restart; else sudo systemctl restart greetd; fi")
+                         }
+                     }
+                 }

@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-hyprland-macshell
 pkgver=0.5.3
-pkgrel=2
+pkgrel=3
 pkgdesc="Default Hyprland + MacShell /etc/skel profile configuration for LSD_OS"
 arch=('any')
 url="https://github.com/0-ss/MacShell"
@@ -14,11 +14,18 @@ depends=(
 source=(
     "macshell-${pkgver}.tar.gz::https://github.com/0-ss/MacShell/archive/refs/tags/${pkgver}.tar.gz"
     'hyprland.lua'
+    'openrc-elogind.patch'
 )
 sha256sums=(
     'ec9e74123d44b87af702944c5ac14b9be6db96f09104f05995251f3e90f722d6'
     '3d483a3fbe781dd6132856e4df2d9456417464a7da7632fc2c120776609c7fa5'
+    '6d370ccbbf08d5a350ce3a430f7ff7f8706632a47ea9d8c6424325292010a51c'
 )
+
+prepare() {
+    cd "${srcdir}/MacShell-${pkgver}"
+    patch -Np1 -i "${srcdir}/openrc-elogind.patch"
+}
 
 package() {
     local skel="${pkgdir}/etc/skel"
