@@ -1,0 +1,46 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=pogo
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Wrapper amigável estilo APT para pacman/AUR no LSD-OS"
+arch=('x86_64')
+url="https://github.com/LSD-OS/packages"
+license=('GPL-3.0-or-later')
+depends=('pacman' 'gcc-libs' 'glibc')
+makedepends=('cargo')
+optdepends=(
+    'paru: suporte a pacotes do AUR'
+    'yay: suporte a pacotes do AUR'
+    'nano: editor padrão para edit-sources'
+    'bash-completion: autocompletar no Bash'
+)
+source=("${pkgname}-${pkgver}.tar.gz")
+sha256sums=('c673df724b543834fafa50cf3ce7e79129fda82571fb77ae5bf68c14c0cbfc9c')
+
+prepare() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release
+}
+
+check() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen
+}
+
+package() {
+    cd "${srcdir}/${pkgname}-${pkgver}"
+    install -Dm 0755 "target/release/${pkgname}" "${pkgdir}/usr/bin/${pkgname}"
+    install -Dm 0644 "completions/${pkgname}.bash" "${pkgdir}/usr/share/bash-completion/completions/${pkgname}"
+    install -Dm 0644 "completions/_${pkgname}" "${pkgdir}/usr/share/zsh/site-functions/_${pkgname}"
+    install -Dm 0644 "completions/${pkgname}.fish" "${pkgdir}/usr/share/fish/vendor_completions.d/${pkgname}.fish"
+}
