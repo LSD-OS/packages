@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=pogo
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Wrapper amigável estilo APT para pacman/AUR no LSD-OS"
 arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
@@ -15,7 +15,7 @@ optdepends=(
     'bash-completion: autocompletar no Bash'
 )
 source=("${pkgname}-${pkgver}.tar.gz")
-sha256sums=('c673df724b543834fafa50cf3ce7e79129fda82571fb77ae5bf68c14c0cbfc9c')
+sha256sums=('a06ae9e38cb68ab2be5b184c0b9a0e145139776297b6afcc81c1d93ba2c378ae')
 
 prepare() {
     cd "${srcdir}/${pkgname}-${pkgver}"
