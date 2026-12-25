@@ -1,0 +1,14 @@
+#!/usr/bin/openrc-run
+# Copyright 2026 LSD_OS
+# Distributed under the terms of the GNU General Public License v3
+
+description="Early OOM Daemon for Linux"
+supervisor=supervise-daemon
+pidfile="/run/earlyoom.pid"
+command="/usr/bin/earlyoom"
+command_args="${EARLYOOM_ARGS}"
+command_background=true
+
+depend() {
+    after localmount
+}

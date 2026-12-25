@@ -1,0 +1,26 @@
+# Maintainer: Wendel <wende08@proton.me>
+pkgname=earlyoom-openrc
+pkgver=1.0.0
+pkgrel=1
+epoch=1
+pkgdesc="OpenRC init script and LSD_OS tuned configuration for earlyoom"
+arch=('any')
+url="https://github.com/rfjakob/earlyoom"
+license=('GPL-3.0-or-later')
+depends=('earlyoom' 'openrc')
+provides=('init-earlyoom' 'earlyoom-openrc')
+conflicts=('init-earlyoom')
+backup=('etc/conf.d/earlyoom')
+source=(
+    'earlyoom.initd'
+    'earlyoom.confd'
+)
+sha256sums=(
+    '37237d47d9140d398a10934d9ead499fd2290b0d0e482f6b607ef8a6a33cdb7f'
+    '1fd3a9b692e790a5626b553c7130c307b9f22b1e81824b6c32f2d5878e7e30e5'
+)
+
+package() {
+    install -Dm 0755 "${srcdir}/earlyoom.initd" "${pkgdir}/etc/init.d/earlyoom"
+    install -Dm 0644 "${srcdir}/earlyoom.confd" "${pkgdir}/etc/conf.d/earlyoom"
+}
