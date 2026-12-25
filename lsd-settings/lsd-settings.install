@@ -1,0 +1,27 @@
+_enable_lsd_zram() {
+    # Remove stale zramen runlevel symlinks left behind after replacing zramen-openrc
+    for rl in boot default; do
+        if [ -L "/etc/runlevels/${rl}/zramen" ] && [ ! -e "/etc/init.d/zramen" ]; then
+            rm -f "/etc/runlevels/${rl}/zramen"
+        fi
+    done
+
+    # Respect explicit user opt-out in /etc/conf.d/lsd-zram
+    if [ -r /etc/conf.d/lsd-zram ] && grep -qE '^[[:space:]]*LSD_ZRAM_DISABLE=["'\'']?1["'\'']?' /etc/conf.d/lsd-zram; then
+        return 0
+    fi
+
+    if [ -x /etc/init.d/lsd-zram ] && [ ! -e /etc/runlevels/default/lsd-zram ] && command -v rc-update >/dev/null 2>&1; then
+        rc-update add lsd-zram default >/dev/null 2>&1 || true
+        printf '==> lsd-settings: enabled lsd-zram in OpenRC default runlevel.\n'
+        printf '==> Run "sudo rc-service lsd-zram start" (or reboot) to activate adaptive ZRAM swap.\n'
+    fi
+}
+
+post_install() {
+    _enable_lsd_zram
+}
+
+post_upgrade() {
+    _enable_lsd_zram
+}

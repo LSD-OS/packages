@@ -25,7 +25,8 @@ lsd_zram_calc_defaults() {
     esac
 
     if [ "$mem_mib" -le 4608 ]; then
-        CALC_SIZE_MIB="$mem_mib"
+        # 150% ZRAM on <= 4.5 GiB systems gives browsers headroom (lzo-rle/lz4 averages ~2.5x compression)
+        CALC_SIZE_MIB=$((mem_mib * 3 / 2))
         if [ "$cpus" -le 2 ]; then
             CALC_ALGO="lzo-rle"
         else
