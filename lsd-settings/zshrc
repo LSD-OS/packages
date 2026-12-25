@@ -1,0 +1,64 @@
+# Default LSD_OS Zsh configuration
+# Uses Oh My Zsh + Powerlevel10k when installed; otherwise falls back to lightweight native Zsh.
+
+if [[ -f /usr/share/oh-my-zsh/oh-my-zsh.sh ]]; then
+  # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
+  if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+    source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+  fi
+
+  export ZSH="/usr/share/oh-my-zsh"
+  export FZF_BASE="/usr/share/fzf"
+  DISABLE_MAGIC_FUNCTIONS="true"
+  ENABLE_CORRECTION="true"
+  COMPLETION_WAITING_DOTS="true"
+  plugins=(git fzf extract)
+
+  source "$ZSH/oh-my-zsh.sh"
+
+  setopt HIST_IGNORE_DUPS
+  setopt HIST_IGNORE_SPACE
+  export HISTORY_IGNORE="(\&|[bf]g|c|clear|history|exit|q|pwd|* --help)"
+
+  [[ -f /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme ]] && source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
+  [[ -f /etc/zsh/lsd-common.zsh ]] && source /etc/zsh/lsd-common.zsh
+
+  # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+  if [[ -f ~/.p10k.zsh ]]; then
+    source ~/.p10k.zsh
+  elif [[ -f /usr/share/zsh-theme-powerlevel10k/config/p10k-lean.zsh ]]; then
+    source /usr/share/zsh-theme-powerlevel10k/config/p10k-lean.zsh
+    typeset -g POWERLEVEL9K_CONFIG_FILE=~/.p10k.zsh
+    typeset -g POWERLEVEL9K_MODE=nerdfont-v3
+    typeset -g POWERLEVEL9K_PROMPT_ADD_NEWLINE=false
+    typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=always
+    typeset -g POWERLEVEL9K_INSTANT_PROMPT=verbose
+    (( ! $+functions[p10k] )) || p10k reload
+  fi
+else
+  # Lightweight native Zsh configuration (e.g. MATE legacy profile)
+  HISTFILE=~/.zsh_history
+  HISTSIZE=5000
+  SAVEHIST=5000
+  setopt HIST_IGNORE_DUPS
+  setopt HIST_IGNORE_SPACE
+  setopt SHARE_HISTORY
+  setopt AUTO_CD
+  export HISTORY_IGNORE="(\&|[bf]g|c|clear|history|exit|q|pwd|* --help)"
+
+  _zcompdump="${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump"
+  mkdir -p "${_zcompdump:h}"
+  autoload -Uz compinit
+  if [[ -f "$_zcompdump" && -z $(find "$_zcompdump" -mtime +0 2>/dev/null) ]]; then
+    compinit -C -d "$_zcompdump"
+  else
+    compinit -d "$_zcompdump"
+  fi
+  unset _zcompdump
+
+  PROMPT='%F{cyan}%n@%m%f %F{blue}%~%f %# '
+
+  [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
+  [[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
+  [[ -f /etc/zsh/lsd-common.zsh ]] && source /etc/zsh/lsd-common.zsh
+fi

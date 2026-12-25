@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=6
+pkgrel=7
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -19,6 +19,7 @@ backup=(
     'etc/conf.d/lsd-zram'
     'etc/security/limits.d/20-audio.conf'
     'etc/local.d/10-lsd-tuning.start'
+    'etc/skel/.zshrc'
 )
 source=(
     '20-audio-pm.rules'
@@ -41,6 +42,8 @@ source=(
     'lsd-zram'
     'lsd-zram.confd'
     'lsd-zram-recompress'
+    'lsd-common.zsh'
+    'zshrc'
 )
 sha256sums=(
     '561653d09599de01a770ea35522a583c2c48409f3ab87c8a6ca2a2a394f3bc75'
@@ -63,10 +66,11 @@ sha256sums=(
     'c74c93809f01283d0ba58a96089b2b48c705d9e9087c04bbad0a67481a22b2f0'
     'ffdccdce6ab292e79d8d8f7f4ecd8a64b334365eb88e18de626ed512c2668387'
     'aed97800ff17ebd7262fa81650850c7fb9fad304f5941c27805e734300b90c28'
+    '2d7f819a8ad7bbd878d838b299dcab21ca794f37eb0fa97effc79b3ffb0b68e9'
+    '7e1f2e5abfa1276ef2898aa030dc222211052b9f85b2baafe902960f41ee703a'
 )
 
 package() {
-    # Udev rules: audio power/latency, SATA ALPM, I/O schedulers, writeback limits, ZRAM
     install -Dm 0644 "${srcdir}/20-audio-pm.rules" "${pkgdir}/usr/lib/udev/rules.d/20-audio-pm.rules"
     install -Dm 0755 "${srcdir}/audio-pm-ctl" "${pkgdir}/usr/lib/udev/audio-pm-ctl"
     install -Dm 0644 "${srcdir}/40-hpet-permissions.rules" "${pkgdir}/usr/lib/udev/rules.d/40-hpet-permissions.rules"
@@ -76,33 +80,20 @@ package() {
     install -Dm 0644 "${srcdir}/99-cpu-dma-latency.rules" "${pkgdir}/usr/lib/udev/rules.d/99-cpu-dma-latency.rules"
     install -Dm 0644 "${srcdir}/99-lsd-zram.rules" "${pkgdir}/usr/lib/udev/rules.d/99-lsd-zram.rules"
 
-    # Sysctl optimizations (VM, kernel/security, inotify, TCP BBR)
     install -Dm 0644 "${srcdir}/99-lsd-optimizations.conf" "${pkgdir}/usr/lib/sysctl.d/99-lsd-optimizations.conf"
-
-    # Real-time audio limits
     install -Dm 0644 "${srcdir}/20-audio.conf" "${pkgdir}/etc/security/limits.d/20-audio.conf"
-
-    # Kernel modules to load at boot (TCP BBR + ntsync)
     install -Dm 0644 "${srcdir}/lsd-tcp-bbr.conf" "${pkgdir}/usr/lib/modules-load.d/lsd-tcp-bbr.conf"
     install -Dm 0644 "${srcdir}/lsd-ntsync.conf" "${pkgdir}/usr/lib/modules-load.d/lsd-ntsync.conf"
-
-    # Watchdog kernel module blacklist
     install -Dm 0644 "${srcdir}/blacklist-watchdog.conf" "${pkgdir}/usr/lib/modprobe.d/blacklist-watchdog.conf"
-
-    # NetworkManager local DNS caching (dnsmasq)
     install -Dm 0644 "${srcdir}/dns.conf" "${pkgdir}/usr/lib/NetworkManager/conf.d/10-lsd-dns.conf"
-
-    # Pacman cache cleanup hook
     install -Dm 0644 "${srcdir}/paccache.hook" "${pkgdir}/usr/share/libalpm/hooks/paccache.hook"
 
-    # Weekly SSD TRIM cron script
     install -Dm 0755 "${srcdir}/fstrim" "${pkgdir}/etc/cron.weekly/fstrim"
-
-    # OpenRC boot-time THP/mTHP and low-RAM VM tuning
     install -Dm 0755 "${srcdir}/10-lsd-tuning.start" "${pkgdir}/etc/local.d/10-lsd-tuning.start"
-
-    # Adaptive ZRAM OpenRC service, configuration, and hourly idle-page recompression
     install -Dm 0755 "${srcdir}/lsd-zram" "${pkgdir}/etc/init.d/lsd-zram"
     install -Dm 0644 "${srcdir}/lsd-zram.confd" "${pkgdir}/etc/conf.d/lsd-zram"
     install -Dm 0755 "${srcdir}/lsd-zram-recompress" "${pkgdir}/etc/cron.hourly/lsd-zram-recompress"
+
+    install -Dm 0644 "${srcdir}/lsd-common.zsh" "${pkgdir}/etc/zsh/lsd-common.zsh"
+    install -Dm 0644 "${srcdir}/zshrc" "${pkgdir}/etc/skel/.zshrc"
 }
