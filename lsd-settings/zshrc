@@ -21,7 +21,7 @@ if [[ -f /usr/share/oh-my-zsh/oh-my-zsh.sh ]]; then
   export HISTORY_IGNORE="(\&|[bf]g|c|clear|history|exit|q|pwd|* --help)"
 
   [[ -f /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme ]] && source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
-  [[ -f /etc/zsh/lsd-common.zsh ]] && source /etc/zsh/lsd-common.zsh
+  [[ -f /etc/zsh/common.zsh ]] && source /etc/zsh/common.zsh
 
   # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
   if [[ -f ~/.p10k.zsh ]]; then
@@ -60,5 +60,5 @@ else
 
   [[ -f /usr/share/fzf/key-bindings.zsh ]] && source /usr/share/fzf/key-bindings.zsh
   [[ -f /usr/share/fzf/completion.zsh ]] && source /usr/share/fzf/completion.zsh
-  [[ -f /etc/zsh/lsd-common.zsh ]] && source /etc/zsh/lsd-common.zsh
+  [[ -f /etc/zsh/common.zsh ]] && source /etc/zsh/common.zsh
 fi

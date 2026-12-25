@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=7
+pkgrel=8
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -42,7 +42,7 @@ source=(
     'lsd-zram'
     'lsd-zram.confd'
     'lsd-zram-recompress'
-    'lsd-common.zsh'
+    'common.zsh'
     'zshrc'
 )
 sha256sums=(
@@ -67,7 +67,7 @@ sha256sums=(
     'ffdccdce6ab292e79d8d8f7f4ecd8a64b334365eb88e18de626ed512c2668387'
     'aed97800ff17ebd7262fa81650850c7fb9fad304f5941c27805e734300b90c28'
     '2d7f819a8ad7bbd878d838b299dcab21ca794f37eb0fa97effc79b3ffb0b68e9'
-    '7e1f2e5abfa1276ef2898aa030dc222211052b9f85b2baafe902960f41ee703a'
+    '1c47552e17742bd53963e0bdcf2ebb1b9baeca6fb3920c37ebf88923277ef0b1'
 )
 
 package() {
@@ -94,6 +94,6 @@ package() {
     install -Dm 0644 "${srcdir}/lsd-zram.confd" "${pkgdir}/etc/conf.d/lsd-zram"
     install -Dm 0755 "${srcdir}/lsd-zram-recompress" "${pkgdir}/etc/cron.hourly/lsd-zram-recompress"
 
-    install -Dm 0644 "${srcdir}/lsd-common.zsh" "${pkgdir}/etc/zsh/lsd-common.zsh"
+    install -Dm 0644 "${srcdir}/common.zsh" "${pkgdir}/etc/zsh/common.zsh"
     install -Dm 0644 "${srcdir}/zshrc" "${pkgdir}/etc/skel/.zshrc"
 }
