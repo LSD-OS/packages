@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=cosmic-greeter-openrc
 pkgver=1.0.0
-pkgrel=3
+pkgrel=4
 pkgdesc="Serviços OpenRC para o cosmic-greeter (greetd com o greeter COSMIC e daemon D-Bus)"
 arch=('any')
 url="https://github.com/pop-os/cosmic-greeter"
@@ -22,4 +22,8 @@ package() {
     install -d -m 0755 "${pkgdir}/etc/init.d"
     install -m 0755 "${srcdir}/cosmic-greeter" "${pkgdir}/etc/init.d/cosmic-greeter"
     install -m 0755 "${srcdir}/cosmic-greeter-daemon" "${pkgdir}/etc/init.d/cosmic-greeter-daemon"
+
+    # COSMIC espera polkit-agent-helper-1 em /usr/libexec/ (no Arch/Artix fica em /usr/lib/polkit-1/)
+    install -d -m 0755 "${pkgdir}/usr/libexec"
+    ln -s /usr/lib/polkit-1/polkit-agent-helper-1 "${pkgdir}/usr/libexec/polkit-agent-helper-1"
 }
