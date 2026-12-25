@@ -1,10 +1,10 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=pogo
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Wrapper amigável estilo APT para pacman/AUR no LSD-OS"
 arch=('x86_64')
-url="https://github.com/LSD-OS/packages"
+url="https://github.com/LSD-OS/pogo"
 license=('GPL-3.0-or-later')
 depends=('pacman' 'gcc-libs' 'glibc')
 makedepends=('cargo')
@@ -14,8 +14,8 @@ optdepends=(
     'nano: editor padrão para edit-sources'
     'bash-completion: autocompletar no Bash'
 )
-source=("${pkgname}-${pkgver}.tar.gz")
-sha256sums=('cc20545657e682e791228965413799470e4b84cf76018057d29ec8f0c33d8cd8')
+source=("${pkgname}-${pkgver}.tar.gz::https://github.com/LSD-OS/pogo/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('ba8c1b15e9a82fde3174a09cf733f900555e22760919f02d497413025cb37dcf')
 
 prepare() {
     cd "${srcdir}/${pkgname}-${pkgver}"
