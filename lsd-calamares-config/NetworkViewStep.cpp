@@ -74,10 +74,14 @@ NetworkViewStep::NetworkViewStep( QObject* parent )
             {
                 gs->insert( QStringLiteral( "lsdAutoLoginUser" ), QString() );
             }
+            // Use Qt::QueuedConnection: Calamares::GlobalStorage::insert() emits
+            // changed() while still holding its non-recursive QMutex, so a direct
+            // connection calling gs->value()/gs->insert() self-deadlocks the GUI thread.
             connect( gs,
                      &Calamares::GlobalStorage::changed,
                      this,
-                     &NetworkViewStep::onGlobalStorageChanged );
+                     &NetworkViewStep::onGlobalStorageChanged,
+                     Qt::QueuedConnection );
         }
     }
 }
