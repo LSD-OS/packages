@@ -1,0 +1,27 @@
+#!/usr/bin/openrc-run
+# Activate file-backed swap entries (e.g. /swap/swapfile on Btrfs @swap)
+# after localmount has mounted all local filesystems.
+
+description="Activate swap files on mounted local filesystems"
+
+depend() {
+	need localmount
+	after swap
+	keyword -docker -podman -jail -lxc -openvz -prefix -systemd-nspawn -vserver -wsl
+}
+
+start() {
+	ebegin "Activating swap files"
+	swapon -a >/dev/null 2>&1
+	eend 0
+}
+
+stop() {
+	ebegin "Deactivating swap files"
+	if [ -r /proc/swaps ]; then
+		awk 'NR > 1 && $2 == "file" { print $1 }' /proc/swaps | while IFS= read -r swfile; do
+			[ -n "$swfile" ] && swapoff -- "$swfile" >/dev/null 2>&1
+		done
+	fi
+	eend 0
+}

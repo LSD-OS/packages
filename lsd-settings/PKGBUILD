@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=9
+pkgrel=10
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -42,37 +42,37 @@ source=(
     'lsd-zram'
     'lsd-zram.confd'
     'lsd-zram-recompress'
+    'lsd-swapfiles'
     'common.zsh'
     'zshrc'
     'lsd-limine-sync'
     '99-limine-esp-sync.hook'
 )
-sha256sums=(
-    '561653d09599de01a770ea35522a583c2c48409f3ab87c8a6ca2a2a394f3bc75'
-    '5feec09d582458ded374da93deabf140b9947dca49163b8b7772b48017b3a055'
-    'd79c4257b5e1566f1a56098a3384f7ddc46fcdc165c7141f8feb0bd98499ec07'
-    'aa032be229674ff581fde2dfba55c2030d26285b6e776db2e1b42f4b19510e13'
-    '46a237c442382f68e6395327934c5605217968d6d60728c70e255625bfe7d173'
-    'fd7fc6098176551e34892493866c8b1fa06b96909d2693a39d57c98724f1408b'
-    'fae812f9d04b2d7c0498b0f473009ca4530419c8990052e00d47b9a60e7e6436'
-    'fa13a2fb94c2b37217fe97fc4b11676debdb390f8541b0d26e827829b4e11ee1'
-    'aa41fbff4322632177417bd58f6a3e9c4c8a2a1a8a541cd44a166de926a59cba'
-    '0a5415251154cbdbc6fffec5de53a1c1090b0afe8932d6798cfb7bf0799d4666'
-    'ffeef9b19f3215f4390296dda520121f52d29d104ef5f943ecdb8eb092d134c9'
-    'f1bdd4781ea462b50b9f5187a8bd4bbf3aeb0b66bec4aa03d652bf06808f5278'
-    'f0c5a42a61ba11de71f559cd25f54e460944e73bd0ce17c0c7354356c5763426'
-    '7de1ba5ec657849e2b78f737fb5abdc9becfcfd5e5bd6ca33fc931e84f572b59'
-    '3e1feb52bf17d01665884150cf7016db53aee9532a39ac6adc3ca14e1115737d'
-    '9c7b66d2cfc61665b595e0ba26cd1335d8edb1b0db3d73a74722320abd46a94a'
-    '74f4d64a7bff347062bd245bb210362c1225e0ebc36631ba28c2ec6a5a4d442c'
-    'c74c93809f01283d0ba58a96089b2b48c705d9e9087c04bbad0a67481a22b2f0'
-    'ffdccdce6ab292e79d8d8f7f4ecd8a64b334365eb88e18de626ed512c2668387'
-    'aed97800ff17ebd7262fa81650850c7fb9fad304f5941c27805e734300b90c28'
-    '2d7f819a8ad7bbd878d838b299dcab21ca794f37eb0fa97effc79b3ffb0b68e9'
-    '1c47552e17742bd53963e0bdcf2ebb1b9baeca6fb3920c37ebf88923277ef0b1'
-    '748fb51ea64c1c9272e69c063429a1a06e6dae03624be20dee5b2ca9dcb74ea5'
-    'b9b0853442c0adfeeb3cc3b75e42df39f68114630c768c6e6d2b98b84cd9c729'
-)
+sha256sums=('561653d09599de01a770ea35522a583c2c48409f3ab87c8a6ca2a2a394f3bc75'
+            '5feec09d582458ded374da93deabf140b9947dca49163b8b7772b48017b3a055'
+            'd79c4257b5e1566f1a56098a3384f7ddc46fcdc165c7141f8feb0bd98499ec07'
+            'aa032be229674ff581fde2dfba55c2030d26285b6e776db2e1b42f4b19510e13'
+            '46a237c442382f68e6395327934c5605217968d6d60728c70e255625bfe7d173'
+            'fd7fc6098176551e34892493866c8b1fa06b96909d2693a39d57c98724f1408b'
+            'fae812f9d04b2d7c0498b0f473009ca4530419c8990052e00d47b9a60e7e6436'
+            'fa13a2fb94c2b37217fe97fc4b11676debdb390f8541b0d26e827829b4e11ee1'
+            'aa41fbff4322632177417bd58f6a3e9c4c8a2a1a8a541cd44a166de926a59cba'
+            '0a5415251154cbdbc6fffec5de53a1c1090b0afe8932d6798cfb7bf0799d4666'
+            'ffeef9b19f3215f4390296dda520121f52d29d104ef5f943ecdb8eb092d134c9'
+            'f1bdd4781ea462b50b9f5187a8bd4bbf3aeb0b66bec4aa03d652bf06808f5278'
+            'f0c5a42a61ba11de71f559cd25f54e460944e73bd0ce17c0c7354356c5763426'
+            '7de1ba5ec657849e2b78f737fb5abdc9becfcfd5e5bd6ca33fc931e84f572b59'
+            '3e1feb52bf17d01665884150cf7016db53aee9532a39ac6adc3ca14e1115737d'
+            '9c7b66d2cfc61665b595e0ba26cd1335d8edb1b0db3d73a74722320abd46a94a'
+            '74f4d64a7bff347062bd245bb210362c1225e0ebc36631ba28c2ec6a5a4d442c'
+            'c74c93809f01283d0ba58a96089b2b48c705d9e9087c04bbad0a67481a22b2f0'
+            'ffdccdce6ab292e79d8d8f7f4ecd8a64b334365eb88e18de626ed512c2668387'
+            'aed97800ff17ebd7262fa81650850c7fb9fad304f5941c27805e734300b90c28'
+            '861ba1a6b27a1b4cc0c2e6a4ea767316b6160d31474a33103165ecfc98c392fe'
+            '2d7f819a8ad7bbd878d838b299dcab21ca794f37eb0fa97effc79b3ffb0b68e9'
+            '1c47552e17742bd53963e0bdcf2ebb1b9baeca6fb3920c37ebf88923277ef0b1'
+            '748fb51ea64c1c9272e69c063429a1a06e6dae03624be20dee5b2ca9dcb74ea5'
+            'b9b0853442c0adfeeb3cc3b75e42df39f68114630c768c6e6d2b98b84cd9c729')
 
 package() {
     install -Dm 0644 "${srcdir}/20-audio-pm.rules" "${pkgdir}/usr/lib/udev/rules.d/20-audio-pm.rules"
@@ -97,6 +97,7 @@ package() {
     install -Dm 0755 "${srcdir}/lsd-zram" "${pkgdir}/etc/init.d/lsd-zram"
     install -Dm 0644 "${srcdir}/lsd-zram.confd" "${pkgdir}/etc/conf.d/lsd-zram"
     install -Dm 0755 "${srcdir}/lsd-zram-recompress" "${pkgdir}/etc/cron.hourly/lsd-zram-recompress"
+    install -Dm 0755 "${srcdir}/lsd-swapfiles" "${pkgdir}/etc/init.d/lsd-swapfiles"
 
     install -Dm 0644 "${srcdir}/common.zsh" "${pkgdir}/etc/zsh/common.zsh"
     install -Dm 0644 "${srcdir}/zshrc" "${pkgdir}/etc/skel/.zshrc"
