@@ -18,10 +18,16 @@ _enable_lsd_zram() {
     fi
 }
 
+_cleanup_legacy_limine_sync() {
+    # Remove legacy unmanaged copies installed by older lsd-calamares-config releases
+    rm -f /usr/local/bin/lsd-limine-sync /etc/pacman.d/hooks/99-limine-esp-sync.hook
+}
+
 post_install() {
     _enable_lsd_zram
 }
 
 post_upgrade() {
+    _cleanup_legacy_limine_sync
     _enable_lsd_zram
 }

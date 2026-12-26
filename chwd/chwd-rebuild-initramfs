@@ -2,18 +2,23 @@
 # Regenerates initramfs images after chwd profile install/remove.
 # Supports mkinitcpio (LiveISO / pre-finalize) and Booster + Limine ESP sync (installed LSD_OS).
 
+set -u
 PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export PATH
 
 if command -v mkinitcpio >/dev/null 2>&1; then
-    mkinitcpio -P || true
-    exit 0
+    exec mkinitcpio -P
 fi
 
 rebuilt=0
+failed=0
+
 if [ -x /usr/lib/booster/regenerate_images ]; then
     if /usr/lib/booster/regenerate_images; then
         rebuilt=1
+    else
+        echo "chwd-rebuild-initramfs: /usr/lib/booster/regenerate_images failed" >&2
+        exit 1
     fi
 elif command -v booster >/dev/null 2>&1; then
     for pkgbase_file in /usr/lib/modules/*/pkgbase; do
@@ -27,12 +32,27 @@ elif command -v booster >/dev/null 2>&1; then
             rebuilt=1
         else
             rm -f -- "$tmp_img"
+            echo "chwd-rebuild-initramfs: booster build failed for kernel ${kver} (${pkgbase})" >&2
+            failed=1
         fi
     done
+    if [ "$failed" -ne 0 ]; then
+        exit 1
+    fi
 fi
 
-if [ "$rebuilt" -eq 1 ] && [ -x /usr/local/bin/lsd-limine-sync ]; then
-    /usr/local/bin/lsd-limine-sync || true
+if [ "$rebuilt" -eq 1 ] && [ -f /etc/default/limine-lsd ]; then
+    if [ -x /usr/bin/lsd-limine-sync ]; then
+        if ! /usr/bin/lsd-limine-sync; then
+            echo "chwd-rebuild-initramfs: /usr/bin/lsd-limine-sync failed" >&2
+            exit 1
+        fi
+    elif [ -x /usr/local/bin/lsd-limine-sync ]; then
+        if ! /usr/local/bin/lsd-limine-sync; then
+            echo "chwd-rebuild-initramfs: /usr/local/bin/lsd-limine-sync failed" >&2
+            exit 1
+        fi
+    fi
 fi
 
 exit 0

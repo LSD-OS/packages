@@ -1,0 +1,17 @@
+[Trigger]
+Type = Path
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Target = usr/lib/modules/*/vmlinuz
+Target = usr/lib/modules/*/pkgbase
+Target = boot/vmlinuz-*
+Target = boot/booster-*.img
+Target = boot/*-ucode.img
+Target = etc/booster.yaml
+Target = usr/bin/booster
+
+[Action]
+Description = Synchronizing kernels, booster initramfs, microcode and limine.conf...
+When = PostTransaction
+Exec = /usr/bin/lsd-limine-sync --hook

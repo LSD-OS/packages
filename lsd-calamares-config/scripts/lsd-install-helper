@@ -1,0 +1,1024 @@
+#!/usr/bin/env bash
+# LSD_OS Unified Calamares Installation Helper
+# Consolidates hardware detection, DE/COSMIC autologin configuration,
+# Limine bootloader installation, and final post-install cleanup into a single script.
+set -euo pipefail
+
+SYSROOT="${LSD_SYSROOT:-}"
+SYSROOT="${SYSROOT%/}"
+
+usage() {
+    cat >&2 << 'EOF'
+Uso:
+  lsd-install-helper prepare
+  lsd-install-helper hardware
+  lsd-install-helper configure-de
+  lsd-install-helper install-limine
+  lsd-install-helper finalize
+EOF
+    exit 1
+}
+
+has_internet() {
+    ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1
+}
+
+has_pacman_sync_db() {
+    compgen -G "${SYSROOT}/var/lib/pacman/sync/*.db" >/dev/null
+}
+
+detect_online_mode() {
+    ONLINE=false
+    case "${LSD_INSTALL_MODE:-}" in
+        offline)
+            ONLINE=false
+            ;;
+        online)
+            if has_pacman_sync_db; then
+                ONLINE=true
+            else
+                echo "Aviso: Modo online selecionado, mas banco de dados do pacman não está sincronizado; operando em modo offline."
+                ONLINE=false
+            fi
+            ;;
+        *)
+            if has_pacman_sync_db && has_internet; then
+                ONLINE=true
+            fi
+            ;;
+    esac
+}
+
+run_pacman() {
+    if [ -n "$SYSROOT" ]; then
+        pacman --root "$SYSROOT" "$@"
+    else
+        pacman "$@"
+    fi
+}
+
+run_in_target() {
+    if [ -n "$SYSROOT" ]; then
+        chroot "$SYSROOT" "$@"
+    else
+        "$@"
+    fi
+}
+
+remove_pkgs_if_installed() {
+    local -a installed=()
+    local pkg
+    for pkg in "$@"; do
+        if run_pacman -Q "$pkg" >/dev/null 2>&1; then
+            installed+=("$pkg")
+        fi
+    done
+    [ "${#installed[@]}" -gt 0 ] || return 0
+
+    echo "  -> Removendo pacote(s): ${installed[*]}"
+    if run_pacman -Rns --noconfirm "${installed[@]}" >/dev/null 2>&1; then
+        return 0
+    fi
+
+    # Fallback por pacote caso alguma dependência cruzada impeça a remoção em lote
+    for pkg in "${installed[@]}"; do
+        if run_pacman -Q "$pkg" >/dev/null 2>&1; then
+            if ! run_pacman -Rns --noconfirm "$pkg" >/dev/null 2>&1; then
+                if ! run_pacman -R --noconfirm "$pkg" >/dev/null 2>&1; then
+                    echo "Aviso: não foi possível remover o pacote ${pkg}." >&2
+                fi
+            fi
+        fi
+    done
+}
+
+user_exists_in_target() {
+    local uname="$1"
+    [ -n "$uname" ] || return 1
+    if [ -n "$SYSROOT" ]; then
+        [ -r "${SYSROOT}/etc/passwd" ] && awk -F: -v u="$uname" '$1 == u { found = 1; exit } END { exit !found }' "${SYSROOT}/etc/passwd"
+    else
+        id "$uname" >/dev/null 2>&1
+    fi
+}
+
+is_laptop() {
+    local ps ps_type ps_scope chassis
+    for ps in /sys/class/power_supply/* "${SYSROOT:+${SYSROOT}/sys/class/power_supply/*}"; do
+        [ -d "$ps" ] || continue
+        [ -r "${ps}/type" ] || continue
+        ps_type=$(cat "${ps}/type" 2>/dev/null || true)
+        if [ "$ps_type" = "Battery" ]; then
+            ps_scope=""
+            [ -r "${ps}/scope" ] && ps_scope=$(cat "${ps}/scope" 2>/dev/null || true)
+            if [ "$ps_scope" != "Device" ]; then
+                return 0
+            fi
+        fi
+    done
+    if [ -r /sys/class/dmi/id/chassis_type ]; then
+        chassis=$(tr -d '[:space:]' < /sys/class/dmi/id/chassis_type 2>/dev/null || true)
+        case "$chassis" in
+            8|9|10|11|14|30|31|32) return 0 ;;
+        esac
+    fi
+    return 1
+}
+
+detect_vm_type() {
+    local detect_bin=""
+    if [ -x "${SYSROOT}/usr/lib/chwd/detect-virt" ]; then
+        detect_bin="${SYSROOT}/usr/lib/chwd/detect-virt"
+    elif [ -x /usr/lib/chwd/detect-virt ]; then
+        detect_bin="/usr/lib/chwd/detect-virt"
+    fi
+    if [ -n "$detect_bin" ]; then
+        "$detect_bin" --vm 2>/dev/null || printf 'none\n'
+        return 0
+    fi
+    if [ -r /proc/cpuinfo ] && grep -qE '^flags[[:space:]]*:.*\bhypervisor\b' /proc/cpuinfo; then
+        printf 'unknown\n'
+    else
+        printf 'none\n'
+    fi
+}
+
+write_booster_yaml() {
+    local root_src tmp_yaml target_yaml
+    root_src=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
+    target_yaml="${SYSROOT}/etc/booster.yaml"
+    tmp_yaml=$(mktemp "${SYSROOT}/etc/.booster.yaml.tmp.XXXXXX")
+    {
+        printf 'compression: zstd\n'
+        printf 'vconsole: true\n'
+        if find_luks_crypt_dev "$root_src" >/dev/null; then
+            printf 'modules_force_load: dm_crypt\n'
+        fi
+        if root_uses_lvm "$root_src"; then
+            printf 'enable_lvm: true\n'
+        fi
+    } > "$tmp_yaml"
+    if [ -f "$target_yaml" ] && cmp -s "$tmp_yaml" "$target_yaml"; then
+        rm -f -- "$tmp_yaml"
+    else
+        chmod 0644 -- "$tmp_yaml"
+        mv -f -- "$tmp_yaml" "$target_yaml"
+    fi
+}
+
+# Imprime o dispositivo dm-crypt subjacente (/dev/mapper/...) se o bloco for LUKS
+# (direto ou LVM-sobre-LUKS). Retorna 1 para partições comuns ou LVM puro sem LUKS.
+find_luks_crypt_dev() {
+    local dev="$1"
+    [ -n "$dev" ] || return 1
+    local dev_type crypt_dev
+    dev_type=$(lsblk -ndo TYPE "$dev" 2>/dev/null | head -n 1 || true)
+    if [ "$dev_type" = "crypt" ]; then
+        printf '%s\n' "$dev"
+        return 0
+    fi
+    crypt_dev=$(lsblk -s -nrpo TYPE,NAME "$dev" 2>/dev/null | awk '$1 == "crypt" {print $2; exit}' || true)
+    if [ -n "$crypt_dev" ]; then
+        printf '%s\n' "$crypt_dev"
+        return 0
+    fi
+    return 1
+}
+
+root_uses_lvm() {
+    local dev="$1"
+    [ -n "$dev" ] || return 1
+    grep -qx 'lvm' < <(lsblk -s -nrpo TYPE "$dev" 2>/dev/null || true)
+}
+
+is_vfat_mountpoint() {
+    local mp="$1" fstype
+    mountpoint -q "$mp" 2>/dev/null || return 1
+    fstype=$(findmnt -n -o FSTYPE "$mp" 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)
+    case "$fstype" in
+        vfat|fat32|fat16|fat12|msdos) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+# ==============================================================================
+# Subcomando: prepare (pré-atualização: remove mkinitcpio/live e inicializa keyring)
+# ==============================================================================
+cmd_prepare() {
+    echo "==> Preparando sistema alvo para atualização e configuração..."
+
+    # Valida cedo o requisito do Limine em Legacy BIOS para não falhar apenas no finalize
+    if [ ! -d "${SYSROOT}/sys/firmware/efi" ] && ! is_vfat_mountpoint "${SYSROOT}/boot"; then
+        echo "ERRO: Instalação Legacy BIOS com Limine requer uma partição /boot separada formatada em FAT32 (o Limine não lê ext4/btrfs/xfs/f2fs)." >&2
+        exit 1
+    fi
+
+    # Remove o binário calamares do sistema alvo ANTES do pacman -Syu (o instalador roda no host LiveISO);
+    # evita que bumps de soname (kpmcore, boost-libs, icu, yaml-cpp, qt6-base) quebrem o upgrade online.
+    if run_pacman -Q calamares >/dev/null 2>&1; then
+        echo "  -> Removendo calamares do sistema alvo antes do upgrade..."
+        run_pacman -Rdd --noconfirm calamares >/dev/null 2>&1 || true
+    fi
+
+    # Remove mkinitcpio e pacotes exclusivos da LiveISO ANTES do pacman -Syu e chwd
+    # para evitar builds desperdiçados de initramfs mkinitcpio que seriam apagados no finalize.
+    if { [ -n "$SYSROOT" ] && [ -x "${SYSROOT}/usr/bin/booster" ]; } || { [ -z "$SYSROOT" ] && command -v booster >/dev/null 2>&1; }; then
+        write_booster_yaml
+        remove_pkgs_if_installed \
+            artix-live-openrc \
+            mkinitcpio-archiso \
+            mkinitcpio \
+            squashfs-tools
+        rm -f "${SYSROOT}"/boot/initramfs-*.img
+    fi
+
+    rm -rf "${SYSROOT}/etc/mkinitcpio.conf.d/archiso.conf" \
+           "${SYSROOT}/etc/initcpio/hooks/iso_loop_find" \
+           "${SYSROOT}/etc/initcpio/install/iso_loop_find"
+
+    (
+        trap 'gpgconf --homedir "${SYSROOT}/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1 || true' EXIT
+        rm -rf "${SYSROOT}/etc/pacman.d/gnupg"
+        run_in_target pacman-key --init
+        run_in_target pacman-key --populate lsd archlinux artix chaotic
+        touch "${SYSROOT}/etc/pacman.d/gnupg/.lsd-populated"
+    )
+
+    echo "==> Preparação do sistema alvo concluída."
+}
+
+# ==============================================================================
+# Subcomando: hardware (detecção de CPU microcode e GPU via chwd)
+# ==============================================================================
+cmd_hardware() {
+    echo "==> Iniciando detecção de hardware (CPU e GPU)..."
+    detect_online_mode
+    if [ "${LSD_INSTALL_MODE:-}" = "offline" ]; then
+        echo "==> Modo offline selecionado pelo instalador: pulando operações de rede."
+    fi
+
+    # 1. Detecção de CPU (Microcode) via /proc/cpuinfo e lscpu
+    local cpu_vendor=""
+    if [ -r /proc/cpuinfo ]; then
+        cpu_vendor=$(awk -F: '/^vendor_id[[:space:]]*:/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo || true)
+    fi
+    if [ -z "$cpu_vendor" ] && command -v lscpu >/dev/null 2>&1; then
+        cpu_vendor=$(LC_ALL=C lscpu 2>/dev/null | awk -F: '/Vendor ID/ {gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' || true)
+    fi
+
+    echo "==> CPU detectada: ${cpu_vendor:-desconhecida}"
+
+    case "$cpu_vendor" in
+        GenuineIntel)
+            echo "  -> Configurando microcode Intel (intel-ucode)..."
+            remove_pkgs_if_installed amd-ucode
+            if ! run_pacman -Q amd-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/amd-ucode.img"
+            fi
+            if [ ! -f "${SYSROOT}/boot/intel-ucode.img" ] && [ "$ONLINE" = true ]; then
+                run_pacman -S --noconfirm --needed intel-ucode || true
+            fi
+            ;;
+        AuthenticAMD)
+            echo "  -> Configurando microcode AMD (amd-ucode)..."
+            remove_pkgs_if_installed intel-ucode
+            if ! run_pacman -Q intel-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/intel-ucode.img"
+            fi
+            if [ ! -f "${SYSROOT}/boot/amd-ucode.img" ] && [ "$ONLINE" = true ]; then
+                run_pacman -S --noconfirm --needed amd-ucode || true
+            fi
+            ;;
+        *)
+            echo "  -> CPU sem microcode específico (removendo intel-ucode e amd-ucode)..."
+            remove_pkgs_if_installed intel-ucode amd-ucode
+            if ! run_pacman -Q intel-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/intel-ucode.img"
+            fi
+            if ! run_pacman -Q amd-ucode >/dev/null 2>&1; then
+                rm -f "${SYSROOT}/boot/amd-ucode.img"
+            fi
+            ;;
+    esac
+
+    # 1.5. Controle térmico Intel em notebooks (thermald — disponível também no modo offline)
+    if [ "$cpu_vendor" = "GenuineIntel" ] && is_laptop; then
+        echo "  -> Notebook Intel detectado: configurando thermald..."
+        if [ ! -x "${SYSROOT}/etc/init.d/thermald" ] && [ "$ONLINE" = true ]; then
+            run_pacman -S --noconfirm --needed thermald thermald-openrc || true
+        fi
+        if [ -x "${SYSROOT}/etc/init.d/thermald" ]; then
+            mkdir -p "${SYSROOT}/etc/runlevels/default"
+            run_in_target rc-update add thermald default >/dev/null 2>&1 \
+                || ln -sf /etc/init.d/thermald "${SYSROOT}/etc/runlevels/default/thermald"
+        fi
+    else
+        rm -f "${SYSROOT}/etc/runlevels/default/thermald" "${SYSROOT}/etc/runlevels/boot/thermald"
+        remove_pkgs_if_installed thermald-openrc thermald
+    fi
+
+    # 2. Detecção de GPU via lspci + chwd
+    local gpu_detected_ok=false
+    local has_intel_gpu=false
+    local has_amd_gpu=false
+    local has_nvidia_gpu=false
+    local lspci_out gpu_lines
+
+    if command -v lspci >/dev/null 2>&1; then
+        if lspci_out=$(lspci -nn 2>/dev/null); then
+            gpu_detected_ok=true
+            gpu_lines=$(printf '%s\n' "$lspci_out" | grep -E '\[(0300|0302|0380)\]' || true)
+            if grep -qi '\[8086:' <<< "$gpu_lines"; then
+                has_intel_gpu=true
+            fi
+            if grep -qi '\[1002:' <<< "$gpu_lines"; then
+                has_amd_gpu=true
+            fi
+            if grep -qi '\[10de:' <<< "$gpu_lines"; then
+                has_nvidia_gpu=true
+            fi
+        fi
+    fi
+
+    echo "==> GPUs detectadas: Intel=${has_intel_gpu}, AMD=${has_amd_gpu}, NVIDIA=${has_nvidia_gpu}"
+
+    # Remove pacotes específicos de fabricantes de GPU ausentes (e agentes de VM em bare metal)
+    # em uma única transação do pacman.
+    # NUNCA remover subpacotes de linux-firmware-* aqui: o meta-pacote linux-firmware
+    # depende explicitamente deles (e linux-firmware-intel contém Wi-Fi/BT/SOF).
+    local -a unused_pkgs=()
+    if [ "$gpu_detected_ok" = true ]; then
+        if [ "$has_intel_gpu" = false ]; then
+            unused_pkgs+=(vulkan-intel lib32-vulkan-intel intel-media-driver libva-intel-driver)
+        fi
+        if [ "$has_amd_gpu" = false ]; then
+            unused_pkgs+=(vulkan-radeon lib32-vulkan-radeon)
+        fi
+        if [ "$has_nvidia_gpu" = false ]; then
+            unused_pkgs+=(nouveau-fw vulkan-nouveau lib32-vulkan-nouveau)
+        fi
+    fi
+    local vm_type
+    vm_type=$(detect_vm_type)
+    echo "==> Ambiente de virtualização detectado: ${vm_type}"
+    case "$vm_type" in
+        kvm|qemu|bochs)
+            unused_pkgs+=(virtualbox-guest-utils open-vm-tools)
+            ;;
+        oracle)
+            rm -f "${SYSROOT}/etc/runlevels/default/qemu-guest-agent" \
+                  "${SYSROOT}/etc/runlevels/default/spice-vdagent"
+            unused_pkgs+=(
+                open-vm-tools
+                qemu-guest-agent-openrc
+                qemu-guest-agent
+                spice-vdagent-openrc
+                spice-vdagent
+                vulkan-virtio
+            )
+            ;;
+        vmware)
+            rm -f "${SYSROOT}/etc/runlevels/default/qemu-guest-agent" \
+                  "${SYSROOT}/etc/runlevels/default/spice-vdagent"
+            unused_pkgs+=(
+                virtualbox-guest-utils
+                qemu-guest-agent-openrc
+                qemu-guest-agent
+                spice-vdagent-openrc
+                spice-vdagent
+                vulkan-virtio
+            )
+            ;;
+        unknown)
+            ;;
+        *)
+            rm -f "${SYSROOT}/etc/runlevels/default/qemu-guest-agent" \
+                  "${SYSROOT}/etc/runlevels/default/spice-vdagent"
+            unused_pkgs+=(
+                virtualbox-guest-utils
+                open-vm-tools
+                qemu-guest-agent-openrc
+                qemu-guest-agent
+                spice-vdagent-openrc
+                spice-vdagent
+                vulkan-virtio
+            )
+            ;;
+    esac
+    if [ "${#unused_pkgs[@]}" -gt 0 ]; then
+        remove_pkgs_if_installed "${unused_pkgs[@]}"
+    fi
+
+    if { [ -n "$SYSROOT" ] && [ -x "${SYSROOT}/usr/bin/chwd" ]; } || { [ -z "$SYSROOT" ] && command -v chwd >/dev/null 2>&1; }; then
+        if [ "$ONLINE" = true ]; then
+            echo "==> Executando chwd --autoconfigure (modo online)..."
+            run_in_target chwd --autoconfigure || echo "Aviso: chwd retornou erro não fatal; mantendo drivers base instalados."
+        else
+            echo "==> Modo offline detectado: mantendo drivers open-source pré-instalados para a GPU detectada."
+        fi
+    else
+        echo "Aviso: chwd não encontrado no sistema alvo."
+    fi
+
+    echo "==> Detecção de hardware concluída."
+}
+
+# ==============================================================================
+# Subcomando: configure-de (DE + COSMIC XKB + hook + autologin apenas para COSMIC)
+# ==============================================================================
+ron_escape() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    printf '%s' "$s"
+}
+
+write_cosmic_xkb_file() {
+    local target="$1"
+    local model layout variant
+    model="$(ron_escape "$2")"
+    layout="$(ron_escape "$3")"
+    variant="$(ron_escape "$4")"
+
+    (
+        local target_dir tmp_file
+        target_dir="$(dirname "$target")"
+        mkdir -p -- "$target_dir"
+        tmp_file="$(mktemp "${target_dir}/.xkb_config.XXXXXX")"
+        trap 'rm -f -- "${tmp_file:-}"' EXIT
+        printf '(\n    rules: "",\n    model: "%s",\n    layout: "%s",\n    variant: "%s",\n    options: None,\n    repeat_delay: 600,\n    repeat_rate: 25,\n)\n' \
+            "$model" "$layout" "$variant" > "$tmp_file"
+        chmod 0644 -- "$tmp_file"
+        mv -f -- "$tmp_file" "$target"
+    )
+}
+
+write_user_cosmic_xkb_file() {
+    local uname="$1"
+    local model layout variant
+    model="$(ron_escape "$2")"
+    layout="$(ron_escape "$3")"
+    variant="$(ron_escape "$4")"
+
+    local user_home
+    if [ -n "$SYSROOT" ]; then
+        user_home=$(awk -F: -v u="$uname" '$1 == u {print $6; exit}' "${SYSROOT}/etc/passwd" || true)
+    else
+        user_home=$(getent passwd "$uname" | cut -d: -f6 || true)
+    fi
+    [ -n "$user_home" ] || return 0
+
+    local target_dir="${user_home}/.config/cosmic/com.system76.CosmicComp/v1"
+    local writer_script='
+        set -eu
+        target_dir="$1"
+        model="$2"
+        layout="$3"
+        variant="$4"
+        mkdir -p -- "$target_dir"
+        tmp_file="$(mktemp "${target_dir}/.xkb_config.XXXXXX")"
+        trap '\''rm -f -- "${tmp_file:-}"'\'' EXIT
+        printf "(\n    rules: \"\",\n    model: \"%s\",\n    layout: \"%s\",\n    variant: \"%s\",\n    options: None,\n    repeat_delay: 600,\n    repeat_rate: 25,\n)\n" \
+            "$model" "$layout" "$variant" > "$tmp_file"
+        chmod 0644 -- "$tmp_file"
+        mv -f -- "$tmp_file" "${target_dir}/xkb_config"
+    '
+    # Executa sob as credenciais do próprio usuário alvo (evita symlink overwrite e chown -R como root)
+    run_in_target runuser -u "$uname" -- /bin/sh -c "$writer_script" _ "$target_dir" "$model" "$layout" "$variant" 2>/dev/null || true
+}
+
+strip_cosmic_initial_session() {
+    local toml_file="$1"
+    [ -f "$toml_file" ] || return 0
+
+    (
+        local tmp_toml
+        tmp_toml=$(mktemp)
+        trap 'rm -f -- "${tmp_toml:-}"' EXIT
+        awk '
+            /^[[:space:]]*\[/ { skip = 0 }
+            /^[[:space:]]*\[initial_session\][[:space:]]*(#.*)?$/ { skip = 1; next }
+            !skip { print }
+        ' "$toml_file" > "$tmp_toml"
+        cat "$tmp_toml" > "$toml_file"
+    )
+}
+
+cmd_configure_de() {
+    local de_dir="${SYSROOT}/etc/lsd-de"
+    local profile_conf="${de_dir}/profile.conf"
+    local post_hook="${de_dir}/post-install.sh"
+
+    local DE_NAME=""
+    local DE_DISPLAY_MANAGER=""
+    local DE_SESSION_COMMAND=""
+
+    if [ -f "$profile_conf" ] && [ ! -L "$profile_conf" ]; then
+        local _k _v
+        while IFS='=' read -r _k _v || [ -n "$_k" ]; do
+            _k="${_k#"${_k%%[![:space:]]*}"}"
+            _k="${_k%"${_k##*[![:space:]]}"}"
+            case "$_k" in
+                ""|\#*) continue ;;
+            esac
+            _v="${_v#"${_v%%[![:space:]]*}"}"
+            _v="${_v%"${_v##*[![:space:]]}"}"
+            if [[ "$_v" == \"*\" ]] && [ "${#_v}" -ge 2 ]; then
+                _v="${_v:1:${#_v}-2}"
+            elif [[ "$_v" == \'*\' ]] && [ "${#_v}" -ge 2 ]; then
+                _v="${_v:1:${#_v}-2}"
+            fi
+            case "$_k" in
+                DE_NAME)            DE_NAME="$_v" ;;
+                DE_DISPLAY_MANAGER) DE_DISPLAY_MANAGER="$_v" ;;
+                DE_SESSION_COMMAND) DE_SESSION_COMMAND="$_v" ;;
+            esac
+        done < "$profile_conf"
+    else
+        if [ -f "${SYSROOT}/etc/greetd/cosmic-greeter.toml" ] || [ -x "${SYSROOT}/etc/init.d/cosmic-greeter" ]; then
+            DE_NAME="cosmic"
+            DE_DISPLAY_MANAGER="greetd-cosmic"
+            DE_SESSION_COMMAND="/usr/bin/start-cosmic"
+        elif [ -x "${SYSROOT}/etc/init.d/sddm" ]; then
+            DE_NAME="plasma"
+            DE_DISPLAY_MANAGER="sddm"
+        elif [ -x "${SYSROOT}/etc/init.d/lightdm" ]; then
+            DE_NAME="mate"
+            DE_DISPLAY_MANAGER="lightdm"
+        fi
+    fi
+
+    echo "==> Configurando Desktop Environment: ${DE_NAME:-auto} (DM: ${DE_DISPLAY_MANAGER:-nenhum})"
+
+    # 1. Sincroniza layout de teclado XKB para o COSMIC no sistema instalado
+    local xorg_kbd="${SYSROOT}/etc/X11/xorg.conf.d/00-keyboard.conf"
+    if { [ "$DE_NAME" = "cosmic" ] || [ -x "${SYSROOT}/usr/bin/cosmic-comp" ]; } && [ -f "$xorg_kbd" ]; then
+        local xkb_model xkb_layout xkb_variant
+        xkb_model=$(awk -F'"' '/Option[[:space:]]+"XkbModel"/ {print $4; exit}' "$xorg_kbd" || true)
+        xkb_layout=$(awk -F'"' '/Option[[:space:]]+"XkbLayout"/ {print $4; exit}' "$xorg_kbd" || true)
+        xkb_variant=$(awk -F'"' '/Option[[:space:]]+"XkbVariant"/ {print $4; exit}' "$xorg_kbd" || true)
+        [ -z "$xkb_model" ] && xkb_model="pc105"
+
+        if [ -n "$xkb_layout" ]; then
+            echo "  -> Aplicando layout de teclado no COSMIC instalado: model=${xkb_model}, layout=${xkb_layout}, variant=${xkb_variant}"
+            write_cosmic_xkb_file "${SYSROOT}/usr/share/cosmic/com.system76.CosmicComp/v1/xkb_config" "$xkb_model" "$xkb_layout" "$xkb_variant"
+            write_cosmic_xkb_file "${SYSROOT}/etc/skel/.config/cosmic/com.system76.CosmicComp/v1/xkb_config" "$xkb_model" "$xkb_layout" "$xkb_variant"
+            shopt -s nullglob
+            for udir in "${SYSROOT}"/home/*; do
+                [ -d "$udir" ] && [ ! -L "$udir" ] || continue
+                local uname
+                uname=$(basename "$udir")
+                if [ "$uname" != "liveuser" ] && user_exists_in_target "$uname"; then
+                    write_user_cosmic_xkb_file "$uname" "$xkb_model" "$xkb_layout" "$xkb_variant"
+                fi
+            done
+            shopt -u nullglob
+        fi
+    fi
+
+    # 2. Executa hook pós-instalação específico da DE, se existir
+    if [ -f "$post_hook" ] && [ ! -L "$post_hook" ]; then
+        echo "==> Executando hook pós-instalação da DE: ${post_hook}"
+        bash "$post_hook"
+    fi
+
+    # 3. Limpa qualquer autologin remanescente do liveuser (sem sobrescrever o que o
+    # módulo displaymanager do Calamares configurou para SDDM, GDM ou LightDM)
+    local cosmic_toml="${SYSROOT}/etc/greetd/cosmic-greeter.toml"
+
+    strip_cosmic_initial_session "$cosmic_toml"
+
+    if [ -f "${SYSROOT}/etc/sddm.conf.d/autologin.conf" ] \
+        && grep -q 'User=liveuser' "${SYSROOT}/etc/sddm.conf.d/autologin.conf" 2>/dev/null; then
+        rm -f "${SYSROOT}/etc/sddm.conf.d/autologin.conf"
+    fi
+    # Em macshell (Hyprland + MacShell via SDDM), garante a sessão correta caso o
+    # módulo displaymanager do Calamares tenha configurado autologin em /etc/sddm.conf
+    if [ "$DE_NAME" = "macshell" ] && [ "$DE_DISPLAY_MANAGER" = "sddm" ] && [ -f "${SYSROOT}/etc/sddm.conf" ]; then
+        if awk '/^\[Autologin\]/{a=1; next} /^\[/{a=0} a && /^User=[^[:space:]]+/{found=1; exit} END{exit !found}' "${SYSROOT}/etc/sddm.conf"; then
+            (
+                local tmp_sddm
+                tmp_sddm=$(mktemp)
+                trap 'rm -f -- "${tmp_sddm:-}"' EXIT
+                awk '
+                    /^\[Autologin\][[:space:]]*$/ { in_al = 1; seen_sess = 0; print; next }
+                    /^\[/ {
+                        if (in_al && !seen_sess) print "Session=hyprland-macshell.desktop"
+                        in_al = 0
+                        print
+                        next
+                    }
+                    in_al && /^Session=/ { print "Session=hyprland-macshell.desktop"; seen_sess = 1; next }
+                    { print }
+                    END { if (in_al && !seen_sess) print "Session=hyprland-macshell.desktop" }
+                ' "${SYSROOT}/etc/sddm.conf" > "$tmp_sddm"
+                cat "$tmp_sddm" > "${SYSROOT}/etc/sddm.conf"
+            )
+        fi
+    fi
+    if [ -f "${SYSROOT}/etc/lightdm/lightdm.conf" ]; then
+        if grep -Eq '^autologin-user=liveuser[[:space:]]*$' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+            sed -i -E '/^autologin-(user=liveuser[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
+        elif ! grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+            sed -i -E '/^autologin-(user=[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
+        fi
+    fi
+
+    # 4. Configura autologin diretamente em cosmic-greeter.toml para o COSMIC
+    # (o módulo displaymanager/DMgreetd do Calamares não suporta cosmic-greeter.toml nem COSMIC)
+    if [ "$DE_DISPLAY_MANAGER" = "greetd-cosmic" ] && [ -f "$cosmic_toml" ]; then
+        local autologin_user=""
+        if [ -n "${LSD_AUTOLOGIN_USER+x}" ]; then
+            autologin_user="${LSD_AUTOLOGIN_USER}"
+        elif [ -r "${SYSROOT}/etc/group" ]; then
+            local grp_members member
+            grp_members=$(awk -F: '$1 == "autologin" {print $4; exit}' "${SYSROOT}/etc/group" || true)
+            if [ -n "$grp_members" ]; then
+                IFS=',' read -ra _al_members <<< "$grp_members"
+                for member in "${_al_members[@]}"; do
+                    if [ -n "$member" ] && [ "$member" != "liveuser" ] && user_exists_in_target "$member"; then
+                        autologin_user="$member"
+                        break
+                    fi
+                done
+            fi
+        fi
+
+        if [[ "$autologin_user" =~ ^[a-z_][a-z0-9_-]*$ ]] \
+            && [ "$autologin_user" != "liveuser" ] \
+            && user_exists_in_target "$autologin_user"; then
+            echo "==> Configurando autologin COSMIC (cosmic-greeter.toml) para o usuário: ${autologin_user}"
+            printf '\n[initial_session]\ncommand = "%s"\nuser = "%s"\n' \
+                "${DE_SESSION_COMMAND:-/usr/bin/start-cosmic}" \
+                "$autologin_user" >> "$cosmic_toml"
+        fi
+    fi
+
+    echo "==> Configuração da Desktop Environment concluída."
+}
+
+# ==============================================================================
+# Subcomando: install-limine (UEFI & Legacy BIOS, Booster + Microcode + Dual-Boot)
+# ==============================================================================
+cmd_install_limine() {
+    local limine_share="${LSD_LIMINE_SHARE:-${SYSROOT}/usr/share/limine}"
+
+    local firmware_mode="${LSD_FIRMWARE_MODE:-}"
+    if [ -z "$firmware_mode" ]; then
+        if [ -d "${SYSROOT}/sys/firmware/efi" ]; then
+            firmware_mode="uefi"
+        else
+            firmware_mode="bios"
+        fi
+    fi
+
+    echo "==> Instalando Limine Bootloader (modo: ${firmware_mode^^})..."
+
+    local root_dev root_uuid
+    root_dev=$(findmnt -n -o SOURCE "${SYSROOT:-/}" 2>/dev/null | sed 's/\[.*\]//' || true)
+    root_uuid=$(findmnt -n -o UUID "${SYSROOT:-/}" 2>/dev/null || true)
+    if [ -z "$root_uuid" ] && [ -n "$root_dev" ]; then
+        root_uuid=$(blkid -s UUID -o value "$root_dev" 2>/dev/null || true)
+    fi
+
+    if [ -z "$root_dev" ] && [ -z "$root_uuid" ]; then
+        echo "ERRO: Não foi possível identificar o dispositivo ou UUID da partição raiz (/)." >&2
+        exit 1
+    fi
+
+    local esp_dir=""
+    local boot_prefix=""
+    local limine_conf_path=""
+
+    if [ "$firmware_mode" = "uefi" ]; then
+        if is_vfat_mountpoint "${SYSROOT}/boot/efi"; then
+            esp_dir="/boot/efi"
+            boot_prefix="/LSD_OS"
+        elif is_vfat_mountpoint "${SYSROOT}/boot"; then
+            esp_dir="/boot"
+            boot_prefix=""
+        else
+            echo "ERRO: Sistema em modo UEFI, mas nenhuma partição EFI (ESP FAT) está montada em /boot/efi ou /boot." >&2
+            exit 1
+        fi
+
+        limine_conf_path="${esp_dir}/limine.conf"
+        echo "==> Ponto de montagem da partição ESP: ${esp_dir}"
+
+        if [ ! -f "${limine_share}/BOOTX64.EFI" ]; then
+            echo "ERRO: Binário UEFI do Limine não encontrado em ${limine_share}/BOOTX64.EFI." >&2
+            exit 1
+        fi
+
+        mkdir -p "${SYSROOT}${esp_dir}/EFI/LSD_OS"
+        if [ "$esp_dir" != "/boot" ]; then
+            mkdir -p "${SYSROOT}${esp_dir}/LSD_OS"
+        fi
+
+        cp -fv "${limine_share}/BOOTX64.EFI" "${SYSROOT}${esp_dir}/EFI/LSD_OS/BOOTX64.EFI"
+
+        # Dual-boot safe: só instala o fallback EFI/BOOT/BOOTX64.EFI se ainda não existir
+        if [ ! -e "${SYSROOT}${esp_dir}/EFI/BOOT/BOOTX64.EFI" ]; then
+            mkdir -p "${SYSROOT}${esp_dir}/EFI/BOOT"
+            cp -fv "${limine_share}/BOOTX64.EFI" "${SYSROOT}${esp_dir}/EFI/BOOT/BOOTX64.EFI"
+        else
+            echo "==> Preservando ${esp_dir}/EFI/BOOT/BOOTX64.EFI existente (dual-boot safe)."
+        fi
+
+        rm -f "${SYSROOT}${esp_dir}/EFI/LSD_OS/limine.conf" \
+              "${SYSROOT}${esp_dir}/EFI/BOOT/limine.conf"
+
+    elif [ "$firmware_mode" = "bios" ]; then
+        if ! command -v limine >/dev/null 2>&1; then
+            echo "ERRO: Utilitário 'limine' não encontrado para instalação Legacy BIOS." >&2
+            exit 1
+        fi
+        if [ ! -f "${limine_share}/limine-bios.sys" ]; then
+            echo "ERRO: Stage2 BIOS do Limine não encontrado em ${limine_share}/limine-bios.sys." >&2
+            exit 1
+        fi
+
+        local boot_dev=""
+        if ! is_vfat_mountpoint "${SYSROOT}/boot"; then
+            echo "ERRO: Instalação Legacy BIOS com Limine requer uma partição /boot separada formatada em FAT32 (o Limine não lê ext4/btrfs/xfs/f2fs)." >&2
+            exit 1
+        fi
+        boot_dev=$(findmnt -n -o SOURCE "${SYSROOT}/boot" 2>/dev/null | sed 's/\[.*\]//' || true)
+        boot_prefix=""
+
+        if [ -z "$boot_dev" ]; then
+            echo "ERRO: Não foi possível identificar o dispositivo de boot para Legacy BIOS." >&2
+            exit 1
+        fi
+
+        local boot_disk pttype bios_boot_partnum
+        boot_disk=$(lsblk -s -nrpo TYPE,NAME "$boot_dev" 2>/dev/null | awk '$1 == "disk" {print $2; exit}' || true)
+        if [ -z "$boot_disk" ] || [ ! -b "$boot_disk" ]; then
+            echo "ERRO: Não foi possível determinar o disco pai de ${boot_dev} para instalar o Limine BIOS." >&2
+            exit 1
+        fi
+
+        limine_conf_path="/boot/limine/limine.conf"
+        mkdir -p "${SYSROOT}/boot/limine"
+        cp -fv "${limine_share}/limine-bios.sys" "${SYSROOT}/boot/limine/limine-bios.sys"
+        rm -f "${SYSROOT}/boot/limine.conf"
+
+        pttype=$(lsblk -ndo PTTYPE "$boot_disk" 2>/dev/null | head -n 1 || true)
+        if [ "$pttype" = "gpt" ]; then
+            bios_boot_partnum=$(lsblk -npo PARTN,PARTTYPE "$boot_disk" 2>/dev/null \
+                | awk 'tolower($2) == "21686148-6449-6e6f-744e-656564454649" {print $1; exit}' || true)
+            if [ -z "$bios_boot_partnum" ]; then
+                echo "ERRO: Disco ${boot_disk} usa tabela GPT em modo Legacy BIOS, mas não possui partição BIOS Boot (bios_grub / EF02)." >&2
+                exit 1
+            fi
+            echo "==> Instalando Limine BIOS/GPT em ${boot_disk} (partição bios_grub #${bios_boot_partnum})..."
+            limine bios-install "$boot_disk" "$bios_boot_partnum"
+        else
+            echo "==> Instalando Limine BIOS/MBR em ${boot_disk}..."
+            limine bios-install "$boot_disk"
+        fi
+    else
+        echo "ERRO: Modo de firmware desconhecido: ${firmware_mode}" >&2
+        exit 1
+    fi
+
+    # Persiste configuração do Limine para futuras sincronizações pelo hook do pacman (fornecido por lsd-settings)
+    local kernel_cmdline_extra="rw quiet loglevel=3 nowatchdog audit=0 zswap.enabled=0 libahci.ignore_sss=1"
+    if is_laptop; then
+        kernel_cmdline_extra="${kernel_cmdline_extra} rcutree.enable_rcu_lazy=1"
+    fi
+    mkdir -p "${SYSROOT}/etc/default"
+    cat << EOF > "${SYSROOT}/etc/default/limine-lsd"
+# Configuração gerenciada pelo LSD_OS para o sincronizador do Limine (/usr/bin/lsd-limine-sync)
+FIRMWARE_MODE="${firmware_mode}"
+ESP_DIR="${esp_dir}"
+BOOT_PREFIX="${boot_prefix}"
+LIMINE_CONF_PATH="${limine_conf_path}"
+KERNEL_CMDLINE_EXTRA="${kernel_cmdline_extra}"
+EOF
+
+    # Remove cópias legadas caso existam de instalações antigas
+    rm -f "${SYSROOT}/usr/local/bin/lsd-limine-sync" "${SYSROOT}/etc/pacman.d/hooks/99-limine-esp-sync.hook"
+
+    local limine_sync_bin="${LSD_LIMINE_SYNC_BIN:-${SYSROOT}/usr/bin/lsd-limine-sync}"
+    if [ ! -x "$limine_sync_bin" ] && [ -x /usr/bin/lsd-limine-sync ]; then
+        limine_sync_bin="/usr/bin/lsd-limine-sync"
+    fi
+    if [ ! -x "$limine_sync_bin" ]; then
+        echo "ERRO: Sincronizador do Limine não encontrado em ${limine_sync_bin} (verifique o pacote lsd-settings)." >&2
+        exit 1
+    fi
+
+    LSD_SYSROOT="$SYSROOT" "$limine_sync_bin"
+
+    # Em modo UEFI, registra a entrada NVRAM no firmware
+    if [ "$firmware_mode" = "uefi" ]; then
+        if command -v efibootmgr >/dev/null 2>&1; then
+            local esp_dev pkname partnum disk old_bootnum
+            esp_dev=$(findmnt -n -o SOURCE "${SYSROOT}${esp_dir}" 2>/dev/null | sed 's/\[.*\]//' || true)
+            if [ -n "$esp_dev" ]; then
+                pkname=$(lsblk -no PKNAME "$esp_dev" 2>/dev/null | head -n 1 || true)
+                partnum=$(lsblk -no PARTN "$esp_dev" 2>/dev/null | head -n 1 || true)
+                if [ -n "$pkname" ] && [ -b "/dev/${pkname}" ] && [ -n "$partnum" ]; then
+                    disk="/dev/${pkname}"
+                    # Remove entradas antigas "LSD_OS (Limine)" para evitar duplicação em reinstalações
+                    while IFS= read -r old_bootnum; do
+                        [ -n "$old_bootnum" ] || continue
+                        efibootmgr -b "$old_bootnum" -B >/dev/null 2>&1 || true
+                    done < <(efibootmgr 2>/dev/null \
+                        | awk '/^Boot[0-9A-Fa-f]{4}\*?[[:space:]]+LSD_OS \(Limine\)([[:space:]]|$)/ {sub(/^Boot/, "", $1); sub(/\*$/, "", $1); print $1}')
+                    echo "==> Registrando entrada UEFI no NVRAM (${disk} p${partnum})..."
+                    efibootmgr -c -d "$disk" -p "$partnum" -L "LSD_OS (Limine)" -l "\\EFI\\LSD_OS\\BOOTX64.EFI" \
+                        || echo "Aviso: efibootmgr falhou ao registrar entrada NVRAM; o boot pode depender do fallback UEFI." >&2
+                fi
+            fi
+        else
+            echo "Aviso: efibootmgr não encontrado; não foi possível registrar entrada UEFI no NVRAM (dual-boot UEFI pode não exibir LSD_OS)." >&2
+        fi
+    fi
+
+    echo "==> Limine (${firmware_mode^^}) instalado com sucesso!"
+}
+
+# ==============================================================================
+# Subcomando: finalize (pós-instalação completa no chroot alvo)
+# ==============================================================================
+cmd_finalize() {
+    echo "==> Finalizando configuração do LSD_OS..."
+
+    # 1. Configura a Desktop Environment (XKB COSMIC, hook pós-instalação e autologin COSMIC)
+    cmd_configure_de
+
+    # 2. Garante montagem de /tmp em tmpfs no /etc/fstab (sem duplicar caso /tmp já exista em partição dedicada)
+    if [ -f "${SYSROOT}/etc/fstab" ] && ! grep -qE '^[^#[:space:]]+[[:space:]]+/tmp[[:space:]]' "${SYSROOT}/etc/fstab"; then
+        printf 'tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0\n' >> "${SYSROOT}/etc/fstab"
+    fi
+
+    # 3. Remove usuário liveuser e arquivos exclusivos do ambiente Live
+    if [ -n "$SYSROOT" ]; then
+        userdel -R "$SYSROOT" -r liveuser 2>/dev/null || true
+    else
+        userdel -r liveuser 2>/dev/null || true
+    fi
+    if [ -f "${SYSROOT}/etc/sudoers" ] && grep -Eq '^[[:space:]]*liveuser([[:space:]]|$)' "${SYSROOT}/etc/sudoers"; then
+        (
+            local _tmp_sudoers
+            _tmp_sudoers=$(mktemp "${SYSROOT}/etc/sudoers.tmp.XXXXXX")
+            trap 'rm -f -- "${_tmp_sudoers:-}"' EXIT
+            sed -E '/^[[:space:]]*liveuser([[:space:]]|$)/d' "${SYSROOT}/etc/sudoers" > "$_tmp_sudoers"
+            chmod 0440 "$_tmp_sudoers"
+            if visudo -cf "$_tmp_sudoers" >/dev/null 2>&1; then
+                mv -f "$_tmp_sudoers" "${SYSROOT}/etc/sudoers"
+            else
+                echo "AVISO: falha na validação de /etc/sudoers via visudo; arquivo preservado." >&2
+            fi
+        )
+    fi
+    rm -f "${SYSROOT}/etc/sudoers.d/liveuser" "${SYSROOT}/etc/sudoers.d/10-liveuser"
+    rm -f "${SYSROOT}/etc/ssh/sshd_config.d/10-archiso.conf"
+    rm -f "${SYSROOT}/etc/xdg/autostart/calamares.desktop" \
+          "${SYSROOT}/etc/skel/.config/autostart/calamares.desktop" \
+          "${SYSROOT}"/home/*/.config/autostart/calamares.desktop
+    rm -f "${SYSROOT}/usr/share/applications/calamares.desktop" \
+          "${SYSROOT}/usr/share/applications/calamares-config-switcher.desktop"
+
+    # Garante identidade LSD_OS no os-release (evita os-prober/Calamares detectar Artix Linux)
+    if [ -f "${SYSROOT}/etc/os-release" ]; then
+        cp -f "${SYSROOT}/etc/os-release" "${SYSROOT}/usr/lib/os-release" 2>/dev/null || true
+    fi
+    rm -f "${SYSROOT}/etc/artix-release"
+
+    # 4. Remove scripts init exclusivos da LiveISO (runlevels já gerenciados pelo services-openrc)
+    # e garante keyring único do pacman
+    rm -f "${SYSROOT}/etc/runlevels/default/artix-live" "${SYSROOT}/etc/runlevels/boot/artix-live" "${SYSROOT}/etc/init.d/artix-live" \
+          "${SYSROOT}/etc/runlevels/default/pacman-init" "${SYSROOT}/etc/runlevels/boot/pacman-init" "${SYSROOT}/etc/init.d/pacman-init" \
+          "${SYSROOT}/etc/runlevels/default/lsd-pacman-init" "${SYSROOT}/etc/runlevels/boot/lsd-pacman-init" "${SYSROOT}/etc/init.d/lsd-pacman-init" \
+          "${SYSROOT}/etc/runlevels/default/gnupg-mount" "${SYSROOT}/etc/runlevels/boot/gnupg-mount" "${SYSROOT}/etc/init.d/gnupg-mount" \
+          "${SYSROOT}/etc/runlevels/boot/agetty.tty1"
+    if [ ! -f "${SYSROOT}/etc/pacman.d/gnupg/.lsd-populated" ] || [ ! -s "${SYSROOT}/etc/pacman.d/gnupg/trustdb.gpg" ]; then
+        echo "==> Inicializando keyring único do pacman no sistema instalado..."
+        rm -rf "${SYSROOT}/etc/pacman.d/gnupg"
+        run_in_target pacman-key --init
+        run_in_target pacman-key --populate lsd archlinux artix chaotic
+        touch "${SYSROOT}/etc/pacman.d/gnupg/.lsd-populated"
+    fi
+    gpgconf --homedir "${SYSROOT}/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1 || true
+
+    # 5. Configura booster (/etc/booster.yaml) e gera imagens ANTES de remover mkinitcpio ou /boot/initramfs-*.img
+    echo "==> Verificando booster e gerando initramfs..."
+    if ! { { [ -n "$SYSROOT" ] && [ -x "${SYSROOT}/usr/bin/booster" ]; } || { [ -z "$SYSROOT" ] && command -v booster >/dev/null 2>&1; }; }; then
+        echo "ERRO: booster não encontrado no sistema alvo; abortando antes de remover initramfs existentes." >&2
+        exit 1
+    fi
+
+    if [ ! -f "${SYSROOT}/etc/vconsole.conf" ]; then
+        printf 'KEYMAP=us\n' > "${SYSROOT}/etc/vconsole.conf"
+    fi
+
+    # Sincroniza KEYMAP de /etc/vconsole.conf para /etc/conf.d/keymaps (serviço OpenRC keymaps)
+    local vconsole_keymap
+    vconsole_keymap=$(awk -F= '/^[[:space:]]*KEYMAP=/ {sub(/^[[:space:]]*KEYMAP=/, ""); gsub(/^["'\'']|["'\'']$/, ""); gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print; exit}' "${SYSROOT}/etc/vconsole.conf" || true)
+    if [[ "$vconsole_keymap" =~ ^[A-Za-z0-9_./+-]+$ ]]; then
+        local openrc_keymaps="${SYSROOT}/etc/conf.d/keymaps"
+        if [ -f "$openrc_keymaps" ]; then
+            if grep -qE '^[[:space:]]*#?[[:space:]]*keymap=' "$openrc_keymaps"; then
+                sed -i -E "s|^[[:space:]]*#?[[:space:]]*keymap=.*|keymap=\"${vconsole_keymap}\"|" "$openrc_keymaps"
+            else
+                printf '\nkeymap="%s"\n' "$vconsole_keymap" >> "$openrc_keymaps"
+            fi
+        elif [ -d "${SYSROOT}/etc/conf.d" ]; then
+            printf 'keymap="%s"\n' "$vconsole_keymap" > "$openrc_keymaps"
+        fi
+    fi
+
+    write_booster_yaml
+
+    local built_booster_imgs=0
+    local pkgbase_file kver pkgbase tmp_booster_img
+    shopt -s nullglob
+    for pkgbase_file in "${SYSROOT}"/usr/lib/modules/*/pkgbase; do
+        [ -f "$pkgbase_file" ] || continue
+        kver=$(basename "$(dirname "$pkgbase_file")")
+        pkgbase=$(tr -d '[:space:]' < "$pkgbase_file")
+        if [ -z "$pkgbase" ] || [[ "$pkgbase" == */* ]]; then
+            continue
+        fi
+        if [ ! -f "${SYSROOT}/boot/vmlinuz-${pkgbase}" ] && [ -f "${SYSROOT}/usr/lib/modules/${kver}/vmlinuz" ]; then
+            cp -f "${SYSROOT}/usr/lib/modules/${kver}/vmlinuz" "${SYSROOT}/boot/vmlinuz-${pkgbase}"
+        fi
+        local target_img="${SYSROOT}/boot/booster-${pkgbase}.img"
+        if [ -s "$target_img" ] \
+            && [ "$target_img" -nt "${SYSROOT}/etc/booster.yaml" ] \
+            && [ "$target_img" -nt "${SYSROOT}/etc/vconsole.conf" ] \
+            && [ "$target_img" -nt "${SYSROOT}/usr/bin/booster" ] \
+            && [ "$target_img" -nt "${SYSROOT}/usr/lib/modules/${kver}/vmlinuz" ] \
+            && { [ ! -f "${SYSROOT}/usr/lib/modules/${kver}/modules.dep" ] || [ "$target_img" -nt "${SYSROOT}/usr/lib/modules/${kver}/modules.dep" ]; }; then
+            echo "  -> booster já atualizado: /boot/booster-${pkgbase}.img"
+            built_booster_imgs=$((built_booster_imgs + 1))
+            continue
+        fi
+        tmp_booster_img="/boot/.booster-${pkgbase}.img.tmp.$$"
+        echo "  -> booster build: kernel=${kver} -> /boot/booster-${pkgbase}.img"
+        if ! run_in_target booster build --force --kernel-version "$kver" "$tmp_booster_img" \
+            || [ ! -s "${SYSROOT}${tmp_booster_img}" ]; then
+            rm -f -- "${SYSROOT}${tmp_booster_img}"
+            echo "ERRO: booster não gerou imagem válida em ${SYSROOT}/boot/booster-${pkgbase}.img" >&2
+            exit 1
+        fi
+        mv -f -- "${SYSROOT}${tmp_booster_img}" "${SYSROOT}/boot/booster-${pkgbase}.img"
+        built_booster_imgs=$((built_booster_imgs + 1))
+    done
+    shopt -u nullglob
+
+    if [ "$built_booster_imgs" -eq 0 ]; then
+        echo "ERRO: Nenhuma imagem initramfs do booster foi gerada (nenhum kernel encontrado em ${SYSROOT}/usr/lib/modules/*/pkgbase)." >&2
+        exit 1
+    fi
+
+    # 6. Remove mkinitcpio e artefatos initramfs antigos antes de sincronizar o Limine
+    # NUNCA remover qt6-wayland nem xcb-util-cursor: são necessários para KDE Plasma,
+    # aplicativos Qt6 e sessões Wayland em todas as DEs.
+    remove_pkgs_if_installed \
+        artix-live-openrc \
+        mkinitcpio-archiso \
+        mkinitcpio \
+        squashfs-tools
+
+    rm -rf "${SYSROOT}/etc/mkinitcpio.conf.d/archiso.conf" \
+           "${SYSROOT}/etc/initcpio/hooks/iso_loop_find" \
+           "${SYSROOT}/etc/initcpio/install/iso_loop_find"
+    rm -f "${SYSROOT}"/boot/initramfs-*.img
+
+    # 7. Instala e configura bootloader Limine (UEFI ou Legacy BIOS)
+    cmd_install_limine
+
+    # 8. Remove metadados temporários e os pacotes do instalador no último passo
+    # (lsd-calamares-config primeiro para satisfazer reverse-deps de calamares;
+    # seguro porque main() já foi completamente carregada em memória pelo bash)
+    rm -rf "${SYSROOT}/etc/lsd-de"
+    remove_pkgs_if_installed \
+        lsd-calamares-config \
+        calamares
+    rm -rf "${SYSROOT}/etc/calamares" "${SYSROOT}/etc/sudoers.d/calamares"
+    install -d -m 0700 -o 0 -g 0 "${SYSROOT}/var/log/calamares"
+    gpgconf --homedir "${SYSROOT}/etc/pacman.d/gnupg" --kill all >/dev/null 2>&1 || true
+
+    echo "==> Finalização do LSD_OS concluída com sucesso."
+}
+
+main() {
+    local subcmd="${1:-}"
+    [ -n "$subcmd" ] || usage
+    shift
+
+    case "$subcmd" in
+        prepare)        cmd_prepare "$@" ;;
+        hardware)       cmd_hardware "$@" ;;
+        configure-de)   cmd_configure_de "$@" ;;
+        install-limine) cmd_install_limine "$@" ;;
+        finalize)       cmd_finalize "$@" ;;
+        *)              usage ;;
+    esac
+}
+
+main "$@"

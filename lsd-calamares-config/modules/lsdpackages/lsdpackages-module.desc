@@ -1,0 +1,5 @@
+---
+type:      "view"
+name:      "lsdpackages"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_lsdpackages.so"

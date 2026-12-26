@@ -13,40 +13,11 @@ set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH} ${CMAKE_MODULE_PATH})
 include(GNUInstallDirs)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network LinguistTools)
+# Required by upstream CalamaresTargets.cmake link interface (Calamares::calamares -> KF6::CoreAddons)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons)
 find_package(Calamares REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ALPM REQUIRED IMPORTED_TARGET libalpm)
 
-calamares_add_plugin(lsdnetwork
-    TYPE viewmodule
-    EXPORT_MACRO PLUGINDLLEXPORT_PRO
-    NO_CONFIG
-    SOURCES
-        NetworkPage.cpp
-        NetworkViewStep.cpp
-    LINK_PRIVATE_LIBRARIES
-        calamares
-        calamaresui
-        Qt6::Core
-        Qt6::Gui
-        Qt6::Widgets
-        Qt6::Network
-)
-
-set(LSDNETWORK_LANG_INSTALL_DIR "${CMAKE_INSTALL_DATADIR}/calamares/lsdnetwork/lang")
-target_compile_definitions(${lsdnetwork_TARGET}
-    PRIVATE
-        LSDNETWORK_LANG_DIR="${CMAKE_INSTALL_FULL_DATADIR}/calamares/lsdnetwork/lang"
-)
-
-set(LSDNETWORK_TS_FILES
-    lsdnetwork_de.ts
-    lsdnetwork_es.ts
-    lsdnetwork_fr.ts
-    lsdnetwork_it.ts
-    lsdnetwork_pt.ts
-    lsdnetwork_pt_BR.ts
-)
-
-qt6_add_translation(LSDNETWORK_QM_FILES ${LSDNETWORK_TS_FILES})
-add_custom_target(lsdnetwork_translations ALL DEPENDS ${LSDNETWORK_QM_FILES})
-install(FILES ${LSDNETWORK_QM_FILES} DESTINATION "${LSDNETWORK_LANG_INSTALL_DIR}")
+add_subdirectory(lsdnetwork)
+add_subdirectory(lsdpackages)

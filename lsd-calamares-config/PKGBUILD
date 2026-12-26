@@ -1,127 +1,238 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-calamares-config
 pkgver=1.0.0
-pkgrel=66
-pkgdesc="Calamares installer configuration, custom network module and launcher for LSD_OS"
+pkgrel=69
+pkgdesc="Calamares installer configuration, custom network and package modules, and launcher for LSD_OS"
 arch=('x86_64')
 url="https://github.com/LSD-OS/packages"
 license=('GPL-3.0-or-later')
-depends=('calamares' 'qt6-wayland' 'xcb-util-cursor' 'efibootmgr' 'networkmanager' 'limine' 'booster')
-makedepends=('cmake' 'extra-cmake-modules' 'qt6-base' 'qt6-tools' 'kcoreaddons')
-backup=('etc/calamares/settings.conf')
+depends=('calamares' 'pacman' 'qt6-wayland' 'xcb-util-cursor' 'xorg-xhost' 'efibootmgr' 'networkmanager' 'limine' 'booster' 'lsd-settings' 'sudo' 'pciutils' 'iputils')
+makedepends=('cmake' 'extra-cmake-modules' 'pkgconf' 'qt6-base' 'qt6-tools' 'kcoreaddons')
+backup=('etc/calamares/settings.conf' 'etc/calamares/modules/partition.conf')
 source=(
-    # C++ lsdnetwork module
+    # Unified CMake root
     'CMakeLists.txt'
-    'module.desc'
-    'NetworkPage.cpp'
-    'NetworkPage.h'
-    'NetworkViewStep.cpp'
-    'NetworkViewStep.h'
-    'lsdnetwork_de.ts'
-    'lsdnetwork_es.ts'
-    'lsdnetwork_fr.ts'
-    'lsdnetwork_it.ts'
-    'lsdnetwork_pt.ts'
-    'lsdnetwork_pt_BR.ts'
+    # C++ lsdnetwork module
+    'modules/lsdnetwork/lsdnetwork.cmake'
+    'modules/lsdnetwork/lsdnetwork-module.desc'
+    'modules/lsdnetwork/NetworkPage.cpp'
+    'modules/lsdnetwork/NetworkPage.h'
+    'modules/lsdnetwork/NetworkViewStep.cpp'
+    'modules/lsdnetwork/NetworkViewStep.h'
+    'modules/lsdnetwork/lsdnetwork_ar.ts'
+    'modules/lsdnetwork/lsdnetwork_cs.ts'
+    'modules/lsdnetwork/lsdnetwork_de.ts'
+    'modules/lsdnetwork/lsdnetwork_es.ts'
+    'modules/lsdnetwork/lsdnetwork_fr.ts'
+    'modules/lsdnetwork/lsdnetwork_hu.ts'
+    'modules/lsdnetwork/lsdnetwork_it.ts'
+    'modules/lsdnetwork/lsdnetwork_ja.ts'
+    'modules/lsdnetwork/lsdnetwork_ko.ts'
+    'modules/lsdnetwork/lsdnetwork_nl.ts'
+    'modules/lsdnetwork/lsdnetwork_pl.ts'
+    'modules/lsdnetwork/lsdnetwork_pt.ts'
+    'modules/lsdnetwork/lsdnetwork_pt_BR.ts'
+    'modules/lsdnetwork/lsdnetwork_ro.ts'
+    'modules/lsdnetwork/lsdnetwork_ru.ts'
+    'modules/lsdnetwork/lsdnetwork_sv.ts'
+    'modules/lsdnetwork/lsdnetwork_tr.ts'
+    'modules/lsdnetwork/lsdnetwork_uk.ts'
+    'modules/lsdnetwork/lsdnetwork_zh_CN.ts'
+    'modules/lsdnetwork/lsdnetwork_zh_TW.ts'
+    # C++ lsdpackages module
+    'modules/lsdpackages/lsdpackages.cmake'
+    'modules/lsdpackages/lsdpackages-module.desc'
+    'modules/lsdpackages/PackageRepository.cpp'
+    'modules/lsdpackages/PackageRepository.h'
+    'modules/lsdpackages/PackageTableModel.cpp'
+    'modules/lsdpackages/PackageTableModel.h'
+    'modules/lsdpackages/PackagesPage.cpp'
+    'modules/lsdpackages/PackagesPage.h'
+    'modules/lsdpackages/PackagesViewStep.cpp'
+    'modules/lsdpackages/PackagesViewStep.h'
+    'modules/lsdpackages/lsdpackages_ar.ts'
+    'modules/lsdpackages/lsdpackages_cs.ts'
+    'modules/lsdpackages/lsdpackages_de.ts'
+    'modules/lsdpackages/lsdpackages_es.ts'
+    'modules/lsdpackages/lsdpackages_fr.ts'
+    'modules/lsdpackages/lsdpackages_hu.ts'
+    'modules/lsdpackages/lsdpackages_it.ts'
+    'modules/lsdpackages/lsdpackages_ja.ts'
+    'modules/lsdpackages/lsdpackages_ko.ts'
+    'modules/lsdpackages/lsdpackages_nl.ts'
+    'modules/lsdpackages/lsdpackages_pl.ts'
+    'modules/lsdpackages/lsdpackages_pt.ts'
+    'modules/lsdpackages/lsdpackages_pt_BR.ts'
+    'modules/lsdpackages/lsdpackages_ro.ts'
+    'modules/lsdpackages/lsdpackages_ru.ts'
+    'modules/lsdpackages/lsdpackages_sv.ts'
+    'modules/lsdpackages/lsdpackages_tr.ts'
+    'modules/lsdpackages/lsdpackages_uk.ts'
+    'modules/lsdpackages/lsdpackages_zh_CN.ts'
+    'modules/lsdpackages/lsdpackages_zh_TW.ts'
     # Calamares branding
-    '1-welcometo.png'
-    'branding.desc'
-    'logo.png'
-    'logo-sidebar.png'
-    'show.qml'
-    'stylesheet.qss'
-    # Calamares modules config
-    'displaymanager.conf'
-    'finished.conf'
-    'fstab.conf'
-    'keyboard.conf'
-    'locale.conf'
-    'lsdnetwork.conf'
-    'machineid.conf'
-    'mount.conf'
-    'netinstall.conf'
-    'netinstall.yaml'
-    'packages.conf'
-    'partition.conf'
-    'services-openrc.conf'
-    'shellprocess-before.conf'
-    'shellprocess-final.conf'
-    'shellprocess-hardware.conf'
-    'umount.conf'
-    'unpackfs.conf'
-    'users.conf'
-    'welcome.conf'
-    # Calamares main config & sudoers
-    'settings.conf'
-    'calamares.sudoers'
+    'branding/1-welcometo.png'
+    'branding/branding.desc'
+    'branding/logo.png'
+    'branding/logo-sidebar.png'
+    'branding/show.qml'
+    'branding/stylesheet.qss'
+    # Calamares modules & main config
+    'config/displaymanager.conf'
+    'config/finished.conf'
+    'config/fstab.conf'
+    'config/keyboard.conf'
+    'config/locale.conf'
+    'config/lsdnetwork.conf'
+    'config/lsdpackages.conf'
+    'config/machineid.conf'
+    'config/mount.conf'
+    'config/partition.conf'
+    'config/partition-bios.conf'
+    'config/services-openrc.conf'
+    'config/shellprocess-before.conf'
+    'config/shellprocess-final.conf'
+    'config/shellprocess-hardware.conf'
+    'config/umount.conf'
+    'config/unpackfs.conf'
+    'config/users.conf'
+    'config/welcome.conf'
+    'config/settings.conf'
+    'config/calamares.sudoers'
+    'config/lsd-calamares.desktop'
     # Helper scripts
-    'lsd-calamares'
-    'lsd-install-helper'
-    'lsd-live-env'
-    # Desktop launcher
-    'lsd-calamares.desktop'
+    'scripts/lsd-calamares'
+    'scripts/lsd-install-helper'
+    'scripts/lsd-live-env'
 )
-sha256sums=('3379d7078bb4360ce96380b6362841ed1507e6076830d8528aff9330a4f39a9b'
-            'bb76cdd4b0d439399ada4697e0b694873a154a2b58db494d8fb41579a9561390'
-            'e5fb00ca1d92bef1cc9d5826530fd4637630fd0b9684c83de9c2d187beaaf146'
-            '3aabfd75eedb381f6f9f027041b54f48c03c9dd10a37f52aacd19e723d4fd839'
-            '2481d84958a7f6677c29be0c422e723a902d6ddcf19e536f57fa0c45587beda9'
-            '4203c30fff82cc41e627a47edd89166054b62aece58183e3745d4b7e30b83fed'
-            '8595d9fc55a0740d0a0e695d969fc9f82ea38a84594f382d36cca0951e6b2fe9'
-            '54ab874aa72d95b253fb6b2122894ed31ff0ac8a5a5d0b82d6314bafa95e55dc'
-            'b8975ce7ab45cf7d7157e31e155413d3148c68a5ecfc843e6466a001659faf14'
-            '09d4559f1a2c67874cac704a303ff20bf0c7510c5d02cdf94694c7d4864cdb5a'
-            '19a418a5f248200bd606fae014cdea75ae4aa2a825de321a59518bf35336e207'
-            '28de7d3d84c4e102e37a7a87b6543ffdbe89da5df7291025bdcb064503fa4b3d'
-            '9003726a6d3b70c70ac18756837dd696f03dced71691ad47d24f20e941d3a805'
-            '77ba916ee0ec6a273eae1a482a9ffab7b9d7a33e07a371998be18b7f3acd0680'
-            '43e5d7dba1ecb32d14568d5c967a58fd82b3ae4923e85cf5a173a18d5bb16d8e'
-            'afcd888bf8a0bb1ded774ee8878d06a5a4dc2bfa2d00a9a4b9280e8197929066'
-            'fdd8a2fc16c54815ebdda082fe5ceac469c7724188c1895850d0b5c041bba930'
-            'ba556306eedd4d4dacf2b2ec68bd3f3810cde73ef264cfae3c7db31ddac5c0f7'
-            '8100725d650777748b801db816091ee78e7e331203bba5d392119064b53d8ccb'
-            '8b14caa99b1e36a0b5a232a3db2641dae90ab3d19a8f0baf73d3a1c24522fb18'
-            '27d96b81945b936b3e59a31074921e44786046fbd0caa1fbd915a5918689f0d1'
-            'f854149361e4b3e8a4acba2228ef8c9723fd21e78eff80081ee81d2f9b6210ad'
-            '959c9763c044abc67a30700022e528c49659ca74509e59441c09db03ffb6592a'
-            '699640341354b85e48f8fc50ecab4731ba39fe255e0b75b8ce166c2c6a89aa35'
-            '36c249f1bd769b0dfecbf57482745753b017e929ecd801f5ac161aa200035142'
-            'ef3063cc4b656caabf13c763c5ec0470b0abff9030b537e3ded198722504664e'
-            '0525a922ceee156ec9a9d8925bc6d1eab712592b42303737a2f31d41e7216945'
-            '695b2c06f03f05e7f2174d6453e47195b3466ec89e813c44fa120f2465ca2e39'
-            'cf355d5b0089b42a7633d2f6531584894aafe16e2f114e25a0de96391b74c255'
-            'ff2d6bc9fef0ffb0b812a291a27176d8b0b76292499062bb93f34ff8f3bbbcd4'
-            '072431e5564857092de46ce8cfb7bad050d0289a7d9e568746e7a1cc7c4f4189'
-            '512b5bef5c6714a5897f0d3c002444ef9c907d2feccee242c540001d4e7d576e'
-            '1037dfe764e37f263b51dac30f7658e2f63e247d8e22e081dd3cd3928e9eb5ad'
-            '2c9f9758e19c325a706ba4fb7c65ae6704ed2753eba3dfb224234eac185da5a0'
-            '71ac6f3188a8cc1881add246b6c2d31e721a7dbef0295d64da54b46effe7b2d8'
-            '7599be32739fc85809c1e595aeb86b19558c378d1f7dcf59624351eb5671fec9'
-            '830ad5e87c7b10f2fd458380ca6fd4c9c10fa83ebaab37decb15e8e26e9e0f25'
-            '605cfc49bce0c3ae32e063b586ec23664fa5b5b03c4a59d85b780050ae3a9d82'
-            '8dfa8fb6f4b2769178788588b77dc3d84301f6ec7182f0effe7034a496d88e06'
-            '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
-            '3ec58fd5676e0ff1c72f84d6cb687ee00fbbbe92c99537d934efcd14f43dd14c'
-            '40313f51c821b24b160e0ed5622939ae83ad99a5f2bd6a60bf22b6170ddf449a'
-            '635d1f8865fe097c8f38ea102a64b623408d97b0216d7920ebf2351f98069d22'
-            '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca')
+sha256sums=(
+    '6561d9baf1f1a32802b2e2e5fda8ff391e260237cd39bc3a6f35c21bd050b36c'
+    'd0bfde924009c1a2574e26ac16cb1c71fead40518397beb6a3fc74a50fd7167d'
+    'bb76cdd4b0d439399ada4697e0b694873a154a2b58db494d8fb41579a9561390'
+    '6d5f2f35e9f0425c47723ea1be3655cf2cde88ccfb91f469fe35538ae914784f'
+    '26919d17297e90d2a853ab802c8644e3d1631b216fd6d1e354c72b8764145d91'
+    'f7a8a0eefcf1298a61439473912ac38e133a366aba0040156d2d55c5495a9ba2'
+    '2c22c82789ec72a8d06862e5fba50df379aaf002b77e362435290177f03fa91f'
+    'd527a61621dc0f3e1ae02d24d396c9fe77a8b505b1012a9486f091018a353795'
+    '3d9449735bc2502415f386cf1466524e65a9efbfc87d608e11e22f362f59fc92'
+    '497284296917ad4d6ebc90a0e7a957168ed351365fcd6d3ce9007a529c24e6bc'
+    '27cd96992cad21af8182e74e90feaa988fb5f3802f5d21280b0304eba3826295'
+    'fe62d1451b9e4d382aa221ab0a3875675bd92979b4c2d25a6b7529ac1c565a47'
+    'cf425794a4a4ecb32b6e87b706864a3b4a8835de145b4d545848e312580d99ff'
+    'bfed69e02ddb1feddcdb4c98e7937ac083b8f7e982ef0c903837661acdb3f3cf'
+    'a182506d7cdd4be0bdd55aa04fdf6ed2250feaeebed95541007fc7c051276ab1'
+    '5528b16d82d4b880fcd4f97ef1160da34e568981dbbfad101e325bfb109a8c4a'
+    '26dc3bc1bad1882ebe2f776337aba3c926d9842e25dd86b3b4f104da8c35093d'
+    '0bdd1bc35b4338078b71fb6a02ceab2919ba2f7a20078ac12e8fe241ea1334ff'
+    'b1a6349807bc99d5f0848838096dc6d08f8579e1bb9d45e4007e429b35131a59'
+    '0af6beb344a8cc9a76b82c45b6eb8a6563308c97ef7bea622db6ed5a9914b7df'
+    '4ffd9abde8b5c9d96df51a296a1b3c238e04266ff6c0e5d4c3c3f708bfac4c47'
+    '244383ab1cb6e118db608223780dd46c7f47fe40636c6dd40d58b9fd240d0899'
+    '31d7eabe7e8e9174c324a58ac1a9a390db14b392c1384ab28a9b9f1ae785a6f3'
+    '5a7504de2bc5d11c347893dedb6bb41d27ae323c730084604dd336b9ef40a5c6'
+    '011b45f6173f3720d6f91dd7e82039a6bae1798b145824a62775f10ad7c7d1e8'
+    'febc6628def249956dc46524529f00c85595c66d76c77884da703fac9274b056'
+    'fa9df24d28965993f05e19cd11ace12f15fc101b9b4fa535d4d5a19fd457040a'
+    '9992324bb8e5e4be476461515ea5c42e1d8f4559cbed4f0ba7c89191e9c10791'
+    'a00974ff428bdb59700087407c7a6d4b77af6ca5678f2c91a50e65185db10543'
+    'be000ee55d28bf65ccd87b3ad7c816dcac2f666b65bfbfbb881e80c0f2424961'
+    'e23bdf40048aec3f7b221881d5b42924a1147ba26b25cb12704afa2178c1b30e'
+    '19616c4a0cdbe6c34cdcc1204df506d01616f04b647eeb4ddbfd30162ea8be7b'
+    '589de830b8ed55426434750a5ce5eb1c4fc3964b7476d0423f41de17a26f73c4'
+    '49f8ca8a0a848d3a863995e224f8f12b655722a0b1d8a8c843352a5b565f90c7'
+    '5f6adb781dadd9444567879f11c9054ec00c464e7886e25f8071e0692da361d0'
+    '45184ecccbd02d6010fc47c7cb805af582965cb48e886e1bf1defa29e86901e5'
+    'ced7475e275e170bcec74c457b8399e22fc5ee56e696b058c1c5545242c27770'
+    '15e2852a743796a0f1e1da7d73813a544fb3fe88825d1626eb00c4fc466b9b2b'
+    '345ddf582461f3df39a7d5a6238b636dafaa6def247259f59794bc0471368bfb'
+    '258bf41edda88c7efdb285afa02561be4c214764f73256add5dce46c8ba16d2b'
+    'af3158e5b8940da54b6d49aee7cccef7ce8c1839a6b4cf362335d434d89f2a1e'
+    'da1485614a4c67b1a91441ad2ecd6c3cdf74e49aa1c8968b5742ec11a791bded'
+    '7c456831e70b03a3ba4fb00be1fc3fda3694ec97aca59466b658e8ced1f5ec5d'
+    '812e90c808b4a306fb2227e832849ea3daacd6c03aa95851256180e72c5cf28c'
+    'e5d04b108806a4dbba65f1c6525402efc5612caf3ba1d3cfd2b1097b1763129a'
+    '28f10f8ed19d4df82e584c689b1dae92a29523cd3e99ad5d1ef997ce68415323'
+    '535b76640f82ca35fb98021dc5d7f7f259e95e9682a5b4c2aef91d7965d9ef99'
+    'f1052d64eece5281aec6fde911e438664007825859bdc930c7d61987c3d573ad'
+    '1d073ad9f7470d91e98f938534315febbbdad1bc9c926d50a68ab0dd39fc8be5'
+    '7b9bed1aad6e5e2d42dd9c1fdb7c684f5da58f8523bc7c97920d0976c726cda3'
+    'e648f3d0c121155abfc962f56b34e082b8f621230f8389ddad4fca1bb9b15c20'
+    '4a518df89be6244df07b56013322ccae538a9bf3f1def1a98671b9b33cb315a0'
+    'a0ede5250ccef27a669f43fa5597bdf9d7ebed686383a60564e55cfd8cf3648b'
+    'd0f585b76493c10030026efbd35b4dbf5a5ed440058272597282e8c4b506d201'
+    'e1057504b43e29d30895feed2352353f295564a56a57da37ab65b28a63a337bf'
+    '69a3af266be8d498e54f15a7d17fce9b2108a4d614164cf0f4dd324eb1283c45'
+    'e459c6dec0c7d5d72c8d4abb5dd7a60db9a6803cc9a650ef3a5b9174f3caa253'
+    '9f19e7dbe7a19145bd5a6c24ba0bc8ea5c54871d8ea546d61f3332ec7eb001fd'
+    '6c6d2b902613b0c8005f364c06fef28b1d9c2a034385bc1f4909f2521965d089'
+    '43e5d7dba1ecb32d14568d5c967a58fd82b3ae4923e85cf5a173a18d5bb16d8e'
+    'afcd888bf8a0bb1ded774ee8878d06a5a4dc2bfa2d00a9a4b9280e8197929066'
+    '0349f86a60035b78cdccbfd84c7f8d05bbbd0a7f23883a3dd868ed6d2386c68a'
+    'd6d02039e6f5a725b0513eca5904c5d87a4317249d14f101f070e4613dd45ec6'
+    '01bdc81b33163af1e58843774ea42f8891d9607150cf4a8d5cae965a17a6d4ae'
+    'cff0cbe15880f7251200d18e6c9bef520e48f5132663d599113d580a2afcc786'
+    '27d96b81945b936b3e59a31074921e44786046fbd0caa1fbd915a5918689f0d1'
+    'ff4ff5d5dacf4f17972cf18ee3569d5a54c3cbb0e4a44340da078b2addbaddfd'
+    '08405ebb9f90bef678cef01d15fa2866f36c30307af9a8dd3b2818fc8e0f1f2e'
+    '7b33f664992ecf7ab1c649798e5ba70a83860660d4e30e6b488c9bf0ddfa7345'
+    '40978a4c2115d4b1111c068cd0fd315ad568b7d6fbe7f43e81224b292bce8736'
+    '36c249f1bd769b0dfecbf57482745753b017e929ecd801f5ac161aa200035142'
+    '0b0f3ae7ab661c068f99a1993f401153d6146be38325fe127339088ea251a4c5'
+    'e23eefb5a35cdee588d427dda65e8971bc96d8a3454bb717c7777fb2bf7ed2d0'
+    '7d9076e14aa291a193352a3cf6147db4672bad29cd0243fec73286c0b562822c'
+    'c2993f483a9867fd6b4b2f9bfbc601fa0d1f66cafe2897efde33ec85e8ac587e'
+    'd2a836dce45fffc6077ae6a5cd0ef435f22129c0de6b9855e0d271e1ccc9d1dd'
+    '17d6b59dba889cae3925ee2ff2186b57f7e21d9101254ab190ae92210f3553d1'
+    '30a396ce69d4c3f0d0bf2ea0ac26c0dfe84e9bf271e8ebf2f36e89a513196afd'
+    '2736f6c656f226df39554e6ffcd8f42c9493f441b9271cf4277f4d8ad3808a57'
+    '7599be32739fc85809c1e595aeb86b19558c378d1f7dcf59624351eb5671fec9'
+    'dd3cce53b649b0f5b8f43ebc1c1268a41ba8f5b2d310b976ee94489e1304b1d2'
+    '7d11baf019ab31f478dbc50c3718a260e2a7a96f7b71fcdcc4f8d7a9db82cfa9'
+    '38cf3fbbe29ab5c62d6e552ff9357a04fe8fc5bb779e679ecbd50b6906bf872e'
+    '351032caa3164f9fa868583a7e3ff56c463635aca45e6355288da334d76d0262'
+    '580c01c54f9c1fd74bf586c98d30dfc360a1849d21e47836b758ca85517112ca'
+    '0ab2630b1377deb0bebaf4c346b06d850671d9c5424d077f22abaedd3fc8d35a'
+    'b90ac836d3edc2df990bc5421ff2791ed3f95641d6cae60953ab2182ea4c20f3'
+    'b8d3c5be75457337bfe071d51bd1d9702fd54d02ca132952299aa85f9d959bed'
+)
 
 prepare() {
-    mkdir -p "${srcdir}/lsdnetwork"
+    mkdir -p "${srcdir}/cmake-src/lsdnetwork" "${srcdir}/cmake-src/lsdpackages"
+    ln -sf "${srcdir}/CMakeLists.txt" "${srcdir}/cmake-src/CMakeLists.txt"
+
+    ln -sf "${srcdir}/lsdnetwork.cmake" "${srcdir}/cmake-src/lsdnetwork/CMakeLists.txt"
+    ln -sf "${srcdir}/lsdnetwork-module.desc" "${srcdir}/cmake-src/lsdnetwork/module.desc"
     local f
     for f in \
-        CMakeLists.txt module.desc \
         NetworkPage.cpp NetworkPage.h NetworkViewStep.cpp NetworkViewStep.h \
-        lsdnetwork_de.ts lsdnetwork_es.ts lsdnetwork_fr.ts \
-        lsdnetwork_it.ts lsdnetwork_pt.ts lsdnetwork_pt_BR.ts; do
-        ln -sf "${srcdir}/${f}" "${srcdir}/lsdnetwork/${f}"
+        lsdnetwork_ar.ts lsdnetwork_cs.ts lsdnetwork_de.ts lsdnetwork_es.ts \
+        lsdnetwork_fr.ts lsdnetwork_hu.ts lsdnetwork_it.ts lsdnetwork_ja.ts \
+        lsdnetwork_ko.ts lsdnetwork_nl.ts lsdnetwork_pl.ts lsdnetwork_pt.ts \
+        lsdnetwork_pt_BR.ts lsdnetwork_ro.ts lsdnetwork_ru.ts lsdnetwork_sv.ts \
+        lsdnetwork_tr.ts lsdnetwork_uk.ts lsdnetwork_zh_CN.ts lsdnetwork_zh_TW.ts; do
+        ln -sf "${srcdir}/${f}" "${srcdir}/cmake-src/lsdnetwork/${f}"
+    done
+
+    ln -sf "${srcdir}/lsdpackages.cmake" "${srcdir}/cmake-src/lsdpackages/CMakeLists.txt"
+    ln -sf "${srcdir}/lsdpackages-module.desc" "${srcdir}/cmake-src/lsdpackages/module.desc"
+    for f in \
+        PackageRepository.cpp PackageRepository.h \
+        PackageTableModel.cpp PackageTableModel.h \
+        PackagesPage.cpp PackagesPage.h \
+        PackagesViewStep.cpp PackagesViewStep.h \
+        lsdpackages_ar.ts lsdpackages_cs.ts lsdpackages_de.ts lsdpackages_es.ts \
+        lsdpackages_fr.ts lsdpackages_hu.ts lsdpackages_it.ts lsdpackages_ja.ts \
+        lsdpackages_ko.ts lsdpackages_nl.ts lsdpackages_pl.ts lsdpackages_pt.ts \
+        lsdpackages_pt_BR.ts lsdpackages_ro.ts lsdpackages_ru.ts lsdpackages_sv.ts \
+        lsdpackages_tr.ts lsdpackages_uk.ts lsdpackages_zh_CN.ts lsdpackages_zh_TW.ts; do
+        ln -sf "${srcdir}/${f}" "${srcdir}/cmake-src/lsdpackages/${f}"
     done
 }
 
 build() {
     cmake -B "${srcdir}/build" \
-        -S "${srcdir}/lsdnetwork" \
-        -DCMAKE_BUILD_TYPE=Release \
+        -S "${srcdir}/cmake-src" \
+        -DCMAKE_BUILD_TYPE=None \
         -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build "${srcdir}/build"
 }
@@ -148,8 +259,8 @@ package() {
 
     for f in \
         displaymanager.conf finished.conf fstab.conf keyboard.conf locale.conf \
-        lsdnetwork.conf machineid.conf mount.conf netinstall.conf netinstall.yaml \
-        packages.conf partition.conf services-openrc.conf shellprocess-before.conf \
+        lsdnetwork.conf lsdpackages.conf machineid.conf mount.conf \
+        partition.conf services-openrc.conf shellprocess-before.conf \
         shellprocess-final.conf shellprocess-hardware.conf umount.conf unpackfs.conf \
         users.conf welcome.conf; do
         install -m 644 "${srcdir}/${f}" "${pkgdir}/etc/calamares/modules/${f}"
@@ -158,6 +269,9 @@ package() {
     for f in lsd-calamares lsd-install-helper lsd-live-env; do
         install -m 755 "${srcdir}/${f}" "${pkgdir}/usr/bin/${f}"
     done
+
+    install -Dm644 "${srcdir}/partition.conf" "${pkgdir}/usr/share/lsd-calamares/partition-uefi.conf"
+    install -Dm644 "${srcdir}/partition-bios.conf" "${pkgdir}/usr/share/lsd-calamares/partition-bios.conf"
 
     install -m 644 "${srcdir}/lsd-calamares.desktop" "${pkgdir}/usr/share/applications/lsd-calamares.desktop"
 }
