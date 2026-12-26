@@ -15,6 +15,12 @@ Presentation
 {
     id: presentation
 
+    Rectangle {
+        anchors.fill: parent
+        color: "#18181d"
+        z: -1
+    }
+
     function nextSlide() {
         presentation.goToNextSlide();
     }

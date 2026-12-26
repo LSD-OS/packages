@@ -841,6 +841,123 @@ EOF
 }
 
 # ==============================================================================
+# Garante entradas de subvolumes Btrfs no /etc/fstab
+# (contorna bug do Calamares 3.4.2 + KPMCore 26.12 onde partition["fs"]=="btrfs"
+# falha porque KPMCore retorna "Btrfs" com B maiúsculo, omitindo @home/@swap/etc.)
+# ==============================================================================
+ensure_btrfs_subvolumes_fstab() {
+    local fstab_path="${SYSROOT}/etc/fstab"
+    [ -f "$fstab_path" ] || return 0
+
+    local root_mp="${SYSROOT:-/}"
+    local root_fstype
+    root_fstype=$(findmnt -n -o FSTYPE "$root_mp" 2>/dev/null || true)
+    [ "$root_fstype" = "btrfs" ] || return 0
+
+    local root_source_raw root_dev root_opts_live root_subvol
+    root_source_raw=$(findmnt -n -o SOURCE "$root_mp" 2>/dev/null || true)
+    root_dev="${root_source_raw%%\[*}"
+    [ -n "$root_dev" ] || return 0
+
+    root_opts_live=$(findmnt -n -o OPTIONS "$root_mp" 2>/dev/null || true)
+    root_subvol=$(printf '%s\n' "$root_opts_live" | tr ',' '\n' | awk -F= '$1 == "subvol" {print $2; exit}')
+    if [ -z "$root_subvol" ] && [[ "$root_source_raw" == *\[*\] ]]; then
+        root_subvol="${root_source_raw#*\[}"
+        root_subvol="${root_subvol%\]}"
+    fi
+    [ -n "$root_subvol" ] || return 0
+
+    # Coleta todos os subvolumes Btrfs montados a partir do mesmo dispositivo raiz
+    local -a extra_entries=()
+    local tgt src opts dev rel_mp subvol
+    while IFS=$'\t' read -r tgt src opts; do
+        [ -n "$tgt" ] || continue
+        dev="${src%%\[*}"
+        [ "$dev" = "$root_dev" ] || continue
+
+        if [ -n "$SYSROOT" ]; then
+            case "$tgt" in
+                "$SYSROOT") rel_mp="/" ;;
+                "$SYSROOT"/*) rel_mp="${tgt#"$SYSROOT"}" ;;
+                *) continue ;;
+            esac
+        else
+            rel_mp="$tgt"
+        fi
+        [ "$rel_mp" != "/" ] || continue
+
+        subvol=$(printf '%s\n' "$opts" | tr ',' '\n' | awk -F= '$1 == "subvol" {print $2; exit}')
+        if [ -z "$subvol" ] && [[ "$src" == *\[*\] ]]; then
+            subvol="${src#*\[}"
+            subvol="${subvol%\]}"
+        fi
+        [ -n "$subvol" ] || continue
+
+        if ! awk -v mp="$rel_mp" '$0 !~ /^[[:space:]]*#/ && $2 == mp {found=1; exit} END {exit !found}' "$fstab_path"; then
+            extra_entries+=("${rel_mp}"$'\t'"${subvol}")
+        fi
+    done < <(findmnt -r -n -o TARGET,SOURCE,OPTIONS -t btrfs 2>/dev/null | awk '{print $1 "\t" $2 "\t" $3}')
+
+    # Verifica se a linha / já possui subvol= e se não há subvolumes faltantes
+    local root_needs_subvol=false
+    if awk '$0 !~ /^[[:space:]]*#/ && $2 == "/" && $3 == "btrfs" && $4 !~ /(^|,)subvol=/ {found=1; exit} END {exit !found}' "$fstab_path"; then
+        root_needs_subvol=true
+    fi
+    if [ "$root_needs_subvol" = false ] && [ "${#extra_entries[@]}" -eq 0 ]; then
+        return 0
+    fi
+
+    echo "==> Reparando subvolumes Btrfs no /etc/fstab (root subvol=${root_subvol})..."
+    local tmp_fstab
+    tmp_fstab=$(mktemp "${SYSROOT}/etc/.fstab.tmp.XXXXXX")
+    (
+        trap 'rm -f -- "${tmp_fstab:-}"' EXIT
+        local root_fstab_dev root_fstab_opts
+        root_fstab_dev=$(awk '$0 !~ /^[[:space:]]*#/ && $2 == "/" && $3 == "btrfs" {print $1; exit}' "$fstab_path")
+        root_fstab_opts=$(awk '$0 !~ /^[[:space:]]*#/ && $2 == "/" && $3 == "btrfs" {print $4; exit}' "$fstab_path")
+        [ -n "$root_fstab_dev" ] || exit 0
+        [ -n "$root_fstab_opts" ] || root_fstab_opts="defaults,noatime,compress=zstd:1"
+
+        # Remove eventual subvol= existente das opções base ao gerar entradas dos demais subvolumes
+        local base_opts
+        base_opts=$(printf '%s\n' "$root_fstab_opts" | tr ',' '\n' | grep -v '^subvol=' | paste -sd ',' -)
+        [ -n "$base_opts" ] || base_opts="defaults,noatime,compress=zstd:1"
+
+        local line f_dev f_mp f_fs f_opts f_dump f_pass
+        while IFS= read -r line || [ -n "$line" ]; do
+            if [[ ! "$line" =~ ^[[:space:]]*# ]] && [[ -n "${line// }" ]]; then
+                read -r f_dev f_mp f_fs f_opts f_dump f_pass <<< "$line"
+                if [ "$f_mp" = "/" ] && [ "$f_fs" = "btrfs" ]; then
+                    if [[ "$f_opts" != *subvol=* ]]; then
+                        f_opts="subvol=${root_subvol},${f_opts}"
+                    fi
+                    printf '%-41s %-14s %-7s %-10s %s %s\n' \
+                        "$f_dev" "$f_mp" "$f_fs" "$f_opts" "${f_dump:-0}" "${f_pass:-0}"
+                    # Insere os subvolumes adicionais logo após / (garante /swap antes de /swap/swapfile)
+                    local entry e_mp e_subvol e_opts
+                    for entry in "${extra_entries[@]}"; do
+                        IFS=$'\t' read -r e_mp e_subvol <<< "$entry"
+                        if [ "$e_mp" = "/swap" ]; then
+                            e_opts="subvol=${e_subvol},defaults,noatime"
+                        else
+                            e_opts="subvol=${e_subvol},${base_opts}"
+                        fi
+                        printf '%-41s %-14s %-7s %-10s 0 0\n' \
+                            "$root_fstab_dev" "$e_mp" "btrfs" "$e_opts"
+                    done
+                    continue
+                fi
+            fi
+            printf '%s\n' "$line"
+        done < "$fstab_path" > "$tmp_fstab"
+
+        chmod 0644 -- "$tmp_fstab"
+        mv -f -- "$tmp_fstab" "$fstab_path"
+        trap - EXIT
+    )
+}
+
+# ==============================================================================
 # Subcomando: finalize (pós-instalação completa no chroot alvo)
 # ==============================================================================
 cmd_finalize() {
@@ -849,7 +966,8 @@ cmd_finalize() {
     # 1. Configura a Desktop Environment (XKB COSMIC, hook pós-instalação e autologin COSMIC)
     cmd_configure_de
 
-    # 2. Garante montagem de /tmp em tmpfs no /etc/fstab (sem duplicar caso /tmp já exista em partição dedicada)
+    # 2. Garante subvolumes Btrfs e montagem de /tmp em tmpfs no /etc/fstab
+    ensure_btrfs_subvolumes_fstab
     if [ -f "${SYSROOT}/etc/fstab" ] && ! grep -qE '^[^#[:space:]]+[[:space:]]+/tmp[[:space:]]' "${SYSROOT}/etc/fstab"; then
         printf 'tmpfs                                     /tmp           tmpfs   defaults,noatime,mode=1777 0 0\n' >> "${SYSROOT}/etc/fstab"
     fi
