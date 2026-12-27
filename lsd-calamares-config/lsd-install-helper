@@ -622,6 +622,23 @@ cmd_configure_de() {
         elif ! grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
             sed -i -E '/^autologin-(user=[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
         fi
+        # O módulo displaymanager do Calamares detecta plasma antes de mate quando
+        # plasma-workspace está presente (dependência do Calamares) e sobrescreve
+        # user-session=mate em /etc/lightdm/lightdm.conf. Restaura a sessão MATE.
+        if [ "$DE_NAME" = "mate" ]; then
+            if grep -Eq '^[[:space:]]*#?[[:space:]]*user-session=' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+                sed -i -E 's/^[[:space:]]*#?[[:space:]]*user-session=.*/user-session=mate/' "${SYSROOT}/etc/lightdm/lightdm.conf"
+            else
+                sed -i -E '/^\[Seat:\*\]/a user-session=mate' "${SYSROOT}/etc/lightdm/lightdm.conf"
+            fi
+            if grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+                if grep -Eq '^[[:space:]]*#?[[:space:]]*autologin-session=' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
+                    sed -i -E 's/^[[:space:]]*#?[[:space:]]*autologin-session=.*/autologin-session=mate/' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                else
+                    sed -i -E '/^autologin-user=/a autologin-session=mate' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                fi
+            fi
+        fi
     fi
 
     # 4. Configura autologin diretamente em cosmic-greeter.toml para o COSMIC
