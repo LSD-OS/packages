@@ -64,7 +64,7 @@ find_user_dbus_addr() {
     fi
 
     # Artix/OpenRC com dbus-run-session usa sockets abstratos/tmp; lê do /proc da sessão do usuário
-    for proc_name in cosmic-session cosmic-comp startplasma-wayland kwin_wayland plasmashell Hyprland mate-session dbus-daemon; do
+    for proc_name in cosmic-session cosmic-comp startplasma-wayland kwin_wayland plasmashell Hyprland xfce4-session dbus-daemon; do
         for pid in $(pgrep -u "$user" -- "$proc_name" 2>/dev/null || true); do
             if [ -r "/proc/${pid}/environ" ]; then
                 addr=$(tr '\0' '\n' < "/proc/${pid}/environ" 2>/dev/null \

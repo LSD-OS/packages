@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=earlyoom-openrc
 pkgver=1.0.0
-pkgrel=1
+pkgrel=2
 epoch=1
 pkgdesc="OpenRC init script and LSD_OS tuned configuration for earlyoom"
 arch=('any')
@@ -17,7 +17,7 @@ source=(
 )
 sha256sums=(
     '37237d47d9140d398a10934d9ead499fd2290b0d0e482f6b607ef8a6a33cdb7f'
-    '1fd3a9b692e790a5626b553c7130c307b9f22b1e81824b6c32f2d5878e7e30e5'
+    '35c7ead624087019d12bf921d73e1bd7db709a601ec83c55cb7eae00da191b59'
 )
 
 package() {

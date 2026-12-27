@@ -1,2 +1,2 @@
 # OpenRC supervise-daemon passes command_args through eval; keep regexes single-quoted.
-EARLYOOM_ARGS="-r 0 -m 4,2 -s 5,2 --avoid '(^|/)(init|openrc|Xorg|Xwayland|kwin_wayland|cosmic-comp|marco|pipewire|sshd)$' --prefer '(^|/)(Web.Content|Isolated.Web.Co|chromium|chrome|cc1|cc1plus|rustc|ld)$'"
+EARLYOOM_ARGS="-r 0 -m 4,2 -s 5,2 --avoid '(^|/)(init|openrc|Xorg|Xwayland|kwin_wayland|cosmic-comp|xfwm4|pipewire|sshd)$' --prefer '(^|/)(Web.Content|Isolated.Web.Co|chromium|chrome|cc1|cc1plus|rustc|ld)$'"

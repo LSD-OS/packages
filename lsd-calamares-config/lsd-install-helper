@@ -543,7 +543,7 @@ cmd_configure_de() {
             DE_NAME="plasma"
             DE_DISPLAY_MANAGER="sddm"
         elif [ -x "${SYSROOT}/etc/init.d/lightdm" ]; then
-            DE_NAME="mate"
+            DE_NAME="xfce"
             DE_DISPLAY_MANAGER="lightdm"
         fi
     fi
@@ -622,20 +622,20 @@ cmd_configure_de() {
         elif ! grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
             sed -i -E '/^autologin-(user=[[:space:]]*$|user-timeout=|session=)/d' "${SYSROOT}/etc/lightdm/lightdm.conf"
         fi
-        # O módulo displaymanager do Calamares detecta plasma antes de mate quando
+        # O módulo displaymanager do Calamares detecta plasma antes de xfce quando
         # plasma-workspace está presente (dependência do Calamares) e sobrescreve
-        # user-session=mate em /etc/lightdm/lightdm.conf. Restaura a sessão MATE.
-        if [ "$DE_NAME" = "mate" ]; then
+        # user-session=xfce em /etc/lightdm/lightdm.conf. Restaura a sessão XFCE.
+        if [ "$DE_NAME" = "xfce" ]; then
             if grep -Eq '^[[:space:]]*#?[[:space:]]*user-session=' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
-                sed -i -E 's/^[[:space:]]*#?[[:space:]]*user-session=.*/user-session=mate/' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                sed -i -E 's/^[[:space:]]*#?[[:space:]]*user-session=.*/user-session=xfce/' "${SYSROOT}/etc/lightdm/lightdm.conf"
             else
-                sed -i -E '/^\[Seat:\*\]/a user-session=mate' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                sed -i -E '/^\[Seat:\*\]/a user-session=xfce' "${SYSROOT}/etc/lightdm/lightdm.conf"
             fi
             if grep -Eq '^autologin-user=[^[:space:]]+' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
                 if grep -Eq '^[[:space:]]*#?[[:space:]]*autologin-session=' "${SYSROOT}/etc/lightdm/lightdm.conf" 2>/dev/null; then
-                    sed -i -E 's/^[[:space:]]*#?[[:space:]]*autologin-session=.*/autologin-session=mate/' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                    sed -i -E 's/^[[:space:]]*#?[[:space:]]*autologin-session=.*/autologin-session=xfce/' "${SYSROOT}/etc/lightdm/lightdm.conf"
                 else
-                    sed -i -E '/^autologin-user=/a autologin-session=mate' "${SYSROOT}/etc/lightdm/lightdm.conf"
+                    sed -i -E '/^autologin-user=/a autologin-session=xfce' "${SYSROOT}/etc/lightdm/lightdm.conf"
                 fi
             fi
         fi
