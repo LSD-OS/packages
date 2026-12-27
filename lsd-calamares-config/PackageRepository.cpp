@@ -42,6 +42,54 @@ struct LoadedIndexes
     QStringList activeRepos;
 };
 
+bool isNonOpenrcInitPackage( alpm_pkg_t* pkg, const QString& name )
+{
+    for ( alpm_list_t* it = alpm_pkg_get_groups( pkg ); it != nullptr; it = alpm_list_next( it ) )
+    {
+        const auto* rawGroup = static_cast< const char* >( it->data );
+        if ( !rawGroup )
+        {
+            continue;
+        }
+        const QLatin1String group( rawGroup );
+        if ( group.startsWith( QLatin1String( "dinit-" ) )
+             || group.startsWith( QLatin1String( "runit-" ) )
+             || group.startsWith( QLatin1String( "s6-" ) )
+             || group.startsWith( QLatin1String( "66-" ) ) )
+        {
+            return true;
+        }
+    }
+
+    struct InitPattern
+    {
+        QLatin1String exact;
+        QLatin1String prefix;
+        QLatin1String suffix;
+        QLatin1String infix;
+    };
+
+    static constexpr InitPattern kPatterns[] = {
+        { QLatin1String( "dinit" ), QLatin1String( "dinit-" ), QLatin1String( "-dinit" ), QLatin1String( "-dinit-" ) },
+        { QLatin1String( "runit" ), QLatin1String( "runit-" ), QLatin1String( "-runit" ), QLatin1String( "-runit-" ) },
+        { QLatin1String( "s6" ), QLatin1String( "s6-" ), QLatin1String( "-s6" ), QLatin1String( "-s6-" ) },
+        { QLatin1String( "66" ), QLatin1String( "66-" ), QLatin1String( "-66" ), QLatin1String( "-66-" ) },
+        { QLatin1String( "suite66" ), QLatin1String( "suite66-" ), QLatin1String( "-suite66" ), QLatin1String( "-suite66-" ) },
+        { QLatin1String( "systemd" ), QLatin1String( "systemd-" ), QLatin1String( "-systemd" ), QLatin1String( "-systemd-" ) },
+    };
+
+    for ( const InitPattern& pat : kPatterns )
+    {
+        if ( name == pat.exact || name.startsWith( pat.prefix ) || name.endsWith( pat.suffix )
+             || name.contains( pat.infix ) )
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 LoadedIndexes computeIndexes( const QString& dbPath,
                               const QSet< QString >& hiddenLivePackages,
                               const QSet< QString >& removableAllowlist,
@@ -157,6 +205,10 @@ LoadedIndexes computeIndexes( const QString& dbPath,
                         continue;
                     }
                     seenPkgNames.insert( name );
+                    if ( isNonOpenrcInitPackage( pkg, name ) )
+                    {
+                        continue;
+                    }
                     repoHasPackages = true;
 
                     RepoPackageInfo info;
