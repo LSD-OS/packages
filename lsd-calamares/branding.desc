@@ -1,0 +1,38 @@
+componentName:  default
+welcomeStyleCalamares:   false
+welcomeExpandingLogo:   true
+windowExpanding:    noexpand
+windowSize: 1024px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         LSD_OS
+    shortProductName:    LSD_OS
+    version:             rolling
+    shortVersion:        rolling
+    versionedName:       LSD_OS!
+    shortVersionedName:  LSD_OS!
+    bootloaderEntryName: LSD_OS
+
+images:
+    # productBanner:       "banner.png"
+    productIcon:         "logo.png"
+    productLogo:         "logo-sidebar.png"
+    # productWallpaper:    "wallpaper.png"
+    productWelcome:      "logo.png"
+
+style:
+   SidebarBackground:        "#18181d"
+   SidebarText:              "#e6e6ee"
+   SidebarTextCurrent:       "#ffffff"
+   SidebarBackgroundCurrent: "#5e6ad2"
+
+slideshow:               "show.qml"
+slideshowAPI: 2
+
+uploadServer:
+    type:      "none"
+    url:       ""
+    sizeLimit: -1

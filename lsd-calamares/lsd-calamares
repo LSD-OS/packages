@@ -1,0 +1,235 @@
+#!/usr/bin/bash
+# LSD_OS Calamares Launcher
+set -euo pipefail
+
+validate_args() {
+    case "$#" in
+        0) ;;
+        1)
+            if [ "$1" != "-d" ]; then
+                echo "Uso: lsd-calamares [-d]" >&2
+                exit 1
+            fi
+            ;;
+        *)
+            echo "Uso: lsd-calamares [-d]" >&2
+            exit 1
+            ;;
+    esac
+}
+
+detect_x11_display() {
+    local sock num
+    for sock in /tmp/.X11-unix/X*; do
+        if [ -S "$sock" ] && [ ! -L "$sock" ]; then
+            num="${sock##*/X}"
+            if [[ "$num" =~ ^[0-9]+$ ]]; then
+                printf ':%s\n' "$num"
+                return 0
+            fi
+        fi
+    done
+    return 1
+}
+
+if [ "$(id -u)" -ne 0 ]; then
+    validate_args "$@"
+
+    # Detecta DISPLAY para conceder acesso ao servidor X11 para o usuário root
+    if [ -z "${DISPLAY:-}" ]; then
+        DISPLAY="$(detect_x11_display || true)"
+        [ -n "${DISPLAY}" ] && export DISPLAY
+    fi
+
+    # Concede acesso ao servidor X11 apenas para root local e revoga ao encerrar
+    XHOST_GRANTED=0
+    if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
+        if xhost +SI:localuser:root >/dev/null 2>&1; then
+            XHOST_GRANTED=1
+        fi
+    fi
+
+    if [ "${XHOST_GRANTED}" -eq 1 ]; then
+        revoke_xhost() {
+            if ! pgrep -x calamares >/dev/null 2>&1; then
+                xhost -SI:localuser:root >/dev/null 2>&1 || true
+            fi
+        }
+        trap revoke_xhost EXIT
+        trap 'exit 129' HUP
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        rc=0
+        /usr/bin/sudo -- /usr/bin/lsd-calamares "$@" || rc=$?
+        exit "$rc"
+    fi
+
+    exec /usr/bin/sudo -- /usr/bin/lsd-calamares "$@"
+fi
+
+# Execução privilegiada (root)
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+umask 022
+
+# Defesa em profundidade: quando elevado via sudo, aceita apenas sem args ou -d
+if [ -n "${SUDO_USER:-}" ]; then
+    validate_args "$@"
+fi
+
+# Carrega o idioma atual do sistema (/etc/locale.conf), se disponível
+if [ -r /etc/locale.conf ]; then
+    LOCALE_LANG="$(awk -F= '/^[[:space:]]*LANG=/{sub(/^[[:space:]]*LANG=/, ""); gsub(/^["'\'']|["'\'']$/, ""); print; exit}' /etc/locale.conf || true)"
+    if [ -n "${LOCALE_LANG}" ]; then
+        export LANG="${LOCALE_LANG}"
+    fi
+fi
+
+# Nunca expõe o barramento D-Bus de sessão de um usuário não privilegiado ao processo root;
+# repassa o caminho validado em variável privada apenas para o lsd-live-env (que usa runuser).
+unset DBUS_SESSION_BUS_ADDRESS
+
+# Deriva informações da sessão do usuário live exclusivamente de SUDO_USER
+LIVE_USER=""
+LIVE_UID=""
+USER_RUNTIME=""
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    if id -u "${SUDO_USER}" >/dev/null 2>&1; then
+        LIVE_USER="${SUDO_USER}"
+        LIVE_UID="$(id -u "${LIVE_USER}")"
+        if [ "${LIVE_UID}" -ne 0 ]; then
+            USER_RUNTIME="/run/user/${LIVE_UID}"
+            export LSD_LIVE_USER="${LIVE_USER}"
+            export LSD_LIVE_UID="${LIVE_UID}"
+            export LSD_LIVE_RUNTIME_DIR="${USER_RUNTIME}"
+            if [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ] && \
+               [ "$(stat -c '%u' -- "${USER_RUNTIME}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ] && \
+               [ -S "${USER_RUNTIME}/bus" ] && [ ! -L "${USER_RUNTIME}/bus" ] && \
+               [ "$(stat -c '%u' -- "${USER_RUNTIME}/bus" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
+                export LSD_LIVE_DBUS_ADDRESS="unix:path=${USER_RUNTIME}/bus"
+            fi
+        fi
+    fi
+fi
+
+# Valida WAYLAND_DISPLAY herdado (sem path traversal)
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    if [[ ! "${WAYLAND_DISPLAY}" =~ ^[A-Za-z0-9._-]+$ ]] || [ "${WAYLAND_DISPLAY}" = "." ] || [ "${WAYLAND_DISPLAY}" = ".." ]; then
+        unset WAYLAND_DISPLAY
+    fi
+fi
+
+# Suporte ao Wayland para processo root:
+# Cria diretório privado em /run/user/0 e faz bind-mount do socket Wayland do liveuser
+# com verificação pós-mount de tipo e dono (elimina TOCTOU de symlink em USER_RUNTIME),
+# contornando a validação da libwayland/Qt6 que exige XDG_RUNTIME_DIR do UID atual (0).
+CALAMARES_RUNTIME=""
+WAYLAND_TARGET=""
+CALAMARES_CONFIG_HOME=""
+cleanup() {
+    if [ -n "${WAYLAND_TARGET}" ]; then
+        umount -- "${WAYLAND_TARGET}" 2>/dev/null || umount -l -- "${WAYLAND_TARGET}" 2>/dev/null || true
+    fi
+    if [ -n "${CALAMARES_RUNTIME}" ] && [ -d "${CALAMARES_RUNTIME}" ]; then
+        rm -rf -- "${CALAMARES_RUNTIME}"
+    fi
+    if [ -n "${CALAMARES_CONFIG_HOME}" ] && [ -d "${CALAMARES_CONFIG_HOME}" ]; then
+        rm -rf -- "${CALAMARES_CONFIG_HOME}"
+    fi
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [ -n "${USER_RUNTIME}" ] && [ "${USER_RUNTIME}" != "/run/user/0" ] && \
+   [ -d "${USER_RUNTIME}" ] && [ ! -L "${USER_RUNTIME}" ] && \
+   [ "$(stat -c '%u' -- "${USER_RUNTIME}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
+    if [ -z "${WAYLAND_DISPLAY:-}" ] || [ ! -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] || [ -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
+        unset WAYLAND_DISPLAY
+        for sock in "${USER_RUNTIME}"/wayland-*; do
+            if [ -S "$sock" ] && [ ! -L "$sock" ] && \
+               [ "$(stat -c '%u' -- "$sock" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
+                WAYLAND_DISPLAY="${sock##*/}"
+                break
+            fi
+        done
+    fi
+
+    if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ] && [ ! -L "${USER_RUNTIME}/${WAYLAND_DISPLAY}" ]; then
+        install -d -m 700 -o 0 -g 0 /run/user/0
+        CALAMARES_RUNTIME="$(mktemp -d /run/user/0/calamares.XXXXXX)"
+        chmod 700 -- "${CALAMARES_RUNTIME}"
+        WAYLAND_TARGET="${CALAMARES_RUNTIME}/${WAYLAND_DISPLAY}"
+        install -m 600 -o 0 -g 0 /dev/null "${WAYLAND_TARGET}"
+        if mount --bind -- "${USER_RUNTIME}/${WAYLAND_DISPLAY}" "${WAYLAND_TARGET}" 2>/dev/null; then
+            if [ -S "${WAYLAND_TARGET}" ] && [ ! -L "${WAYLAND_TARGET}" ] && \
+               [ "$(stat -c '%u' -- "${WAYLAND_TARGET}" 2>/dev/null || echo -1)" = "${LIVE_UID}" ]; then
+                export WAYLAND_DISPLAY
+                export XDG_RUNTIME_DIR="${CALAMARES_RUNTIME}"
+            else
+                umount -- "${WAYLAND_TARGET}" 2>/dev/null || umount -l -- "${WAYLAND_TARGET}" 2>/dev/null || true
+                rm -rf -- "${CALAMARES_RUNTIME}"
+                CALAMARES_RUNTIME=""
+                WAYLAND_TARGET=""
+                unset WAYLAND_DISPLAY
+            fi
+        else
+            rm -rf -- "${CALAMARES_RUNTIME}"
+            CALAMARES_RUNTIME=""
+            WAYLAND_TARGET=""
+            unset WAYLAND_DISPLAY
+        fi
+    else
+        unset WAYLAND_DISPLAY
+    fi
+fi
+
+# Valida ou detecta DISPLAY para fallback em X11/Xwayland
+if [ -n "${DISPLAY:-}" ]; then
+    if [[ ! "${DISPLAY}" =~ ^:[0-9]+(\.[0-9]+)?$ ]]; then
+        unset DISPLAY
+    fi
+fi
+if [ -z "${DISPLAY:-}" ]; then
+    DISPLAY="$(detect_x11_display || true)"
+    if [ -z "${DISPLAY}" ] && [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        DISPLAY=":0"
+    fi
+fi
+if [ -n "${DISPLAY:-}" ]; then
+    export DISPLAY
+else
+    unset DISPLAY
+fi
+
+# Seleciona o perfil de particionamento adequado ao firmware (UEFI vs Legacy BIOS/MBR)
+PART_CONF_SRC="/usr/share/lsd-calamares/partition-bios.conf"
+if [ -d /sys/firmware/efi ]; then
+    PART_CONF_SRC="/usr/share/lsd-calamares/partition-uefi.conf"
+fi
+if [ -r "${PART_CONF_SRC}" ] && ! cmp -s "${PART_CONF_SRC}" /etc/calamares/modules/partition.conf; then
+    install -m 644 "${PART_CONF_SRC}" /etc/calamares/modules/partition.conf
+fi
+
+# Variáveis para suporte Wayland, Qt6 e tema Kvantum Libadwaita
+if [ -r /usr/share/lsd-calamares/kvantum.kvconfig ]; then
+    install -d -m 700 -o 0 -g 0 /run/user/0
+    CALAMARES_CONFIG_HOME="$(mktemp -d /run/user/0/calamares-config.XXXXXX)"
+    chmod 700 -- "${CALAMARES_CONFIG_HOME}"
+    install -d -m 700 -- "${CALAMARES_CONFIG_HOME}/Kvantum"
+    install -m 644 /usr/share/lsd-calamares/kvantum.kvconfig "${CALAMARES_CONFIG_HOME}/Kvantum/kvantum.kvconfig"
+    export XDG_CONFIG_HOME="${CALAMARES_CONFIG_HOME}"
+    export QT_STYLE_OVERRIDE="kvantum"
+fi
+
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+
+if [ -n "${CALAMARES_RUNTIME}" ] || [ -n "${CALAMARES_CONFIG_HOME}" ]; then
+    rc=0
+    /usr/bin/calamares "$@" || rc=$?
+    exit "$rc"
+fi
+
+trap - EXIT HUP INT TERM
+exec /usr/bin/calamares "$@"

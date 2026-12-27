@@ -1,0 +1,5 @@
+---
+type:      "view"
+name:      "lsdnetwork"
+interface: "qtplugin"
+load:      "libcalamares_viewmodule_lsdnetwork.so"
