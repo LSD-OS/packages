@@ -4,14 +4,17 @@
 PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 export PATH
 
-# 1. Transparent Hugepages & Multi-size THP (madvise avoids memory bloat and allocation stalls)
+# 1. Disable NMI watchdog best-effort (avoids sysctl EPERM failure on VMs/no-PMU or when nmi_watchdog=0 is in cmdline)
+[ -w /proc/sys/kernel/nmi_watchdog ] && printf '0\n' > /proc/sys/kernel/nmi_watchdog 2>/dev/null || true
+
+# 2. Transparent Hugepages & Multi-size THP (madvise avoids memory bloat and allocation stalls)
 THP_DIR="/sys/kernel/mm/transparent_hugepage"
 [ -w "${THP_DIR}/enabled" ] && printf 'madvise\n' > "${THP_DIR}/enabled" 2>/dev/null || true
 [ -w "${THP_DIR}/defrag" ] && printf 'defer+madvise\n' > "${THP_DIR}/defrag" 2>/dev/null || true
 [ -w "${THP_DIR}/hugepages-64kB/enabled" ] && printf 'madvise\n' > "${THP_DIR}/hugepages-64kB/enabled" 2>/dev/null || true
 [ -w "${THP_DIR}/hugepages-16kB/enabled" ] && printf 'madvise\n' > "${THP_DIR}/hugepages-16kB/enabled" 2>/dev/null || true
 
-# 2. Automatic VM adaptation for low-RAM systems (MemTotal <= 4.5 GiB = 4718592 KiB)
+# 3. Automatic VM adaptation for low-RAM systems (MemTotal <= 4.5 GiB = 4718592 KiB)
 if [ -r /proc/meminfo ] && command -v sysctl >/dev/null 2>&1; then
     mem_kb=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)
     case "$mem_kb" in

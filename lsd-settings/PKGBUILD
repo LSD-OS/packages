@@ -1,7 +1,7 @@
 # Maintainer: Wendel <wende08@proton.me>
 pkgname=lsd-settings
 pkgver=1.0.0
-pkgrel=10
+pkgrel=11
 pkgdesc="System optimizations and default settings for LSD_OS"
 arch=('any')
 url="https://github.com/LSD-OS/packages"
@@ -56,7 +56,7 @@ sha256sums=('561653d09599de01a770ea35522a583c2c48409f3ab87c8a6ca2a2a394f3bc75'
             'fd7fc6098176551e34892493866c8b1fa06b96909d2693a39d57c98724f1408b'
             'fae812f9d04b2d7c0498b0f473009ca4530419c8990052e00d47b9a60e7e6436'
             'fa13a2fb94c2b37217fe97fc4b11676debdb390f8541b0d26e827829b4e11ee1'
-            'aa41fbff4322632177417bd58f6a3e9c4c8a2a1a8a541cd44a166de926a59cba'
+            '2459ddba8c8c4f59ffba0ff6475821029a15f1dd5d0a19f38cd5aa47a395b3d6'
             '0a5415251154cbdbc6fffec5de53a1c1090b0afe8932d6798cfb7bf0799d4666'
             'ffeef9b19f3215f4390296dda520121f52d29d104ef5f943ecdb8eb092d134c9'
             'f1bdd4781ea462b50b9f5187a8bd4bbf3aeb0b66bec4aa03d652bf06808f5278'
@@ -64,7 +64,7 @@ sha256sums=('561653d09599de01a770ea35522a583c2c48409f3ab87c8a6ca2a2a394f3bc75'
             '7de1ba5ec657849e2b78f737fb5abdc9becfcfd5e5bd6ca33fc931e84f572b59'
             '3e1feb52bf17d01665884150cf7016db53aee9532a39ac6adc3ca14e1115737d'
             '9c7b66d2cfc61665b595e0ba26cd1335d8edb1b0db3d73a74722320abd46a94a'
-            '74f4d64a7bff347062bd245bb210362c1225e0ebc36631ba28c2ec6a5a4d442c'
+            'aa347eec67767f468114e99ba4339016e711fe800f73c4950cb8b748b45a0eb8'
             'c74c93809f01283d0ba58a96089b2b48c705d9e9087c04bbad0a67481a22b2f0'
             'ffdccdce6ab292e79d8d8f7f4ecd8a64b334365eb88e18de626ed512c2668387'
             'aed97800ff17ebd7262fa81650850c7fb9fad304f5941c27805e734300b90c28'
